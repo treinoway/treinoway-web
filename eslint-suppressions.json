@@ -93,11 +93,6 @@
       "count": 12
     }
   },
-  "src/components/AuthEmailField.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/BiSetBadge.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -309,16 +304,6 @@
       "count": 1
     }
   },
-  "src/components/InviteFormSkeleton.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/components/InviteStatusCard.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/Layout.jsx": {
     "local/disable-requires-reason": {
       "count": 1
@@ -327,7 +312,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 13
+      "count": 12
     }
   },
   "src/components/Layout.test.jsx": {
@@ -593,7 +578,7 @@
   },
   "src/components/RankingList.jsx": {
     "local/function-header-comment": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/RecentSessionsPanel.test.jsx": {
@@ -734,16 +719,6 @@
     },
     "local/no-comments-in-function": {
       "count": 2
-    }
-  },
-  "src/components/SignupCodeStep.jsx": {
-    "local/function-header-comment": {
-      "count": 5
-    }
-  },
-  "src/components/SignupCodeStep.test.jsx": {
-    "local/function-header-comment": {
-      "count": 1
     }
   },
   "src/components/StatDisplay.jsx": {
@@ -1036,17 +1011,7 @@
       "count": 1
     }
   },
-  "src/components/ds/EmptyBlock.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/ds/Kpi.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/components/ds/MetricCard.jsx": {
     "local/function-header-comment": {
       "count": 1
     }
@@ -1115,11 +1080,6 @@
       "count": 1
     }
   },
-  "src/components/finance/ChargesPanel.jsx": {
-    "local/function-header-comment": {
-      "count": 5
-    }
-  },
   "src/components/finance/ChoiceGroup.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1150,16 +1110,6 @@
       "count": 1
     }
   },
-  "src/components/finance/PaymentRow.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/components/finance/PaymentRow.test.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/finance/PaymentStatusBadge.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1167,7 +1117,7 @@
   },
   "src/components/finance/PlanCard.jsx": {
     "local/function-header-comment": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/finance/PlanFormSheet.jsx": {
@@ -1534,11 +1484,6 @@
       "count": 2
     }
   },
-  "src/hooks/useBetaGate.js": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
   "src/hooks/useBisetCreate.js": {
     "local/function-header-comment": {
       "count": 1
@@ -1638,11 +1583,6 @@
     }
   },
   "src/hooks/useIntervalTick.js": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/hooks/useInviteAuthFlow.js": {
     "local/function-header-comment": {
       "count": 1
     }
@@ -1970,11 +1910,6 @@
       "count": 3
     }
   },
-  "src/pages/InviteRedeem.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
   "src/pages/InviteRedeem.test.jsx": {
     "local/function-header-comment": {
       "count": 2
@@ -1983,28 +1918,9 @@
       "count": 24
     }
   },
-  "src/pages/InviteSignupFlow.test.jsx": {
-    "local/disable-requires-reason": {
-      "count": 1
-    },
-    "local/function-header-comment": {
-      "count": 4
-    },
-    "local/no-comments-in-function": {
-      "count": 21
-    }
-  },
-  "src/pages/Login.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    },
-    "local/no-comments-in-function": {
-      "count": 7
-    }
-  },
   "src/pages/Login.test.jsx": {
     "local/no-comments-in-function": {
-      "count": 3
+      "count": 1
     }
   },
   "src/pages/PrivacyPolicy.jsx": {
@@ -2031,20 +1947,9 @@
       "count": 32
     }
   },
-  "src/pages/Signup.jsx": {
-    "local/function-header-comment": {
-      "count": 3
-    },
-    "local/no-comments-in-function": {
-      "count": 23
-    }
-  },
   "src/pages/Signup.test.jsx": {
     "local/function-header-comment": {
-      "count": 3
-    },
-    "local/no-comments-in-function": {
-      "count": 4
+      "count": 2
     }
   },
   "src/pages/Terms.jsx": {
@@ -2094,19 +1999,6 @@
   "src/pages/my/MyAnamneses.test.jsx": {
     "local/no-comments-in-function": {
       "count": 2
-    }
-  },
-  "src/pages/my/MyChallengeDetail.jsx": {
-    "local/function-header-comment": {
-      "count": 4
-    },
-    "local/no-comments-in-function": {
-      "count": 2
-    }
-  },
-  "src/pages/my/MyChallenges.jsx": {
-    "local/function-header-comment": {
-      "count": 3
     }
   },
   "src/pages/my/MyProtocolDetail.jsx": {
@@ -2225,25 +2117,12 @@
       "count": 1
     }
   },
-  "src/pages/trainer/ChallengeDetail.jsx": {
-    "local/function-header-comment": {
-      "count": 4
-    },
-    "local/no-comments-in-function": {
-      "count": 13
-    }
-  },
-  "src/pages/trainer/Challenges.jsx": {
-    "local/function-header-comment": {
-      "count": 6
-    }
-  },
   "src/pages/trainer/Challenges.test.jsx": {
     "local/function-header-comment": {
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 5
+      "count": 2
     }
   },
   "src/pages/trainer/CreateChallenge.jsx": {
@@ -2309,11 +2188,6 @@
   "src/pages/trainer/Financeiro.jsx": {
     "local/function-header-comment": {
       "count": 3
-    }
-  },
-  "src/pages/trainer/Financeiro.test.jsx": {
-    "local/function-header-comment": {
-      "count": 6
     }
   },
   "src/pages/trainer/ProtocolTemplateView.jsx": {

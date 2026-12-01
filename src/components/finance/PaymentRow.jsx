@@ -28,12 +28,7 @@ const buildRowClass = (payment) => [
   payment.effectiveStatus === PAYMENT_STATUS.CANCELLED ? 'charge-row--void' : '',
 ].filter(Boolean).join(' ');
 
-/**
- * One charge row of the history / StudentDetail lists, identified by its cycle period.
- *
- * Status comes from the API and is shown as a Badge — never a stripe. One visible action
- * ("Marcar pago" on open charges) + the ⋮ menu. The Financeiro overview uses ChargesTable instead.
- */
+// One history / StudentDetail charge row named by its cycle: status Badge, "Marcar pago" when open, and the ⋮ menu.
 const PaymentRow = ({
   payment,
   isMutating = false,

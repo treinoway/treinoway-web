@@ -4,6 +4,7 @@ import Avatar from '../ds/Avatar';
 import ListTable, { ListTableRow } from '../ds/ListTable';
 import PaymentStatusBadge from './PaymentStatusBadge';
 import { t, tf } from '../../i18n';
+import useFinanceCopy from '../../hooks/useFinanceCopy';
 import {
   PAYMENT_STATUS,
   formatMoneyBRL,
@@ -48,9 +49,9 @@ const paymentShape = PropTypes.shape({
   plan: PropTypes.shape({ name: PropTypes.string }),
 });
 
-// Student name and accessible labels of a charge row, named after the student.
-const buildLabels = (payment, today) => {
-  const name = payment.student?.name || t('finance.unnamedStudent');
+// Student name and accessible labels of a charge row, named after the student (or the audience's unnamed fallback).
+const buildLabels = (payment, today, unnamedLabel) => {
+  const name = payment.student?.name || unnamedLabel;
   return {
     name,
     studentLinkAria: tf('finance.row.studentLinkAria', { name }),
@@ -101,11 +102,12 @@ const buildChargeCells = (payment, { today, labels, isMutating, onMarkPaid }) =>
 // One charge of the Financeiro overview: student, status, plan, date, amount, "Marcar pago" and the menu.
 const ChargeRow = ({ payment, isMutating, handlers }) => {
   const navigate = useNavigate();
+  const { ft } = useFinanceCopy();
   const today = todayDateString();
-  const labels = buildLabels(payment, today);
+  const labels = buildLabels(payment, today, ft('finance.unnamedStudent'));
   const studentId = payment.student?.id;
 
-  const handleOpen = () => navigate(`/trainer/students/${studentId}/subscription-history`, {
+  const handleOpen = () => navigate(`/financeiro/alunos/${studentId}`, {
     state: { studentName: labels.name },
   });
 
@@ -134,18 +136,21 @@ ChargeRow.propTypes = {
 };
 
 // Charges of one status section of the Financeiro overview as a design-system table.
-const ChargesTable = ({ payments, mutatingId, handlers }) => (
-  <ListTable nameLabel={t('finance.table.student')} columns={COLUMNS}>
-    {payments.map((payment) => (
-      <ChargeRow
-        key={payment.id}
-        payment={payment}
-        isMutating={mutatingId === payment.id}
-        handlers={handlers}
-      />
-    ))}
-  </ListTable>
-);
+const ChargesTable = ({ payments, mutatingId, handlers }) => {
+  const { ft } = useFinanceCopy();
+  return (
+    <ListTable nameLabel={ft('finance.table.student')} columns={COLUMNS}>
+      {payments.map((payment) => (
+        <ChargeRow
+          key={payment.id}
+          payment={payment}
+          isMutating={mutatingId === payment.id}
+          handlers={handlers}
+        />
+      ))}
+    </ListTable>
+  );
+};
 
 ChargesTable.propTypes = {
   payments: PropTypes.arrayOf(paymentShape).isRequired,

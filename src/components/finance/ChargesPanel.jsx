@@ -3,7 +3,8 @@ import { Search, SearchX } from 'lucide-react';
 import Segmented from '../ds/Segmented';
 import EmptyBlock from '../ds/EmptyBlock';
 import ChargesTable from './ChargesTable';
-import { t, tf } from '../../i18n';
+import { t } from '../../i18n';
+import useFinanceCopy from '../../hooks/useFinanceCopy';
 import { CHARGE_FILTER } from '../../constants/finance';
 import { countChargesByFilter, filterChargesByStudent, groupChargesByStatus } from '../../utils/financeCharges';
 
@@ -22,19 +23,23 @@ const EMPTY_FILTER_NOTICE = {
   [CHARGE_FILTER.PAID]: 'finance.empty.noPaid',
 };
 
+// Inline empty-state sentence shown above or instead of the charge sections.
 const Notice = ({ text }) => <p className="finance-notice type-body">{text}</p>;
 
 Notice.propTypes = { text: PropTypes.string.isRequired };
 
-const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, counts }) => (
+// Search field (audience-aware copy) and the status filter with row counts.
+const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, counts }) => {
+  const { ft } = useFinanceCopy();
+  return (
   <div className="finance-toolbar section-card section-card--compact" role="search">
     <div className="input--search-wrap">
       <Search size={16} strokeWidth={2} aria-hidden="true" />
       <input
         type="text"
         className="input input--search input--on-elevated"
-        placeholder={t('finance.search.placeholder')}
-        aria-label={t('finance.search.aria')}
+        placeholder={ft('finance.search.placeholder')}
+        aria-label={ft('finance.search.aria')}
         value={searchValue}
         onChange={(e) => onSearchChange(e.target.value)}
       />
@@ -46,7 +51,8 @@ const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, c
       onChange={onFilterChange}
     />
   </div>
-);
+  );
+};
 
 ChargesToolbar.propTypes = {
   searchValue: PropTypes.string.isRequired,
@@ -56,6 +62,7 @@ ChargesToolbar.propTypes = {
   counts: PropTypes.object.isRequired,
 };
 
+// One status section: title with its count and the charges table.
 const ChargeSection = ({ status, rows, rowProps }) => (
   <section className="finance-section" aria-labelledby={`charges-section-${status}`}>
     <h2 id={`charges-section-${status}`} className="finance-section__title type-body-lg-strong">
@@ -72,6 +79,7 @@ ChargeSection.propTypes = {
   rowProps: PropTypes.object.isRequired,
 };
 
+// Sections for the active filter, or every non-empty section in Em atraso → Pendentes → Pagas order.
 const ChargeSections = ({ groups, filter, rowProps }) => {
   if (filter !== CHARGE_FILTER.ALL) {
     const rows = groups[filter];
@@ -95,10 +103,7 @@ ChargeSections.propTypes = {
   rowProps: PropTypes.object.isRequired,
 };
 
-/**
- * Cobranças list: toolbar (search + status filter with row counts) and the
- * Em atraso → Pendentes → Pagas sections. Statuses come from the API.
- */
+// Cobranças list: toolbar plus one table per status section; statuses come from the API.
 const ChargesPanel = ({
   payments,
   filter,
@@ -109,6 +114,7 @@ const ChargesPanel = ({
   mutatingId,
   rowHandlers,
 }) => {
+  const { ft } = useFinanceCopy();
   const counts = countChargesByFilter(groupChargesByStatus(payments));
   const matching = filterChargesByStudent(payments, searchQuery);
   const rowProps = { mutatingId, handlers: rowHandlers };
@@ -124,7 +130,7 @@ const ChargesPanel = ({
         counts={counts}
       />
       {noSearchResults
-        ? <EmptyBlock icon={SearchX} title={tf('finance.search.noResults', { query: searchQuery.trim() })} />
+        ? <EmptyBlock icon={SearchX} title={ft('finance.search.noResults', { query: searchQuery.trim() })} />
         : <ChargeSections groups={groupChargesByStatus(matching)} filter={filter} rowProps={rowProps} />}
     </>
   );

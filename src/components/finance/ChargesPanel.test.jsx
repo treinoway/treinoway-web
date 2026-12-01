@@ -3,7 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter, screen, within } from '../../test/test-utils';
 import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import ChargesPanel from './ChargesPanel';
-import { makePayment, overduePayment, paidPayment, pinFinanceClock } from '../../test/financeFixtures';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  TRAINER_ONLY,
+  authAs,
+  makePayment,
+  overduePayment,
+  paidPayment,
+  pinFinanceClock,
+} from '../../test/financeFixtures';
+
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 
 const HEADERS = ['Aluno', 'Status', 'Plano', 'Vencimento', 'Valor', 'Ação', 'Ações'];
 
@@ -53,7 +63,10 @@ const sectionName = (label, count) => new RegExp(`^${label}\\s*·\\s*${count}$`)
 const getSection = (label, count) => screen.getByRole('region', { name: sectionName(label, count) });
 
 describe('ChargesPanel tables', () => {
-  beforeEach(pinFinanceClock);
+  beforeEach(() => {
+    pinFinanceClock();
+    vi.mocked(useAuth).mockReturnValue(authAs(TRAINER_ONLY));
+  });
   afterEach(() => vi.useRealTimers());
 
   it('renders one design-system table per status section, under the section heading', () => {
@@ -171,7 +184,10 @@ describe('ChargesPanel tables', () => {
 });
 
 describe('ChargesPanel without rows', () => {
-  beforeEach(pinFinanceClock);
+  beforeEach(() => {
+    pinFinanceClock();
+    vi.mocked(useAuth).mockReturnValue(authAs(TRAINER_ONLY));
+  });
   afterEach(() => vi.useRealTimers());
 
   it('shows the empty filter notice and no table', () => {

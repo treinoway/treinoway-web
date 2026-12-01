@@ -4,7 +4,12 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { render, screen, within } from '../../test/test-utils';
 import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import ChargesTable from './ChargesTable';
+import { useAuth } from '../../contexts/AuthContext';
 import {
+  DUAL_ROLE,
+  NUTRITIONIST_ONLY,
+  TRAINER_ONLY,
+  authAs,
   makePayment,
   overduePayment,
   paidPayment,
@@ -12,7 +17,9 @@ import {
   voidPayment,
 } from '../../test/financeFixtures';
 
-const HISTORY_PATH = '/trainer/students/student-1/subscription-history';
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
+
+const HISTORY_PATH_EXACT = /^\/financeiro\/alunos\/student-1$/;
 
 const ALL_MENU_ITEMS = [
   'Marcar pago em outra data…',
@@ -43,7 +50,7 @@ const HistoryStateProbe = () => {
   return <output aria-label="history state">{location.state?.studentName}</output>;
 };
 
-// Renders the table at "/" inside a router that also knows the subscription-history route.
+// Renders the table at "/" inside a router that also knows the student finance history route.
 const renderTable = (payments, { mutatingId, handlers = buildHandlers() } = {}) => {
   render(
     <MemoryRouter initialEntries={['/']}>
@@ -53,9 +60,10 @@ const renderTable = (payments, { mutatingId, handlers = buildHandlers() } = {}) 
           element={<><ChargesTable payments={payments} mutatingId={mutatingId} handlers={handlers} /><LocationProbe /></>}
         />
         <Route
-          path="/trainer/students/:studentId/subscription-history"
+          path="/financeiro/alunos/:studentId"
           element={<><LocationProbe /><HistoryStateProbe /></>}
         />
+        <Route path="*" element={<LocationProbe />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -81,7 +89,10 @@ const openMenu = async (user) => {
 const expectNoNavigation = () => expect(screen.getByLabelText('location')).toHaveTextContent(/^\/$/);
 
 describe('ChargesTable', () => {
-  beforeEach(pinFinanceClock);
+  beforeEach(() => {
+    pinFinanceClock();
+    vi.mocked(useAuth).mockReturnValue(authAs(TRAINER_ONLY));
+  });
   afterEach(() => vi.useRealTimers());
 
   describe('structure', () => {
@@ -304,7 +315,7 @@ describe('ChargesTable', () => {
 
       await user.click(screen.getByRole('button', { name: 'Ver histórico de Maria Silva' }));
 
-      expect(screen.getByLabelText('location')).toHaveTextContent(HISTORY_PATH);
+      expect(screen.getByLabelText('location')).toHaveTextContent(HISTORY_PATH_EXACT);
       expect(screen.getByLabelText('history state')).toHaveTextContent(/^Maria Silva$/);
     });
 
@@ -316,7 +327,7 @@ describe('ChargesTable', () => {
 
         await user.click(cellUnder(getRow('Maria Silva'), column));
 
-        expect(screen.getByLabelText('location')).toHaveTextContent(HISTORY_PATH);
+        expect(screen.getByLabelText('location')).toHaveTextContent(HISTORY_PATH_EXACT);
         expect(screen.getByLabelText('history state')).toHaveTextContent(/^Maria Silva$/);
       },
     );
@@ -327,7 +338,7 @@ describe('ChargesTable', () => {
 
       await user.click(cellUnder(getRow('Ana Costa'), 'Valor'));
 
-      expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/student-3/subscription-history');
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\/alunos\/student-3$/);
       expect(screen.getByLabelText('history state')).toHaveTextContent(/^Ana Costa$/);
     });
 
@@ -337,7 +348,7 @@ describe('ChargesTable', () => {
 
       await user.click(screen.getByRole('button', { name: 'Ver histórico de Aluno sem nome' }));
 
-      expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/s/subscription-history');
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\/alunos\/s$/);
       expect(screen.getByLabelText('history state')).toHaveTextContent(/^Aluno sem nome$/);
     });
 
@@ -364,6 +375,84 @@ describe('ChargesTable', () => {
       await user.click(screen.getByRole('columnheader', { name: 'Plano' }));
 
       expectNoNavigation();
+    });
+  });
+
+  describe('audience wording', () => {
+    it('trainer only: names the first column "Aluno" and falls back to "Aluno sem nome"', () => {
+      renderTable([makePayment({ student: { id: 's', name: '', avatarUrl: null } })]);
+
+      expectColumnHeaders(['Aluno', 'Status', 'Plano', 'Vencimento', 'Valor', 'Ação', 'Ações']);
+      const row = getRow('Aluno sem nome');
+      expect(within(cellUnder(row, 'Aluno')).getByRole('button', { name: 'Ver histórico de Aluno sem nome' }))
+        .toHaveTextContent(/^Aluno sem nome$/);
+      expect(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Aluno sem nome, R\$\s?99,90$/ }))
+        .toBeInTheDocument();
+    });
+
+    it('nutritionist only: names the first column "Paciente"', () => {
+      vi.mocked(useAuth).mockReturnValue(authAs(NUTRITIONIST_ONLY));
+      renderTable([overduePayment()]);
+
+      expectColumnHeaders(['Paciente', 'Status', 'Plano', 'Vencimento', 'Valor', 'Ação', 'Ações']);
+      expect(screen.queryByRole('columnheader', { name: 'Aluno' })).not.toBeInTheDocument();
+    });
+
+    it('nutritionist only: falls back to "Paciente sem nome" in the name cell and in the "Marcar pago" label', async () => {
+      const user = userEvent.setup();
+      vi.mocked(useAuth).mockReturnValue(authAs(NUTRITIONIST_ONLY));
+      renderTable([makePayment({ student: { id: 's', name: '', avatarUrl: null } })]);
+
+      const row = getRow('Paciente sem nome');
+      const nameButton = within(cellUnder(row, 'Paciente')).getByRole('button', { name: 'Ver histórico de Paciente sem nome' });
+      expect(nameButton).toHaveTextContent(/^Paciente sem nome$/);
+      expect(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Paciente sem nome, R\$\s?99,90$/ }))
+        .toBeInTheDocument();
+      expect(screen.queryByText(/Aluno sem nome/)).not.toBeInTheDocument();
+
+      await user.click(nameButton);
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\/alunos\/s$/);
+      expect(screen.getByLabelText('history state')).toHaveTextContent(/^Paciente sem nome$/);
+    });
+
+    it('nutritionist only: a nutrition charge of a patient opens the same /financeiro/alunos/:id history', async () => {
+      const user = userEvent.setup();
+      vi.mocked(useAuth).mockReturnValue(authAs(NUTRITIONIST_ONLY));
+      renderTable([overduePayment({
+        serviceType: 'nutrition',
+        student: { id: 'patient-1', name: 'Luiza Andrade', avatarUrl: null },
+      })]);
+
+      await user.click(screen.getByRole('button', { name: 'Ver histórico de Luiza Andrade' }));
+
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\/alunos\/patient-1$/);
+      expect(screen.getByLabelText('history state')).toHaveTextContent(/^Luiza Andrade$/);
+    });
+
+    it('dual role: names the first column "Nome", never "Aluno", "Paciente" or "Cliente"', () => {
+      vi.mocked(useAuth).mockReturnValue(authAs(DUAL_ROLE));
+      renderTable([overduePayment()]);
+
+      expectColumnHeaders(['Nome', 'Status', 'Plano', 'Vencimento', 'Valor', 'Ação', 'Ações']);
+      expect(screen.queryAllByRole('columnheader', { name: /aluno|paciente|cliente/i })).toHaveLength(0);
+    });
+
+    it('dual role: falls back to "Sem nome" and never says "aluno", "paciente" or "cliente"', async () => {
+      const user = userEvent.setup();
+      vi.mocked(useAuth).mockReturnValue(authAs(DUAL_ROLE));
+      renderTable([makePayment({ student: { id: 's', name: '', avatarUrl: null } })]);
+
+      const row = getRow('Sem nome');
+      const nameButton = within(cellUnder(row, 'Nome')).getByRole('button', { name: 'Ver histórico de Sem nome' });
+      expect(nameButton).toHaveTextContent(/^Sem nome$/);
+      expect(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Sem nome, R\$\s?99,90$/ }))
+        .toBeInTheDocument();
+      expect(screen.getByRole('table')).not.toHaveTextContent(/aluno|paciente|cliente/i);
+      expect(screen.queryAllByRole('button', { name: /aluno|paciente|cliente/i })).toHaveLength(0);
+
+      await user.click(nameButton);
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\/alunos\/s$/);
+      expect(screen.getByLabelText('history state')).toHaveTextContent(/^Sem nome$/);
     });
   });
 

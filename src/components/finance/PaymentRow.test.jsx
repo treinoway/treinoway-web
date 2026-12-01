@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '../../test/test-utils';
 import PaymentRow from './PaymentRow';
-import { overduePayment, pinFinanceClock, voidPayment } from '../../test/financeFixtures';
+import { useAuth } from '../../contexts/AuthContext';
+import { TRAINER_ONLY, authAs, overduePayment, pinFinanceClock, voidPayment } from '../../test/financeFixtures';
 
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
+
+// Builds a fresh set of row handler mocks.
 const handlers = () => ({
   onMarkPaid: vi.fn(),
   onMarkPaidOnDate: vi.fn(),
@@ -32,7 +36,10 @@ const menuItemNames = () => ALL_MENU_ITEMS
 const renderRow = (ui) => render(ui, { wrapper: MemoryRouter });
 
 describe('PaymentRow', () => {
-  beforeEach(pinFinanceClock);
+  beforeEach(() => {
+    pinFinanceClock();
+    vi.mocked(useAuth).mockReturnValue(authAs(TRAINER_ONLY));
+  });
   afterEach(() => vi.useRealTimers());
 
   describe('history variant', () => {

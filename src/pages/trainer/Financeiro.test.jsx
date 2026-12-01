@@ -20,7 +20,7 @@ import {
 vi.mock('../../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 
 vi.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1 } }),
+  useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasRole: (role) => role === 'TRAINER' }),
 }));
 
 vi.mock('../../api/axios', () => ({
@@ -38,6 +38,7 @@ const pendingRow = makePayment({
   student: { id: 'student-2', name: 'João Pereira', avatarUrl: null },
 });
 
+// Builds the month overview response, with the three default charges unless overridden.
 const buildOverview = (overrides = {}) => ({
   month: '2026-10',
   overdueGraceDays: 3,
@@ -49,36 +50,41 @@ const buildOverview = (overrides = {}) => ({
 let overviewResponse;
 let plansResponse;
 
+// Routes GET calls to the overview and plans responses of the current test.
 const mockApi = () => {
   api.get.mockImplementation((url) => {
-    if (url === '/trainer/finance/overview') return overviewResponse();
-    if (url === '/trainer/subscription-plans') return plansResponse();
-    return Promise.resolve({ data: [] });
+    if (url === '/professional/finance/overview') return overviewResponse();
+    if (url === '/professional/subscription-plans') return plansResponse();
+    return Promise.reject(new Error(`unexpected GET ${url}`));
   });
 };
 
+// Shows the current path and query so navigation can be asserted through the router.
 const LocationProbe = () => {
   const location = useLocation();
   return <output aria-label="location">{`${location.pathname}${location.search}`}</output>;
 };
 
+// Shows the student name carried in the router state of the history route.
 const HistoryProbe = () => {
   const location = useLocation();
   return <output aria-label="history state">{location.state?.studentName}</output>;
 };
 
-const renderPage = (route = '/trainer/financeiro') => render(
+// Renders Financeiro at `route` inside a router that also knows the student finance history route.
+const renderPage = (route = '/financeiro') => render(
   <MemoryRouter initialEntries={[route]}>
     <Routes>
-      <Route path="/trainer/financeiro" element={<><Financeiro /><LocationProbe /></>} />
+      <Route path="/financeiro" element={<><Financeiro /><LocationProbe /></>} />
       <Route
-        path="/trainer/students/:studentId/subscription-history"
+        path="/financeiro/alunos/:studentId"
         element={<><LocationProbe /><HistoryProbe /></>}
       />
     </Routes>
   </MemoryRouter>,
 );
 
+// Waits until the charges of the overview are on screen.
 const waitForRows = () => screen.findByText('Maria Silva');
 
 describe('Financeiro', () => {
@@ -99,7 +105,7 @@ describe('Financeiro', () => {
     await waitForRows();
 
     expect(api.get).toHaveBeenCalledTimes(1);
-    expect(api.get).toHaveBeenCalledWith('/trainer/finance/overview', expect.objectContaining({ params: { month: '2026-10' } }));
+    expect(api.get).toHaveBeenCalledWith('/professional/finance/overview', expect.objectContaining({ params: { month: '2026-10' } }));
     expect(screen.getByRole('heading', { level: 1, name: 'Financeiro' })).toBeInTheDocument();
   });
 
@@ -158,7 +164,7 @@ describe('Financeiro', () => {
   });
 
   it('opens pre-filtered from the dashboard link (?status=overdue)', async () => {
-    renderPage('/trainer/financeiro?status=overdue');
+    renderPage('/financeiro?status=overdue');
     await waitForRows();
     expect(screen.queryByText('João Pereira')).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Em atraso (1)' })).toHaveAttribute('aria-selected', 'true');
@@ -166,7 +172,7 @@ describe('Financeiro', () => {
 
   it('shows "Ninguém em atraso." when the overdue filter is empty', async () => {
     overviewResponse = () => Promise.resolve({ data: buildOverview({ payments: [pendingRow] }) });
-    renderPage('/trainer/financeiro?status=overdue');
+    renderPage('/financeiro?status=overdue');
     await screen.findByText('Ninguém em atraso.');
   });
 
@@ -197,7 +203,7 @@ describe('Financeiro', () => {
     await waitForRows();
 
     await user.click(screen.getByRole('button', { name: /Marcar pago: Maria Silva/ }));
-    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/mark-paid', {});
+    expect(api.post).toHaveBeenCalledWith('/professional/payments/pay-overdue/mark-paid', {});
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
       'Pagamento registrado.',
       'success',
@@ -208,7 +214,7 @@ describe('Financeiro', () => {
 
     const { onAction } = mockShowToast.mock.calls[0][2];
     await onAction();
-    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/mark-pending');
+    expect(api.post).toHaveBeenCalledWith('/professional/payments/pay-overdue/mark-pending');
   });
 
   it('maps a 409 conflict to an info toast and refetches', async () => {
@@ -242,7 +248,7 @@ describe('Financeiro', () => {
     await user.click(screen.getByRole('button', { name: 'Ações da cobrança de Maria Silva, vencimento 01/10' }));
     await user.click(screen.getByRole('button', { name: 'Anular cobrança' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Anular cobrança' }));
-    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/void');
+    expect(api.post).toHaveBeenCalledWith('/professional/payments/pay-overdue/void');
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Cobrança anulada.', 'success'));
   });
 
@@ -271,7 +277,7 @@ describe('Financeiro', () => {
     expect(within(sheet).getByText(/Maria Silva · R\$\s?99,90 · venc\. 01\/10/)).toBeInTheDocument();
 
     await user.click(within(sheet).getByRole('button', { name: 'Registrar pagamento' }));
-    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/mark-paid', { paidAt: '2026-10-06' });
+    expect(api.post).toHaveBeenCalledWith('/professional/payments/pay-overdue/mark-paid', { paidAt: '2026-10-06' });
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Pagamento registrado em 06/10.', 'success'));
     expect(screen.queryByRole('dialog', { name: 'Registrar pagamento' })).not.toBeInTheDocument();
   });
@@ -284,35 +290,35 @@ describe('Financeiro', () => {
     expect(screen.queryByRole('link', { name: 'Ver histórico de Maria Silva' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ver histórico de Maria Silva' }));
 
-    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/student-1/subscription-history');
+    expect(screen.getByLabelText('location')).toHaveTextContent('/financeiro/alunos/student-1');
     expect(screen.getByLabelText('history state')).toHaveTextContent('Maria Silva');
   });
 
   it('opens the student history when a cell of the charge row is clicked', async () => {
     const user = userEvent.setup();
-    renderPage('/trainer/financeiro?status=pending');
+    renderPage('/financeiro?status=pending');
     await screen.findByText('João Pereira');
 
     await user.click(cellUnder(screen.getByRole('row', { name: /João Pereira/ }), 'Plano'));
 
-    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/student-2/subscription-history');
+    expect(screen.getByLabelText('location')).toHaveTextContent('/financeiro/alunos/student-2');
     expect(screen.getByLabelText('history state')).toHaveTextContent('João Pereira');
   });
 
   it('stays on Financeiro when "Marcar pago" or the row menu is used', async () => {
     const user = userEvent.setup();
     api.post.mockResolvedValue({ data: {} });
-    renderPage('/trainer/financeiro?status=overdue');
+    renderPage('/financeiro?status=overdue');
     await waitForRows();
     const row = screen.getByRole('row', { name: /Maria Silva/ });
 
     await user.click(within(cellUnder(row, 'Ações')).getByRole('button', { name: /^Ações da cobrança de Maria Silva/ }));
     expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
-    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/financeiro');
+    expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\?status=overdue$/);
 
     await user.click(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Maria Silva/ }));
-    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/mark-paid', {});
-    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/financeiro');
+    expect(api.post).toHaveBeenCalledWith('/professional/payments/pay-overdue/mark-paid', {});
+    expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\?status=overdue$/);
     expect(screen.queryByLabelText('history state')).not.toBeInTheDocument();
   });
 
@@ -339,7 +345,7 @@ describe('Financeiro', () => {
     });
 
     it('renders the charge headers and one cell per header in every row', async () => {
-      renderPage('/trainer/financeiro?status=overdue');
+      renderPage('/financeiro?status=overdue');
       await waitForRows();
 
       expectColumnHeaders(CHARGE_HEADERS);
@@ -347,7 +353,7 @@ describe('Financeiro', () => {
     });
 
     it('renders the cells of an overdue charge under their columns', async () => {
-      renderPage('/trainer/financeiro?status=overdue');
+      renderPage('/financeiro?status=overdue');
       await waitForRows();
 
       const row = screen.getByRole('row', { name: /Maria Silva/ });
@@ -363,7 +369,7 @@ describe('Financeiro', () => {
     });
 
     it('renders the cells of a paid charge, with "—" as the action', async () => {
-      renderPage('/trainer/financeiro?status=paid');
+      renderPage('/financeiro?status=paid');
       await screen.findByText('Ana Costa');
 
       const row = screen.getByRole('row', { name: /Ana Costa/ });
@@ -376,7 +382,7 @@ describe('Financeiro', () => {
     it('marks the charge row as busy while its payment is being registered', async () => {
       const user = userEvent.setup();
       api.post.mockReturnValue(new Promise(() => {}));
-      renderPage('/trainer/financeiro?status=overdue');
+      renderPage('/financeiro?status=overdue');
       await waitForRows();
 
       await user.click(screen.getByRole('button', { name: /^Marcar pago: Maria Silva/ }));
@@ -389,7 +395,7 @@ describe('Financeiro', () => {
     it('renders no table in the empty filter and Planos views', async () => {
       const user = userEvent.setup();
       overviewResponse = () => Promise.resolve({ data: buildOverview({ payments: [pendingRow] }) });
-      renderPage('/trainer/financeiro?status=overdue');
+      renderPage('/financeiro?status=overdue');
       await screen.findByText('Ninguém em atraso.');
       expect(screen.queryByRole('table')).not.toBeInTheDocument();
 
@@ -431,7 +437,7 @@ describe('Financeiro', () => {
 
   describe('month navigation', () => {
     it('blocks future months and falls back to the current month for a future ?month', async () => {
-      renderPage('/trainer/financeiro?month=2027-01');
+      renderPage('/financeiro?month=2027-01');
       await waitForRows();
       expect(screen.getByText('outubro de 2026')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Próximo mês' })).toHaveAttribute('aria-disabled', 'true');
@@ -443,7 +449,7 @@ describe('Financeiro', () => {
       await waitForRows();
       await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
       await waitFor(() => expect(api.get).toHaveBeenLastCalledWith(
-        '/trainer/finance/overview',
+        '/professional/finance/overview',
         expect.objectContaining({ params: { month: '2026-09' } }),
       ));
       expect(screen.getByLabelText('location')).toHaveTextContent('month=2026-09');
@@ -490,11 +496,11 @@ describe('Financeiro', () => {
       plansResponse = () => Promise.resolve({ data: [makePlan(), makePlan({ id: 'plan-9', name: 'Antigo', isArchived: true })] });
       renderPage();
       await waitForRows();
-      expect(api.get).not.toHaveBeenCalledWith('/trainer/subscription-plans', expect.anything());
+      expect(api.get).not.toHaveBeenCalledWith('/professional/subscription-plans', expect.anything());
 
       await user.click(screen.getByRole('tab', { name: 'Planos' }));
       await screen.findByRole('heading', { level: 3, name: 'Consultoria Mensal' });
-      expect(api.get).toHaveBeenCalledWith('/trainer/subscription-plans', { params: { includeArchived: true } });
+      expect(api.get).toHaveBeenCalledWith('/professional/subscription-plans', { params: { includeArchived: true } });
       expect(screen.queryByRole('heading', { level: 3, name: 'Antigo' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: 'Ver arquivados (1)' }));
@@ -504,7 +510,7 @@ describe('Financeiro', () => {
     it('creates a plan from NOVO PLANO and reloads the list', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: makePlan({ id: 'plan-new' }) });
-      renderPage('/trainer/financeiro?tab=plans');
+      renderPage('/financeiro?tab=plans');
       await screen.findByRole('heading', { level: 3, name: 'Consultoria Mensal' });
 
       await user.click(screen.getByRole('button', { name: 'Novo plano' }));
@@ -512,7 +518,7 @@ describe('Financeiro', () => {
       await user.type(screen.getByLabelText('Valor por cobrança (R$)'), '270');
       await user.click(screen.getByRole('button', { name: 'Criar plano' }));
 
-      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/trainer/subscription-plans', expect.objectContaining({ name: 'Trimestral', price: 270 })));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith('/professional/subscription-plans', expect.objectContaining({ name: 'Trimestral', price: 270 })));
       await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Plano criado.', 'success'));
       expect(screen.queryByRole('dialog', { name: 'Novo plano' })).not.toBeInTheDocument();
     });
@@ -520,18 +526,18 @@ describe('Financeiro', () => {
     it('archives a plan from the card menu', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: {} });
-      renderPage('/trainer/financeiro?tab=plans');
+      renderPage('/financeiro?tab=plans');
       await screen.findByRole('heading', { level: 3, name: 'Consultoria Mensal' });
 
       await user.click(screen.getByRole('button', { name: 'Ações do plano Consultoria Mensal' }));
       await user.click(screen.getByRole('button', { name: 'Arquivar plano' }));
-      expect(api.post).toHaveBeenCalledWith('/trainer/subscription-plans/plan-1/archive');
+      expect(api.post).toHaveBeenCalledWith('/professional/subscription-plans/plan-1/archive');
       await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Plano arquivado.', 'success'));
     });
 
     it('shows the plans error state', async () => {
       plansResponse = () => Promise.reject(apiError(500, 'INTERNAL', 'server.error', 'Falhou.'));
-      renderPage('/trainer/financeiro?tab=plans');
+      renderPage('/financeiro?tab=plans');
       await screen.findByText('Não foi possível carregar os planos.');
     });
   });
