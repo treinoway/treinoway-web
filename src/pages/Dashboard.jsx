@@ -10,6 +10,7 @@ import NoStudentsModal from '../components/NoStudentsModal';
 import ProfessionChoiceCard from '../components/ProfessionChoiceCard';
 import { OnboardingChecklistView } from '../components/OnboardingChecklistCard';
 import WelcomeHero from '../components/WelcomeHero';
+import DashboardBanners from '../components/banners/DashboardBanners';
 import ControlTower from '../components/ControlTower';
 import ActionGrid from '../components/ActionGrid';
 import ActionCard from '../components/ActionCard';
@@ -145,6 +146,8 @@ const Dashboard = () => {
         cta={heroCta}
         greeting={greeting}
       />
+
+      <DashboardBanners />
 
       {showProfessionChoice && <ProfessionChoiceCard />}
 

@@ -14,6 +14,7 @@ vi.mock('../pages/admin/InvitesList', () => ({ default: () => <div>Invites Page<
 vi.mock('../pages/admin/FeedbackList', () => ({ default: () => <div>Feedbacks Page</div> }));
 vi.mock('../pages/admin/AiUsage', () => ({ default: () => <div>AiUsage Page</div> }));
 vi.mock('../pages/admin/TutorialsList', () => ({ default: () => <div>Tutorials Page</div> }));
+vi.mock('./pages/BannersList', () => ({ default: () => <div>Banners Page</div> }));
 
 const PENDING_URL = '/admin/manager/pending';
 const OVERVIEW_URL = '/admin/manager/overview';
@@ -77,6 +78,7 @@ describe('ManagerApp', () => {
     ['feedbacks', 'Feedbacks Page'],
     ['ai-usage', 'AiUsage Page'],
     ['tutorials', 'Tutorials Page'],
+    ['banners', 'Banners Page'],
   ])('renders the admin page at /manager/%s inside the manager layout', async (path, text) => {
     renderManager(`/manager/${path}`);
 

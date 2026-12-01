@@ -5,6 +5,7 @@ import UsersList from './pages/UsersList';
 import UserDetail from './pages/UserDetail';
 import ProtocolDetail from './pages/ProtocolDetail';
 import SessionDetail from './pages/SessionDetail';
+import BannersList from './pages/BannersList';
 import TrainersList from '../pages/admin/TrainersList';
 import InvitesList from '../pages/admin/InvitesList';
 import FeedbackList from '../pages/admin/FeedbackList';
@@ -25,6 +26,7 @@ const ManagerApp = () => (
       <Route path="feedbacks" element={<FeedbackList />} />
       <Route path="ai-usage" element={<AiUsage />} />
       <Route path="tutorials" element={<TutorialsList />} />
+      <Route path="banners" element={<BannersList />} />
       <Route path="*" element={<Navigate to="/manager" replace />} />
     </Routes>
   </ManagerLayout>

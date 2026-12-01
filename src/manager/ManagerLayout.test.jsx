@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { name: 'Feedbacks', href: '/manager/feedbacks' },
   { name: 'Uso do iArnold', href: '/manager/ai-usage' },
   { name: 'Tutoriais', href: '/manager/tutorials' },
+  { name: 'Banners', href: '/manager/banners' },
 ];
 
 // Answers the pending request with the given counts.
@@ -54,12 +55,12 @@ describe('ManagerLayout side nav', () => {
     mockPending({ pendingInvites: 0, newFeedbacks: 0 });
   });
 
-  it('lists the seven manager sections in order with their hrefs, each a .nav-item', () => {
+  it('lists the eight manager sections in order with their hrefs, each a .nav-item', () => {
     renderLayout();
 
     const nav = screen.getByRole('navigation');
     const items = Array.from(nav.querySelectorAll('a.nav-item'));
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(8);
     NAV_ITEMS.forEach(({ name, href }, index) => {
       expect(items[index]).toHaveTextContent(name);
       expect(navLink(name)).toHaveAttribute('href', href);
@@ -86,6 +87,7 @@ describe('ManagerLayout side nav', () => {
     ['/manager/feedbacks', 'Feedbacks'],
     ['/manager/ai-usage', 'Uso do iArnold'],
     ['/manager/tutorials', 'Tutoriais'],
+    ['/manager/banners', 'Banners'],
   ])('at %s marks only "%s" with aria-current="page"', (route, active) => {
     renderLayout(route);
 
@@ -122,7 +124,7 @@ describe('ManagerLayout side nav', () => {
     renderLayout();
 
     await waitFor(() => expect(api.get.mock.calls.some(([url]) => url === PENDING_URL)).toBe(true));
-    expect(screen.getByRole('navigation').querySelectorAll('a.nav-item')).toHaveLength(7);
+    expect(screen.getByRole('navigation').querySelectorAll('a.nav-item')).toHaveLength(8);
     expect(navLink('Convites do beta')).not.toHaveTextContent(/\d/);
     expect(screen.getByText('Conteúdo')).toBeInTheDocument();
   });

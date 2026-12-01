@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, BarChart3, LayoutDashboard, Mail, MessageSquare, Users, UsersRound, Video } from 'lucide-react';
+import { ArrowLeft, BarChart3, LayoutDashboard, Mail, Megaphone, MessageSquare, Users, UsersRound, Video } from 'lucide-react';
 import Badge from '../components/ds/Badge';
 import useManagerPendingCounts from '../hooks/useManagerPendingCounts';
 import { SIDEBAR_BADGE_MAX } from '../constants/finance';
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { id: 'feedbacks', path: '/manager/feedbacks', Icon: MessageSquare, matches: ['/manager/feedbacks'], countKey: 'newFeedbacks' },
   { id: 'aiUsage', path: '/manager/ai-usage', Icon: BarChart3, matches: ['/manager/ai-usage'] },
   { id: 'tutorials', path: '/manager/tutorials', Icon: Video, matches: ['/manager/tutorials'] },
+  { id: 'banners', path: '/manager/banners', Icon: Megaphone, matches: ['/manager/banners'] },
 ];
 
 // Whether `pathname` is `path` itself or one of its nested routes.
