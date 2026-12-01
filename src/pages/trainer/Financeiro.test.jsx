@@ -6,6 +6,7 @@ import Financeiro from './Financeiro';
 import api from '../../api/axios';
 import { useToast } from '../../contexts/ToastContext';
 import { FINANCE_OVERDUE_EVENT } from '../../constants/finance';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import {
   apiError,
   makeKpis,
@@ -28,6 +29,8 @@ vi.mock('../../api/axios', () => ({
 }));
 
 const mockShowToast = vi.fn();
+
+const CHARGE_HEADERS = ['Aluno', 'Status', 'Plano', 'Vencimento', 'Valor', 'Ação', 'Ações'];
 
 const pendingRow = makePayment({
   id: 'pay-pending',
@@ -273,17 +276,127 @@ describe('Financeiro', () => {
     expect(screen.queryByRole('dialog', { name: 'Registrar pagamento' })).not.toBeInTheDocument();
   });
 
-  it('links the student identity to their history, passing the name in router state', async () => {
+  it('opens the student history from the name button, passing the name in router state', async () => {
     const user = userEvent.setup();
     renderPage();
     await waitForRows();
 
-    const link = screen.getByRole('link', { name: 'Ver histórico de Maria Silva' });
-    expect(link).toHaveAttribute('href', '/trainer/students/student-1/subscription-history');
-    await user.click(link);
+    expect(screen.queryByRole('link', { name: 'Ver histórico de Maria Silva' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ver histórico de Maria Silva' }));
 
     expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/student-1/subscription-history');
     expect(screen.getByLabelText('history state')).toHaveTextContent('Maria Silva');
+  });
+
+  it('opens the student history when a cell of the charge row is clicked', async () => {
+    const user = userEvent.setup();
+    renderPage('/trainer/financeiro?status=pending');
+    await screen.findByText('João Pereira');
+
+    await user.click(cellUnder(screen.getByRole('row', { name: /João Pereira/ }), 'Plano'));
+
+    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students/student-2/subscription-history');
+    expect(screen.getByLabelText('history state')).toHaveTextContent('João Pereira');
+  });
+
+  it('stays on Financeiro when "Marcar pago" or the row menu is used', async () => {
+    const user = userEvent.setup();
+    api.post.mockResolvedValue({ data: {} });
+    renderPage('/trainer/financeiro?status=overdue');
+    await waitForRows();
+    const row = screen.getByRole('row', { name: /Maria Silva/ });
+
+    await user.click(within(cellUnder(row, 'Ações')).getByRole('button', { name: /^Ações da cobrança de Maria Silva/ }));
+    expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
+    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/financeiro');
+
+    await user.click(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Maria Silva/ }));
+    expect(api.post).toHaveBeenCalledWith('/trainer/payments/pay-overdue/mark-paid', {});
+    expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/financeiro');
+    expect(screen.queryByLabelText('history state')).not.toBeInTheDocument();
+  });
+
+  describe('charges tables', () => {
+    it('renders one design-system table per status section, under its heading', async () => {
+      renderPage();
+      await waitForRows();
+
+      expect(screen.getAllByRole('table')).toHaveLength(3);
+      ['Em atraso', 'Pendentes', 'Pagas'].forEach((label) => {
+        const name = new RegExp(`^${label}\\s*·\\s*1$`);
+        const section = screen.getByRole('region', { name });
+        const table = within(section).getByRole('table');
+
+        expect(table).toHaveClass('table', 'library-table');
+        expect(table.closest('.table-card')).not.toBeNull();
+        expect(section).toContainElement(table.closest('.table-card'));
+        expect(
+          within(section).getByRole('heading', { level: 2, name }).compareDocumentPosition(table)
+            & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      });
+      expect(within(screen.getByRole('region', { name: /^Pagas\s*·\s*1$/ })).getByRole('row', { name: /Ana Costa/ })).toBeInTheDocument();
+    });
+
+    it('renders the charge headers and one cell per header in every row', async () => {
+      renderPage('/trainer/financeiro?status=overdue');
+      await waitForRows();
+
+      expectColumnHeaders(CHARGE_HEADERS);
+      expectCellParity(screen.getByRole('row', { name: /Maria Silva/ }));
+    });
+
+    it('renders the cells of an overdue charge under their columns', async () => {
+      renderPage('/trainer/financeiro?status=overdue');
+      await waitForRows();
+
+      const row = screen.getByRole('row', { name: /Maria Silva/ });
+      const nameCell = cellUnder(row, 'Aluno');
+      expect(within(nameCell).getByRole('button', { name: 'Ver histórico de Maria Silva' })).toHaveTextContent(/^Maria Silva$/);
+      expect(within(nameCell).getByText('MS')).toBeInTheDocument();
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Atrasada · 5 dias$/);
+      expect(cellUnder(row, 'Plano')).toHaveTextContent(/^Consultoria Mensal$/);
+      expect(cellUnder(row, 'Vencimento')).toHaveTextContent(/^Venceu 01\/10$/);
+      expect(cellUnder(row, 'Valor')).toHaveTextContent(/^R\$\s?99,90$/);
+      expect(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Maria Silva, R\$\s?99,90$/ })).toBeInTheDocument();
+      expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Ações da cobrança de Maria Silva, vencimento 01/10' })).toBeInTheDocument();
+    });
+
+    it('renders the cells of a paid charge, with "—" as the action', async () => {
+      renderPage('/trainer/financeiro?status=paid');
+      await screen.findByText('Ana Costa');
+
+      const row = screen.getByRole('row', { name: /Ana Costa/ });
+      expectCellParity(row);
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Paga$/);
+      expect(cellUnder(row, 'Vencimento')).toHaveTextContent(/^Paga em 03\/10$/);
+      expect(cellUnder(row, 'Ação')).toHaveTextContent(/^—$/);
+    });
+
+    it('marks the charge row as busy while its payment is being registered', async () => {
+      const user = userEvent.setup();
+      api.post.mockReturnValue(new Promise(() => {}));
+      renderPage('/trainer/financeiro?status=overdue');
+      await waitForRows();
+
+      await user.click(screen.getByRole('button', { name: /^Marcar pago: Maria Silva/ }));
+
+      const row = screen.getByRole('row', { name: /Maria Silva/ });
+      await waitFor(() => expect(row).toHaveAttribute('aria-busy', 'true'));
+      expect(within(cellUnder(row, 'Ação')).getByRole('button', { name: 'Carregando...' })).toBeDisabled();
+    });
+
+    it('renders no table in the empty filter and Planos views', async () => {
+      const user = userEvent.setup();
+      overviewResponse = () => Promise.resolve({ data: buildOverview({ payments: [pendingRow] }) });
+      renderPage('/trainer/financeiro?status=overdue');
+      await screen.findByText('Ninguém em atraso.');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('tab', { name: 'Planos' }));
+      await screen.findByRole('heading', { level: 3, name: 'Consultoria Mensal' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
   });
 
   it('no longer offers "Ver histórico" in the charge row menu', async () => {
@@ -293,7 +406,9 @@ describe('Financeiro', () => {
 
     await user.click(screen.getByRole('button', { name: 'Ações da cobrança de Maria Silva, vencimento 01/10' }));
     expect(screen.getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Ver histórico/ })).not.toBeInTheDocument();
+    const actionsCell = within(screen.getByRole('row', { name: /Maria Silva/ })).getAllByRole('cell').at(-1);
+    expect(within(actionsCell).getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
+    expect(within(actionsCell).queryByRole('button', { name: /Ver histórico/ })).not.toBeInTheDocument();
   });
 
   it('broadcasts the overdue count and patches the dashboard cache', async () => {

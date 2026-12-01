@@ -2,9 +2,9 @@ import PropTypes from 'prop-types';
 import { Search, SearchX } from 'lucide-react';
 import Segmented from '../ds/Segmented';
 import EmptyBlock from '../ds/EmptyBlock';
-import PaymentRow from './PaymentRow';
+import ChargesTable from './ChargesTable';
 import { t, tf } from '../../i18n';
-import { CHARGE_FILTER, PAYMENT_ROW_VARIANT } from '../../constants/finance';
+import { CHARGE_FILTER } from '../../constants/finance';
 import { countChargesByFilter, filterChargesByStudent, groupChargesByStatus } from '../../utils/financeCharges';
 
 const FILTERS = [
@@ -62,17 +62,7 @@ const ChargeSection = ({ status, rows, rowProps }) => (
       {t(`finance.section.${status}`)}
       <span className="finance-section__count"> · {rows.length}</span>
     </h2>
-    <div className="charge-list">
-      {rows.map((payment) => (
-        <PaymentRow
-          key={payment.id}
-          payment={payment}
-          variant={PAYMENT_ROW_VARIANT.OVERVIEW}
-          isMutating={rowProps.mutatingId === payment.id}
-          {...rowProps.handlers}
-        />
-      ))}
-    </div>
+    <ChargesTable payments={rows} mutatingId={rowProps.mutatingId} handlers={rowProps.handlers} />
   </section>
 );
 

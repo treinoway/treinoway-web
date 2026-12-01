@@ -15221,7 +15221,7 @@ button.auth-forgot-link:disabled {
 
 /* ============================================================
    BIBLIOTECA — unified list components
-   LibraryList (rich-row variant) + LibraryFilterBar
+   LibraryList (table) + LibraryFilterBar
    ============================================================ */
 
 /* Modifier: inline loading screen (constrained height, e.g. inside a card) */
@@ -15236,119 +15236,300 @@ button.auth-forgot-link:disabled {
   border-top: 1px solid var(--brand-divider);
 }
 
-/* ---------- Biblioteca list (mirrors .students-list-ds / .student-row) ---------- */
-.library-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
-.library-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'identity action'
-    'stats stats';
-  align-items: start;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-lg);
+/* ---------- Table (§4.19): card + table, used by the Biblioteca lists ---------- */
+.table-card {
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--background-surface);
-  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.library-row--selectable {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'check identity action'
-    'stats stats stats';
+/* Rows that carry a dropdown (RowMenu) must let it escape the card. */
+.table-card--overflow-visible { overflow: visible; }
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
-.library-row:hover { background: var(--background-surface-elevated); }
-
-.library-row__checkbox {
-  grid-area: check;
-  position: relative;
-  z-index: var(--z-base);
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
-  margin: 0;
-  cursor: pointer;
-  accent-color: var(--action-primary-default);
+.table th {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-caption);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
 }
 
-.library-row__checkbox:disabled { cursor: not-allowed; }
-
-.library-row__identity {
-  grid-area: identity;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-  min-width: 0;
+.table td {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: var(--font-size-14);
+  line-height: var(--line-height-body);
+  vertical-align: middle;
 }
 
-.library-row__action {
-  grid-area: action;
-  position: relative;
-  z-index: var(--z-base);
+.table tr:last-child td { border-bottom: none; }
+
+.table tbody tr { transition: background-color var(--duration-fast) var(--ease-standard); }
+.table tbody tr:hover { background: var(--background-surface-elevated); }
+
+/* ---------- Biblioteca table (LibraryList / LibraryListRow) ----------
+   One DOM, two layouts. Stacked by default: name, menu and checkbox on the
+   first line, the data cells wrapped inline under it, header row and blank
+   ("—") cells kept for assistive tech only. Real table from 1280px: with the
+   sidebar open the content area is 448px at 768 and 704px at 1024, and the
+   widest list (Rotinas, 8 columns) needs about 860px, so the two standard
+   breakpoints would overflow (CLAUDE.md RULE 7).
+   Separate borders so the corner cells can round the hover surface: the card
+   cannot clip it, because the row menu dropdown has to overflow the card. */
+.library-table {
+  display: block;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
-.library-row__meta {
+.library-table tbody { display: block; }
+
+.library-table thead,
+.library-table .library-table__cell--empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.library-table tbody tr {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs) var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.library-row__title,
-.library-row__link {
+.library-table tbody tr:first-child {
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+}
+
+.library-table tbody tr:last-child {
+  border-bottom: none;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+/* Forces the data cells onto their own line(s), under the name. */
+.library-table tbody tr::before {
+  content: '';
+  order: 3;
+  flex-basis: 100%;
+}
+
+.library-table td {
+  padding: 0;
+  border-bottom: none;
+}
+
+.library-table__row--clickable { cursor: pointer; }
+
+.library-table__name {
+  order: 0;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.library-table__title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.library-table__title {
   color: var(--text-primary);
   text-align: left;
   overflow-wrap: anywhere;
 }
 
-.library-row__link { cursor: pointer; }
+/* Muted row (e.g. a voided charge): still readable, no longer competing. */
+.library-table__row--muted td,
+.library-table__row--muted .library-table__title { color: var(--text-secondary); }
 
-/* Stretched link: the whole row opens; checkbox and menu sit above it. */
-.library-row__link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-lg);
+.library-table__link {
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
-.library-row__link:focus-visible { outline: none; }
-.library-row__link:focus-visible::after { box-shadow: var(--focus-ring); }
+.library-table__link:hover { color: var(--text-link); }
+.library-table__link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-.library-row__subtitle { color: var(--text-secondary); overflow-wrap: anywhere; }
-
-.library-row__stats {
-  grid-area: stats;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-lg);
+.library-table__subtitle {
+  display: block;
+  margin-top: var(--spacing-2xs);
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
-.library-row__stat {
-  display: inline-flex;
+/* Lead (e.g. avatar) beside the name text; only the text column shrinks and wraps. */
+.library-table__identity {
+  display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-md);
+}
+
+.library-table__lead {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.library-table__identity-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* why: `anywhere` lets the table squeeze this column to one letter per line; `break-word` keeps whole words. */
+.library-table__identity-text .library-table__title,
+.library-table__identity-text .library-table__subtitle { overflow-wrap: break-word; }
+
+.library-table__name-extra { margin-top: var(--spacing-xs); }
+
+/* Long free text in a data cell (e.g. a plan name) may wrap where the cells are nowrap. */
+.library-table__wrap { white-space: normal; }
+
+.library-table__cell {
+  order: 4;
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 768px) {
-  .library-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'identity stats action';
-    align-items: center;
+/* The single row action (a button) sits at the end of the stacked data line. */
+.library-table__cell:has(> .btn) { margin-left: auto; }
+
+/* KPI value whose column header is hidden while stacked: the label comes from data-label. */
+.library-table__kpi {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+}
+
+.library-table__kpi::before {
+  content: attr(data-label);
+  color: var(--text-secondary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-caption);
+}
+
+.library-table__cell--empty { color: var(--text-tertiary); }
+
+.library-table__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+/* Empty menu/checkbox cells keep their slot so the controls line up across rows. */
+.library-table__actions,
+.library-table__selection {
+  min-width: var(--size-control-touch);
+}
+
+.library-table__actions { order: 1; }
+.library-table__selection { order: 2; }
+
+.library-table__select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-touch);
+  height: var(--size-control-touch);
+  cursor: pointer;
+}
+
+.library-table__checkbox {
+  width: var(--spacing-xl);
+  height: var(--spacing-xl);
+  margin: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  accent-color: var(--action-primary-default);
+}
+
+.library-table__checkbox:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.library-table__checkbox:disabled { cursor: not-allowed; }
+
+@media (min-width: 1280px) {
+  .library-table { display: table; }
+  .library-table tbody { display: table-row-group; }
+
+  .library-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 
-  .library-row--selectable {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'check identity stats action';
+  .library-table .library-table__cell--empty {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .library-table tbody tr {
+    display: table-row;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .library-table tbody tr::before { content: none; }
+
+  .library-table td {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--border-subtle);
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .library-table tbody tr:last-child td { border-bottom: none; }
+
+  /* Hover paints the cells, not the row, so the last row can follow the card corners. */
+  .library-table tbody tr:hover { background: transparent; }
+  .library-table tbody tr:hover > td { background: var(--background-surface-elevated); }
+  .library-table tbody tr:last-child > td:first-child { border-bottom-left-radius: var(--radius-lg); }
+  .library-table tbody tr:last-child > td:last-child { border-bottom-right-radius: var(--radius-lg); }
+
+  .library-table__name { min-width: calc(var(--spacing-5xl) * 2); }
+  .library-table__cell { white-space: nowrap; }
+  .library-table__cell:has(> .btn) { margin-left: 0; }
+  .library-table__kpi::before { content: none; }
+
+  .library-table th.library-table__actions,
+  .library-table td.library-table__actions,
+  .library-table th.library-table__selection,
+  .library-table td.library-table__selection {
+    width: 1%;
+    min-width: 0;
+    padding-inline: var(--spacing-xs);
+    text-align: right;
+  }
+
+  .library-table th:last-child,
+  .library-table td:last-child { padding-right: var(--spacing-md); }
+
+  .library-table__select {
+    width: var(--size-control);
+    height: var(--size-control);
   }
 }
 
@@ -16789,12 +16970,6 @@ textarea.input {
 
 select.input { cursor: pointer; }
 
-.students-list-ds {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
 .students-footer,
 .library-footer {
   display: flex;
@@ -16819,61 +16994,6 @@ select.input { cursor: pointer; }
 .library-footer__count { color: var(--text-secondary); }
 .students-footer .btn,
 .library-footer .btn { margin-left: auto; }
-
-.student-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'avatar identity action'
-    'kpis kpis kpis';
-  align-items: start;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-lg);
-  border-radius: var(--radius-lg);
-  background: var(--background-surface);
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.student-row:hover { background: var(--background-surface-elevated); }
-
-.student-row > .avatar { grid-area: avatar; }
-.student-row__identity { grid-area: identity; display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
-.student-row__kpis { grid-area: kpis; display: flex; gap: var(--spacing-2xl); }
-.student-row__action { grid-area: action; position: relative; z-index: var(--z-base); }
-
-.student-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
-
-.student-row__link {
-  color: var(--text-primary);
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-/* Stretched link: the whole row navigates; the row menu sits above it. */
-.student-row__link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-lg);
-}
-
-.student-row__link:focus-visible { outline: none; }
-.student-row__link:focus-visible::after { box-shadow: var(--focus-ring); }
-
-.student-row__email { color: var(--text-secondary); overflow-wrap: anywhere; }
-.student-row__tags { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
-
-@media (min-width: 768px) {
-  .student-row {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'avatar identity kpis action';
-    align-items: center;
-  }
-
-  .student-row__kpis { min-width: calc(var(--spacing-5xl) * 3); }
-}
 
 /* ── Import flow ───────────────────────────────────────────── */
 .import-steps {
@@ -18931,7 +19051,7 @@ select.input { cursor: pointer; }
   text-align: center;
 }
 
-/* ── Charge row (Linha de aluno anatomy; status = Badge, never a stripe) ── */
+/* ── Charge row of the history lists (status = Badge, never a stripe) ── */
 .charge-list { display: flex; flex-direction: column; gap: var(--spacing-sm); }
 
 /* No overflow clipping here: the ⋮ dropdown must escape the row. The row whose
@@ -18951,48 +19071,6 @@ select.input { cursor: pointer; }
 }
 
 .charge-row:has(.row-menu-dropdown) { z-index: var(--z-dropdown); }
-
-/* Overview: avatar + name on line 1 (one link to the history); meta and
-   figures start at the title column (the first column is the avatar width). */
-.charge-row--overview {
-  grid-template-columns: var(--size-avatar-md) minmax(0, 1fr) auto;
-  grid-template-areas:
-    'student student menu'
-    '. identity identity'
-    '. figures figures';
-  align-items: center;
-}
-
-.charge-row__student {
-  grid-area: student;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
-  max-width: 100%;
-  min-width: 0;
-  min-height: var(--size-control-touch);
-  color: var(--text-primary);
-}
-
-.charge-row__student .charge-row__title { min-width: 0; }
-
-.charge-row__student--link {
-  border-radius: var(--radius-md);
-  text-decoration: none;
-}
-
-.charge-row__student--link .charge-row__title { transition: color var(--duration-fast) var(--ease-standard); }
-
-.charge-row__student--link:hover .charge-row__title {
-  color: var(--text-link);
-  text-decoration: underline;
-}
-
-.charge-row__student--link:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
 
 .charge-row__identity { grid-area: identity; display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
 .charge-row__menu { grid-area: menu; }
@@ -19036,16 +19114,6 @@ select.input { cursor: pointer; }
     grid-template-areas: 'identity figures menu';
     align-items: center;
   }
-
-  .charge-row--overview {
-    grid-template-columns: var(--size-avatar-md) minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'student student figures menu'
-      '. identity figures menu';
-    row-gap: 0;
-  }
-
-  .charge-row__student { min-height: var(--size-control); }
 
   .charge-row__figures { flex-wrap: nowrap; justify-content: flex-end; gap: var(--spacing-lg); }
 

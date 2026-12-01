@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Plus } from 'lucide-react';
+import Badge from '../../components/ds/Badge';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import AnamnesisFormModal from '../../components/anamnesis/AnamnesisFormModal';
 import LibraryPageHeader from '../../components/LibraryPageHeader';
@@ -22,6 +23,12 @@ const FILTERS = [
   { value: FILTER_GENERAL, label: 'Gerais' },
 ];
 
+const COLUMNS = [
+  { key: 'origin', label: 'Origem' },
+  { key: 'version', label: 'Versão' },
+  { key: 'updatedAt', label: 'Atualizada em' },
+];
+
 const formatDate = (iso) => {
   if (!iso) return '-';
   try {
@@ -39,6 +46,16 @@ const getOriginBadge = (anamnesis) => {
   if (anamnesis.isGeneral) return { label: 'Geral', tone: 'warning' };
   if (anamnesis.parentId) return { label: 'Derivada', tone: 'neutral' };
   return { label: 'Minha', tone: 'brand' };
+};
+
+// Table cells of an anamnesis, keyed by column.
+const buildCells = (anamnesis) => {
+  const origin = getOriginBadge(anamnesis);
+  return {
+    origin: <Badge tone={origin.tone}>{origin.label}</Badge>,
+    version: `v${anamnesis.version}`,
+    updatedAt: formatDate(anamnesis.updatedAt || anamnesis.createdAt),
+  };
 };
 
 const matchesFilter = (anamnesis, filter) =>
@@ -244,6 +261,9 @@ const TrainerAnamneses = () => {
           onAction: openCreateForm,
         }}
         toolbar={toolbar}
+        nameLabel="Anamnese"
+        columns={COLUMNS}
+        selectable
         batch={deletableIds.length > 0 ? {
           allSelected,
           selectedCount: selectedIds.length,
@@ -257,8 +277,7 @@ const TrainerAnamneses = () => {
           <LibraryListRow
             key={anamnesis.id}
             title={anamnesis.title}
-            subtitle={`Atualizada em ${formatDate(anamnesis.updatedAt || anamnesis.createdAt)}`}
-            badges={[getOriginBadge(anamnesis), { label: `v${anamnesis.version}`, tone: 'neutral' }]}
+            cells={buildCells(anamnesis)}
             selectable
             selectDisabled={anamnesis.isGeneral}
             selected={selectedIds.includes(anamnesis.id)}

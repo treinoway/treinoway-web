@@ -1169,6 +1169,14 @@ const ptBR = {
       menuAriaHistory: 'Ações da cobrança de {date}',
       studentLinkAria: 'Ver histórico de {name}',
     },
+    table: {
+      student: 'Aluno',
+      status: 'Status',
+      plan: 'Plano',
+      due: 'Vencimento',
+      amount: 'Valor',
+      action: 'Ação',
+    },
     menu: {
       markPaidOnDate: 'Marcar pago em outra data…',
       edit: 'Editar cobrança',

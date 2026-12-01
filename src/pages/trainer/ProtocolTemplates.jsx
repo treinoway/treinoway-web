@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, Calendar, Dumbbell, Plus } from 'lucide-react';
+import { ClipboardList, Plus } from 'lucide-react';
+import Badge from '../../components/ds/Badge';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import LibraryPageHeader from '../../components/LibraryPageHeader';
 import LibraryListView from '../../components/LibraryListView';
@@ -25,6 +26,14 @@ const TYPE_FILTERS = [
   ...PROTOCOL_TYPE_OPTIONS,
 ];
 
+const COLUMNS = [
+  { key: 'type', label: 'Tipo' },
+  { key: 'level', label: 'Nível' },
+  { key: 'status', label: 'Status' },
+  { key: 'duration', label: 'Duração' },
+  { key: 'trainings', label: 'Treinos' },
+];
+
 const countLabel = (count) => `${count} ${count === 1 ? 'treino' : 'treinos'}`;
 
 const isReady = (template) => (template.scheduleTemplatesCount ?? template.trainingsCount ?? 0) > 0;
@@ -35,24 +44,30 @@ const hasDraftContent = (draft) =>
     !!draft.data.trainingIds?.length ||
     !!(draft.data.meta && Object.values(draft.data.meta).some((v) => v != null && v !== '')));
 
-const buildTemplateBadges = (template) => {
-  const levelLabel = template.trainingLevel ? getLevelLabel(template.trainingLevel) : null;
-  const typeLabel = template.type ? getProtocolTypeLabel(template.type) : null;
-  return [
-    template.isExample && { label: t('protocolTemplates.exampleBadge'), tone: 'neutral' },
-    typeLabel && typeLabel !== '-' && { label: typeLabel, tone: 'brand' },
-    levelLabel && levelLabel !== '-' && { label: levelLabel, tone: 'neutral' },
-    isReady(template) ? { label: 'Pronta', tone: 'success' } : { label: 'Rascunho', tone: 'warning' },
-  ].filter(Boolean);
-};
+// Badge for a categorical label, or null (rendered as "—") when the label is missing.
+const buildLabelBadge = (label, tone) =>
+  (label && label !== '-' ? <Badge tone={tone}>{label}</Badge> : null);
 
-const buildTemplateStats = (template) => {
-  const trainingsCount = template.scheduleTemplatesCount ?? template.trainingsCount ?? 0;
-  return [
-    template.defaultDurationWeeks && { icon: Calendar, label: `${template.defaultDurationWeeks} semanas` },
-    { icon: Dumbbell, label: countLabel(trainingsCount) },
-  ].filter(Boolean);
-};
+// Table cells of a saved routine, keyed by column.
+const buildTemplateCells = (template) => ({
+  type: buildLabelBadge(template.type && getProtocolTypeLabel(template.type), 'brand'),
+  level: buildLabelBadge(template.trainingLevel && getLevelLabel(template.trainingLevel), 'neutral'),
+  status: isReady(template)
+    ? <Badge tone="success">Pronta</Badge>
+    : <Badge tone="warning">Rascunho</Badge>,
+  duration: template.defaultDurationWeeks ? `${template.defaultDurationWeeks} semanas` : null,
+  trainings: countLabel(template.scheduleTemplatesCount ?? template.trainingsCount ?? 0),
+});
+
+// Table cells of the local draft row: only status and trainings are known.
+const buildDraftCells = (draft) => ({
+  status: <Badge tone="warning">Em andamento</Badge>,
+  trainings: countLabel(draft.data.trainingIds?.length ?? 0),
+});
+
+// "Exemplo" badge shown beside the title of an example routine.
+const buildExampleBadge = (template) =>
+  (template.isExample ? <Badge tone="neutral">{t('protocolTemplates.exampleBadge')}</Badge> : null);
 
 const ProtocolTemplates = () => {
   const navigate = useNavigate();
@@ -134,8 +149,7 @@ const ProtocolTemplates = () => {
       key="local-draft"
       title={visibleDraft.data.name?.trim() || 'Sem nome'}
       subtitle={`Rascunho salvo ${formatRelativeTime(visibleDraft.savedAt)}`}
-      badges={[{ label: 'Em andamento', tone: 'warning' }]}
-      stats={[{ icon: Dumbbell, label: countLabel(visibleDraft.data.trainingIds?.length ?? 0) }]}
+      cells={buildDraftCells(visibleDraft)}
       onOpen={goToNew}
       ariaLabel="Continuar rascunho em andamento"
       rowMenuProps={{
@@ -175,6 +189,9 @@ const ProtocolTemplates = () => {
         }}
         toolbar={toolbar}
         refetching={list.refetching}
+        nameLabel="Rotina"
+        columns={COLUMNS}
+        selectable
         batch={list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
@@ -197,8 +214,8 @@ const ProtocolTemplates = () => {
           <LibraryListRow
             key={template.id}
             title={template.name}
-            badges={buildTemplateBadges(template)}
-            stats={buildTemplateStats(template)}
+            titleBadge={buildExampleBadge(template)}
+            cells={buildTemplateCells(template)}
             selectable
             selected={list.selectedIds.includes(template.id)}
             onToggleSelect={() => list.toggleSelect(template.id)}

@@ -358,14 +358,6 @@
       "count": 1
     }
   },
-  "src/components/LibraryList.jsx": {
-    "local/function-header-comment": {
-      "count": 3
-    },
-    "local/no-comments-in-function": {
-      "count": 1
-    }
-  },
   "src/components/LibraryListView.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1160,12 +1152,12 @@
   },
   "src/components/finance/PaymentRow.jsx": {
     "local/function-header-comment": {
-      "count": 6
+      "count": 1
     }
   },
   "src/components/finance/PaymentRow.test.jsx": {
     "local/function-header-comment": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/finance/PaymentStatusBadge.jsx": {
@@ -1313,16 +1305,6 @@
     }
   },
   "src/components/students/StudentRoutinesCard.test.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/components/students/StudentRow.jsx": {
-    "local/function-header-comment": {
-      "count": 7
-    }
-  },
-  "src/components/students/StudentRow.test.jsx": {
     "local/function-header-comment": {
       "count": 1
     }
@@ -2313,7 +2295,7 @@
   },
   "src/pages/trainer/ExerciseTemplates.jsx": {
     "local/function-header-comment": {
-      "count": 2
+      "count": 1
     }
   },
   "src/pages/trainer/ExerciseTemplates.test.jsx": {
@@ -2346,7 +2328,7 @@
   },
   "src/pages/trainer/ProtocolTemplates.jsx": {
     "local/function-header-comment": {
-      "count": 6
+      "count": 4
     },
     "local/no-comments-in-function": {
       "count": 2
@@ -2485,11 +2467,6 @@
       "count": 5
     }
   },
-  "src/pages/trainer/TrainerAnamneses.test.jsx": {
-    "local/no-comments-in-function": {
-      "count": 1
-    }
-  },
   "src/pages/trainer/TrainerAnamnesisFill.jsx": {
     "local/function-header-comment": {
       "count": 10
@@ -2550,7 +2527,7 @@
       "count": 3
     },
     "local/no-comments-in-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/test-utils/selectOption.js": {

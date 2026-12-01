@@ -17,7 +17,8 @@ import useStudentImport from '../../hooks/useStudentImport';
 import Segmented from '../../components/ds/Segmented';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
-import StudentRow, { PLATFORM_BLOCKER } from '../../components/students/StudentRow';
+import { PLATFORM_BLOCKER } from '../../components/students/StudentRow';
+import StudentsTable from '../../components/students/StudentsTable';
 import LinkStudentModal from '../../components/students/LinkStudentModal';
 import ImportStudentsModal from '../../components/students/ImportStudentsModal';
 
@@ -247,11 +248,7 @@ const StudentsBody = ({ students, filtered, visibleCount, onShowMore, loadError,
       {filtered.length === 0 ? (
         <EmptyBlock icon={SearchX} title="Sem resultados" description="Nenhum aluno corresponde aos filtros atuais." />
       ) : (
-        <div className="students-list-ds">
-          {visible.map((student) => (
-            <StudentRow key={student.id} student={student} onOpen={onOpen} onUnlink={onUnlink} />
-          ))}
-        </div>
+        <StudentsTable students={visible} onOpen={onOpen} onUnlink={onUnlink} />
       )}
       {filtered.length > 0 && (
         <StudentsFooter shown={visible.length} total={filtered.length} onShowMore={onShowMore} />

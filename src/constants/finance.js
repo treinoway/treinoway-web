@@ -53,7 +53,7 @@ export const PAYMENT_CONFIRM = Object.freeze({ VOID: 'void', REVERT: 'revert' })
 
 export const ASSIGN_MODE = Object.freeze({ ASSIGN: 'assign', REPLACE: 'replace' });
 
-export const PAYMENT_ROW_VARIANT = Object.freeze({ OVERVIEW: 'overview', HISTORY: 'history' });
+export const PAYMENT_ROW_VARIANT = Object.freeze({ HISTORY: 'history' });
 
 /** AssignPlanSheet: when the subscription starts and which discount applies. */
 export const START_MODE = Object.freeze({ TODAY: 'today', NEXT_MONTH: 'nextMonth', CUSTOM: 'custom' });

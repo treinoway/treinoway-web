@@ -1,6 +1,8 @@
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router-dom';
 import { renderWithRouter } from '../../test/test-utils';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import Students from './Students';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
@@ -23,6 +25,12 @@ vi.mock('../../api/axios', () => ({
 vi.mock('../../hooks/useOnboardingStatus', () => ({
   markOnboardingStepOptimistic: vi.fn(),
 }));
+
+// Shows the current pathname so navigation can be asserted through the router.
+const LocationProbe = () => {
+  const location = useLocation();
+  return <output aria-label="location">{location.pathname}</output>;
+};
 
 const daysAgoIso = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
@@ -1339,5 +1347,140 @@ describe('Students', () => {
 
     expect(await screen.findByText('45%')).toHaveClass('kpi-value--error');
     expect(screen.getByText('Há 10 dias')).toHaveClass('kpi-value--warning');
+  });
+
+  describe('students table', () => {
+    const tableStudents = [
+      {
+        id: 's1', firstName: 'Ana', lastName: 'Silva', email: 'ana@example.com', billingStatus: 'ok',
+        adherence: 84.6, adherenceCompleted: 11, adherenceExpected: 13, lastWorkoutAt: daysAgoIso(2),
+      },
+      {
+        id: 's2', firstName: 'Bruno', lastName: 'Costa', email: 'bruno@example.com', billingStatus: 'due_soon',
+        blockers: ['no_active_protocol'], blockersLabel: ['Sem rotina ativa'],
+      },
+      { id: 's3', firstName: 'Carla', lastName: 'Lima', email: 'carla@example.com', billingStatus: 'overdue' },
+    ];
+
+    const renderWithTable = async () => {
+      api.get.mockResolvedValue({ data: tableStudents });
+      renderWithRouter(<><Students /><LocationProbe /></>);
+      await screen.findByText('Ana Silva');
+    };
+
+    const getStudentRow = (name) => screen.getByRole('row', { name: new RegExp(name) });
+
+    it('renders the students in a design-system table inside a table card', async () => {
+      await renderWithTable();
+
+      const table = screen.getByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expect(table.closest('.table-card')).not.toBeNull();
+      expect(screen.getByRole('tabpanel')).toContainElement(table);
+    });
+
+    it('renders the headers Aluno, Status, Aderência, Último treino and Ações', async () => {
+      await renderWithTable();
+
+      expectColumnHeaders(['Aluno', 'Status', 'Aderência', 'Último treino', 'Ações']);
+      expect(screen.getAllByText('Aderência')).toHaveLength(1);
+      expect(screen.getAllByText('Último treino')).toHaveLength(1);
+    });
+
+    it('renders one row per student with one cell per header', async () => {
+      await renderWithTable();
+
+      const [, body] = within(screen.getByRole('table')).getAllByRole('rowgroup');
+      const rows = within(body).getAllByRole('row');
+      expect(rows).toHaveLength(3);
+      rows.forEach(expectCellParity);
+    });
+
+    it('renders the cells of a student row under their columns', async () => {
+      await renderWithTable();
+
+      const row = getStudentRow('Ana Silva');
+      const nameCell = cellUnder(row, 'Aluno');
+      expect(within(nameCell).getByRole('button', { name: 'Ver perfil de Ana Silva.' })).toHaveTextContent(/^Ana Silva$/);
+      expect(within(nameCell).getByText('ana@example.com')).toBeInTheDocument();
+      expect(within(nameCell).getByText('AS')).toBeInTheDocument();
+      expect(within(nameCell).queryByText('Ativo')).not.toBeInTheDocument();
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Ativo$/);
+      expect(cellUnder(row, 'Aderência')).toHaveTextContent(/^85%\s*11\/13 treinos$/);
+      expect(cellUnder(row, 'Último treino')).toHaveTextContent(/^Há 2 dias$/);
+      expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Ações de Ana Silva' })).toBeInTheDocument();
+    });
+
+    it('renders status, fallbacks and blocker tags of the other rows in their cells', async () => {
+      await renderWithTable();
+
+      const pendingRow = getStudentRow('Bruno Costa');
+      expect(cellUnder(pendingRow, 'Status')).toHaveTextContent(/^Pendente$/);
+      expect(cellUnder(pendingRow, 'Aderência')).toHaveTextContent(/^–$/);
+      expect(cellUnder(pendingRow, 'Último treino')).toHaveTextContent(/^Nunca$/);
+      expect(within(cellUnder(pendingRow, 'Aluno')).getByText('Sem rotina ativa')).toBeInTheDocument();
+      expect(within(cellUnder(pendingRow, 'Aluno')).getByRole('button', { name: 'Bruno Costa — Sem rotina ativa. Ver perfil.' })).toBeInTheDocument();
+      expect(cellUnder(getStudentRow('Carla Lima'), 'Status')).toHaveTextContent(/^Vencido$/);
+    });
+
+    it('navigates to the student profile when a cell of the row is clicked', async () => {
+      const user = userEvent.setup();
+      await renderWithTable();
+
+      await user.click(cellUnder(getStudentRow('Carla Lima'), 'Aderência'));
+
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/trainer\/students\/s3$/);
+    });
+
+    it('navigates to the student profile from the name button', async () => {
+      const user = userEvent.setup();
+      await renderWithTable();
+
+      await user.click(screen.getByRole('button', { name: 'Ver perfil de Ana Silva.' }));
+
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/trainer\/students\/s1$/);
+    });
+
+    it('opens the unlink confirmation from the row menu without navigating', async () => {
+      const user = userEvent.setup();
+      await renderWithTable();
+      const actionsCell = cellUnder(getStudentRow('Ana Silva'), 'Ações');
+
+      await user.click(within(actionsCell).getByRole('button', { name: 'Ações de Ana Silva' }));
+      await user.click(within(actionsCell).getByRole('button', { name: 'Desvincular' }));
+
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+      expect(screen.getByLabelText('location')).toHaveTextContent(/^\/$/);
+      expect(api.delete).not.toHaveBeenCalled();
+    });
+
+    it('keeps only the matching rows in the table when searching', async () => {
+      const user = userEvent.setup();
+      await renderWithTable();
+
+      await user.type(screen.getByRole('textbox', { name: 'Buscar alunos' }), 'Carla');
+
+      const [, body] = within(screen.getByRole('table')).getAllByRole('rowgroup');
+      expect(within(body).getAllByRole('row')).toHaveLength(1);
+      expect(getStudentRow('Carla Lima')).toBeInTheDocument();
+    });
+
+    it('renders no table when the search has no results', async () => {
+      const user = userEvent.setup();
+      await renderWithTable();
+
+      await user.type(screen.getByRole('textbox', { name: 'Buscar alunos' }), 'zzzz');
+
+      expect(screen.getByText('Nenhum aluno corresponde aos filtros atuais.')).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('renders no table in the empty state', async () => {
+      api.get.mockResolvedValue({ data: [] });
+      renderWithRouter(<Students />);
+
+      await screen.findByText('Sem alunos ainda');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
   });
 });
