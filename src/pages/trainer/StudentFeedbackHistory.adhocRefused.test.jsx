@@ -92,8 +92,8 @@ const timelineItems = () => within(screen.getByRole('list', { name: 'Linha do te
 
 // Confirms the ad-hoc send in the dialog
 const confirmAdhocSend = async (user) => {
-  await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
-  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Enviar' }));
+  await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Pedir' }));
 };
 
 // How many times the history was requested
@@ -131,7 +131,7 @@ describe('StudentFeedbackHistory: refused ad-hoc send', () => {
     expect(within(timelineItems()[1]).getByText('15 dias')).toBeInTheDocument();
     expect(within(timelineItems()[1]).getByText('Aguardando resposta')).toBeInTheDocument();
     expect(screen.getByText(PENDING_NOTE)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toBeDisabled();
   });
 
   it('shows the API message as the only toast and closes the dialog', async () => {
@@ -182,7 +182,7 @@ describe('StudentFeedbackHistory: refused ad-hoc send', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Feedback de Ana Souza' })).toBeInTheDocument();
     expect(timelineItems()).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toBeEnabled();
   });
 
   it('does not ask for the history again when the send is cancelled', async () => {
@@ -190,7 +190,7 @@ describe('StudentFeedbackHistory: refused ad-hoc send', () => {
     renderPage();
     await waitForPage();
 
-    await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
+    await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();

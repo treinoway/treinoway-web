@@ -108,14 +108,14 @@ describe('StudentFeedbackSettings — template per milestone', () => {
     expect(api.get).toHaveBeenCalledWith(MILESTONE_TEMPLATES_URL);
   });
 
-  it('shows one "Modelo" select per milestone, next to the six switches', async () => {
+  it('shows one "Modelo" select per milestone, next to the seven switches', async () => {
     renderPage();
     await waitForPage();
 
     const selects = [DAY_7_TEMPLATE, DAY_15_TEMPLATE, DAY_21_TEMPLATE, DAY_30_TEMPLATE, RECURRING_TEMPLATE].map((query) => screen.getByRole('combobox', query));
     selects.forEach((select) => expect(select).toHaveClass(DS.Input));
     expect(screen.getAllByRole('combobox', ANY_TEMPLATE)).toHaveLength(5);
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     screen.getAllByRole('switch').forEach((control) => expect(control).toHaveClass(DS.Toggle));
   });
 
@@ -278,7 +278,7 @@ describe('StudentFeedbackSettings — template per milestone', () => {
     renderPage();
 
     expect(await screen.findByRole('switch', { name: 'Envio automático' })).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     expect(screen.getByRole('button', SAVE)).toBeDisabled();
     expect(api.get).toHaveBeenCalledWith(TEMPLATES_URL);
     expect(api.get).toHaveBeenCalledWith(MILESTONE_TEMPLATES_URL);
@@ -293,7 +293,7 @@ describe('StudentFeedbackSettings — template per milestone', () => {
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(TEMPLATES_URL));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(MILESTONE_TEMPLATES_URL));
     expect(screen.getByRole('heading', { level: 1, name: 'Feedback automático' })).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     expect(screen.getByRole('button', SAVE)).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Voltar' }));

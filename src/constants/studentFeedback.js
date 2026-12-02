@@ -45,6 +45,8 @@ export const FEEDBACK_PILLAR_ORDER = Object.freeze([
   'other',
 ]);
 
+export const FEEDBACK_PHOTO_POSE_ORDER = Object.freeze(['left', 'right', 'front', 'back', 'free']);
+
 export const FEEDBACK_CONFIG_MILESTONE_FIELDS = Object.freeze(['d7', 'd15', 'd21', 'd30', 'recurring']);
 
 /** days the student has to answer a feedback: the range the trainer picks from and the value of a config saved before the field existed. */

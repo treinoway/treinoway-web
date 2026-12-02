@@ -8,12 +8,14 @@ import Banner from '../../components/ds/Banner';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import AutoSendStatus from '../../components/studentFeedback/AutoSendStatus';
 import FeedbackComparison from '../../components/studentFeedback/FeedbackComparison';
+import FeedbackPhotos from '../../components/studentFeedback/FeedbackPhotos';
 import FeedbackTimeline from '../../components/studentFeedback/FeedbackTimeline';
 import HistoryEmptyState from '../../components/studentFeedback/HistoryEmptyState';
 import LatestFeedback from '../../components/studentFeedback/LatestFeedback';
 import OpenAnswers from '../../components/studentFeedback/OpenAnswers';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLoadResource from '../../hooks/useLoadResource';
+import usePhotoLoadRecovery from '../../hooks/usePhotoLoadRecovery';
 import useStudentFeedbackConfig from '../../hooks/useStudentFeedbackConfig';
 import { useStudentFeedbackTemplateOptions } from '../../hooks/useStudentFeedbackTemplates';
 import { formatDayCount, isAnsweredFeedback, latestAnsweredPair, studentCallNameOf, studentTitleNameOf } from '../../utils/studentFeedback';
@@ -57,8 +59,8 @@ HistoryHeader.propTypes = {
   onSendAdhoc: PropTypes.func.isRequired,
 };
 
-// Timeline, latest result, comparison by send and open answers of the student, or the empty block before the first send
-const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName }) => {
+// Timeline, latest result, comparison by send, evolution photos and open answers of the student, or the empty block before the first send
+const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName, photoRecovery }) => {
   if (feedbacks.length === 0) return <HistoryEmptyState next={next} autoSendEnabled={autoSendEnabled} studentName={callName.atStart} studentNameInSentence={callName.inSentence} />;
   const answered = feedbacks.filter(isAnsweredFeedback);
   const { latest, previous } = latestAnsweredPair(feedbacks);
@@ -67,6 +69,7 @@ const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName }) => {
       <FeedbackTimeline feedbacks={feedbacks} next={next} />
       {latest && <LatestFeedback latest={latest} previous={previous} />}
       {answered.length >= MIN_ANSWERED_TO_COMPARE && <FeedbackComparison answered={answered} />}
+      <FeedbackPhotos feedbacks={answered} studentName={callName.inSentence} recovery={photoRecovery} />
       <OpenAnswers answered={answered} />
     </>
   );
@@ -77,6 +80,7 @@ HistoryContent.propTypes = {
   next: PropTypes.object,
   autoSendEnabled: PropTypes.bool.isRequired,
   callName: PropTypes.shape({ atStart: PropTypes.string.isRequired, inSentence: PropTypes.string.isRequired }).isRequired,
+  photoRecovery: PropTypes.object.isRequired,
 };
 
 // Picker of the template the ad-hoc feedback sends, shown inside the confirmation
@@ -186,7 +190,7 @@ HistoryError.propTypes = {
   onRetry: PropTypes.func.isRequired,
 };
 
-// Feedback history of one student: auto-send status, timeline, latest result, comparison by send, open answers and the ad-hoc send with its template
+// Feedback history of one student: auto-send status, timeline, latest result, comparison by send, evolution photos, open answers and the ad-hoc send with its template
 const StudentFeedbackHistory = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -195,6 +199,8 @@ const StudentFeedbackHistory = () => {
     onSilentError: (message) => showToast(message, 'error'),
   });
   const adhoc = useAdhocSend(id, reload);
+  // why: the signed URL of a photo lasts one hour, so the first photo that fails to load refreshes the history once, without the loading screen
+  const photoRecovery = usePhotoLoadRecovery(() => reload({ silent: true }));
   const handleBack = () => navigate(`/trainer/students/${id}`);
 
   if (loading) return <div className="loading-screen"><span className="loading-text">{t('studentFeedback.loading')}</span></div>;
@@ -208,7 +214,13 @@ const StudentFeedbackHistory = () => {
       <HistoryHeader name={name} hasPending={data.hasPending} onBack={handleBack} onSendAdhoc={() => adhoc.request(name)} />
       {data.autoSend && <AutoSendStatus autoSend={data.autoSend} studentName={callName.atStart} studentNameInSentence={callName.inSentence} />}
       {data.hasPending && <Banner>{th('pendingNote')}</Banner>}
-      <HistoryContent feedbacks={data.feedbacks} next={data.autoSend?.next ?? null} autoSendEnabled={data.autoSend?.enabled === true} callName={callName} />
+      <HistoryContent
+        feedbacks={data.feedbacks}
+        next={data.autoSend?.next ?? null}
+        autoSendEnabled={data.autoSend?.enabled === true}
+        callName={callName}
+        photoRecovery={photoRecovery}
+      />
       {adhoc.dialogProps && <AdhocConfirmDialog dialogProps={adhoc.dialogProps} template={adhoc.template} />}
     </div>
   );

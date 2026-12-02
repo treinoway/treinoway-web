@@ -5,10 +5,10 @@ import HistoryEmptyState from './HistoryEmptyState';
 const DS = { EmptyBlock: 'empty-block' };
 
 const EMPTY_TITLE = 'Nenhum feedback enviado ainda.';
-const EMPTY_INVITE = 'Envie um agora ou ative o envio automático para ouvir Ana automaticamente.';
-const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para Ana. Envie um agora.';
+const EMPTY_INVITE = 'Peça um agora ou ative o envio automático para ouvir Ana automaticamente.';
+const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para Ana. Peça um agora.';
 const SCHEDULED_TITLE = 'O primeiro feedback sai em 01/12.';
-const SCHEDULED_DESCRIPTION = 'Ana recebe o de 7 dias automaticamente. Se quiser ouvir antes, envie um agora.';
+const SCHEDULED_DESCRIPTION = 'Ana recebe o de 7 dias automaticamente. Se quiser ouvir antes, peça um agora.';
 
 // why: the due instant is built in local time so the day shown does not depend on the timezone of the machine
 const NEXT_D7 = { milestone: 'D7', milestoneLabel: 'D7', dueAt: new Date(2026, 11, 1, 9, 0).toISOString() };
@@ -43,7 +43,7 @@ describe('HistoryEmptyState: automatic sending off', () => {
   it('calls a student without a name "o aluno", in lower case inside the sentence', () => {
     renderEmpty({ studentName: 'O aluno', studentNameInSentence: 'o aluno' });
 
-    expect(screen.getByText('Envie um agora ou ative o envio automático para ouvir o aluno automaticamente.')).toBeInTheDocument();
+    expect(screen.getByText('Peça um agora ou ative o envio automático para ouvir o aluno automaticamente.')).toBeInTheDocument();
     expect(screen.queryByText(/O aluno/)).not.toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe('HistoryEmptyState: automatic sending on with nothing scheduled', () =>
   it('calls a student without a name "o aluno", in lower case inside the sentence', () => {
     renderEmpty({ autoSendEnabled: true, next: null, studentName: 'O aluno', studentNameInSentence: 'o aluno' });
 
-    expect(screen.getByText('O envio automático está ativo, mas não há envio previsto para o aluno. Envie um agora.')).toBeInTheDocument();
+    expect(screen.getByText('O envio automático está ativo, mas não há envio previsto para o aluno. Peça um agora.')).toBeInTheDocument();
     expect(screen.queryByText(/O aluno/)).not.toBeInTheDocument();
   });
 
@@ -115,13 +115,13 @@ describe('HistoryEmptyState: first automatic send scheduled', () => {
   it('names a milestone the app does not know with the label the service sent', () => {
     renderEmpty({ next: { ...NEXT_D7, milestone: 'D45', milestoneLabel: '45 dias' } });
 
-    expect(screen.getByText('Ana recebe o de 45 dias automaticamente. Se quiser ouvir antes, envie um agora.')).toBeInTheDocument();
+    expect(screen.getByText('Ana recebe o de 45 dias automaticamente. Se quiser ouvir antes, peça um agora.')).toBeInTheDocument();
   });
 
   it('opens the description with "O aluno" for a student without a name', () => {
     renderEmpty({ next: NEXT_D7, studentName: 'O aluno', studentNameInSentence: 'o aluno' });
 
-    expect(screen.getByText('O aluno recebe o de 7 dias automaticamente. Se quiser ouvir antes, envie um agora.')).toBeInTheDocument();
+    expect(screen.getByText('O aluno recebe o de 7 dias automaticamente. Se quiser ouvir antes, peça um agora.')).toBeInTheDocument();
   });
 
   it('never shows "Invalid Date" when the service sent no due date', () => {

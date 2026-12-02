@@ -570,6 +570,16 @@ Read-only presentation pieces that show the trainer what the student sees in the
 - `ds/StarRating` (`src/components/ds/StarRating.jsx`: `max` = 5, `label`) → `.star-rating`: `max` lucide `Star` icons 24px in `--icon-default`, `role="img"` named "`max` estrelas"; the icons are `aria-hidden`.
 - `ds/PhoneFrame` (`src/components/ds/PhoneFrame.jsx`: `label` required, `children`) → `.phone-frame`: bezel `--background-surface-elevated` + 1px `--border-default`, `--radius-xl`; screen `--background-surface`, `--radius-lg`, padding `--spacing-lg`. `role="group"` named by `label`. No shadow.
 
+### 4.23 PhotoFrame
+
+Photo tile in a fixed 3:4 frame, so the layout does not move while the image loads. Use `ds/PhotoFrame` (`src/components/ds/PhotoFrame.jsx`: `src`, `alt` required, `caption`, `onOpen`, `onError`, `failed`, `emptyLabel`, `fit` = `cover` | `contain`); the round `Avatar` (§4.5) stays for people.
+
+- `.photo-frame`: `<figure>` with the media and, when given, the caption (Caption, `--text-secondary`; `<strong>` inside it is `--text-primary` 700), gap `--spacing-xs`.
+- `.photo-frame__media`: `aspect-ratio: 3 / 4`, `--radius-md`, bg `--background-default` while the image loads. Image `object-fit: cover` (`fit="contain"` → `.photo-frame--contain`, whole photo, for an enlarged view), `loading="lazy"`, `referrerPolicy="no-referrer"`.
+- `onOpen` wraps the image in a button named "Ampliar foto: `alt`" (`cursor: zoom-in`, `--focus-ring`); without it the image is not interactive.
+- No `src` → `emptyLabel` (Body/Default Strong, `--text-secondary`) inside a 1px dashed `--border-strong` frame. `failed` → `ImageOff` 20px + "Não foi possível carregar a foto" (Caption) instead of the image and the button. The caller decides when a load error (`onError`) becomes `failed`.
+- No shadow, no hover transform.
+
 ---
 
 ## 5. Iconografia

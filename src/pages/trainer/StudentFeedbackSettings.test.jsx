@@ -74,7 +74,7 @@ describe('StudentFeedbackSettings', () => {
     await waitForPage();
 
     expect(api.get).toHaveBeenCalledWith(CONFIG_URL);
-    expect(screen.getAllByRole('switch')).toHaveLength(6);
+    expect(screen.getAllByRole('switch')).toHaveLength(7);
     screen.getAllByRole('switch').forEach((control) => expect(control).toHaveClass(DS.Toggle));
     expect(screen.getByRole('switch', AUTO_SEND)).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('switch', DAY_7)).toHaveAttribute('aria-checked', 'true');

@@ -72,7 +72,7 @@ const waitForPage = () => screen.findByRole('heading', { level: 1, name: 'Feedba
 
 // Opens the ad-hoc confirmation and returns the dialog
 const openAdhocDialog = async (user) => {
-  await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
+  await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
   return screen.getByRole('alertdialog');
 };
 
@@ -102,7 +102,7 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
     expect(dialog).toHaveAccessibleName(/feedback agora para Ana Souza/);
     expect(select).toHaveClass(DS.Input);
     expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Enviar' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Pedir' })).toBeInTheDocument();
   });
 
   it('offers the general template first, chosen by default, and then the own templates', async () => {
@@ -122,11 +122,11 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
     await waitForPage();
 
     const { dialog } = await openAdhocDialogWithTemplates(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls).toEqual([[HISTORY_URL]]);
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
   });
 
   it('posts the chosen template when the trainer picks one', async () => {
@@ -139,12 +139,12 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
     expect(within(select).getByRole('option', { selected: true })).toHaveTextContent('Avaliação mensal');
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls).toEqual([[HISTORY_URL, { templateId: 'tpl-2' }]]);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
   });
 
   it('sends nothing when the trainer picks a template and cancels, and starts from the default again', async () => {
@@ -160,7 +160,7 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
 
     const second = await openAdhocDialogWithTemplates(user);
     expect(within(second.select).getByRole('option', { selected: true })).toHaveTextContent('Padrão TeuFit');
-    await user.click(within(second.dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(second.dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls).toEqual([[HISTORY_URL]]);
@@ -174,11 +174,11 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
 
     const { dialog, select } = await openAdhocDialogWithTemplates(user);
     await user.selectOptions(select, 'Check rápido');
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(HISTORY_URL, { templateId: 'tpl-5' }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Modelo de feedback não encontrado.', 'error'));
-    expect(showToast).not.toHaveBeenCalledWith('Feedback enviado.', 'success');
+    expect(showToast).not.toHaveBeenCalledWith('Pedido de feedback enviado.', 'success');
   });
 
   it('still sends with the default template, with no body and no error toast, when the templates fail to load', async () => {
@@ -190,11 +190,11 @@ describe('StudentFeedbackHistory — template of the ad-hoc send', () => {
     const dialog = await openAdhocDialog(user);
     await waitFor(() => expect(api.get).toHaveBeenCalledWith(TEMPLATES_URL));
     expect(dialog).toHaveClass(DS.ConfirmDialog);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect(api.post.mock.calls).toEqual([[HISTORY_URL]]);
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
     expect(showToast).not.toHaveBeenCalledWith(expect.any(String), 'error');
   });
 });

@@ -3,7 +3,7 @@ import { render, screen, within } from '../../test/test-utils';
 import StudentFeedbackCard from './StudentFeedbackCard';
 
 const DS = { Badge: 'badge' };
-const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e envie um feedback quando quiser.';
+const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e peça um feedback quando quiser.';
 const STUDENT = { id: 'student-1', name: 'Ana Souza', avatarUrl: null };
 const AUTO_ON = { enabled: true, next: { milestone: 'D30', milestoneLabel: 'D30', dueAt: '2026-11-26T12:00:00.000Z' } };
 const AUTO_OFF = { enabled: false, next: null };

@@ -26,8 +26,8 @@ const DS = {
 };
 
 const LEGEND = 'Notas de 0 a 100, calculadas das respostas do aluno. Abaixo de 50 pede atenção; de 50 a 74, estável; 75 ou mais, bom.';
-const EMPTY_INVITE = 'Envie um agora ou ative o envio automático para ouvir Ana automaticamente.';
-const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para Ana. Envie um agora.';
+const EMPTY_INVITE = 'Peça um agora ou ative o envio automático para ouvir Ana automaticamente.';
+const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para Ana. Peça um agora.';
 const SLEEP_QUESTION = 'Como foi a qualidade do seu sono nesta semana?';
 const TRAINING_QUESTION = 'De 0 a 10, quanto você seguiu o treino?';
 
@@ -255,7 +255,7 @@ describe('StudentFeedbackHistory: empty state', () => {
 
     const title = screen.getByRole('heading', { level: 2, name: /^O primeiro feedback sai em 01\/12(\/2026)?\.$/ });
     expect(title.parentElement).toHaveClass(DS.EmptyBlock);
-    expect(within(title.parentElement).getByText('Ana recebe o de 7 dias automaticamente. Se quiser ouvir antes, envie um agora.')).toBeInTheDocument();
+    expect(within(title.parentElement).getByText('Ana recebe o de 7 dias automaticamente. Se quiser ouvir antes, peça um agora.')).toBeInTheDocument();
     expect(screen.queryByText('Nenhum feedback enviado ainda.')).not.toBeInTheDocument();
   });
 
@@ -281,7 +281,7 @@ describe('StudentFeedbackHistory: empty state', () => {
     expect(screen.queryByText(/O primeiro feedback sai em/)).not.toBeInTheDocument();
   });
 
-  it('keeps the header "Enviar feedback agora" as the single action when the sending is active but nothing is scheduled', async () => {
+  it('keeps the header "Pedir feedback agora" as the single action when the sending is active but nothing is scheduled', async () => {
     mockApi({ feedbacks: [], autoSend: AUTO_ON_NOTHING_LEFT });
     await renderPage();
 
@@ -289,7 +289,7 @@ describe('StudentFeedbackHistory: empty state', () => {
     expect(block).toHaveClass(DS.EmptyBlock);
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
     expect(within(block).queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Enviar feedback agora' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Pedir feedback agora' })).toHaveLength(1);
   });
 
   it('shows the invite to send one or turn the sending on when the service sends no autoSend', async () => {
@@ -312,15 +312,15 @@ describe('StudentFeedbackHistory: empty state', () => {
     expect(screen.queryByText('Próximo envio')).not.toBeInTheDocument();
   });
 
-  it('keeps the header "Enviar feedback agora" as the single send action, with no button inside the empty block', async () => {
+  it('keeps the header "Pedir feedback agora" as the single send action, with no button inside the empty block', async () => {
     mockApi({ feedbacks: [], autoSend: AUTO_OFF });
     await renderPage();
 
     const block = screen.getByText(EMPTY_INVITE).parentElement;
     expect(block).toHaveClass(DS.EmptyBlock);
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Enviar feedback agora' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toBeEnabled();
+    expect(screen.getAllByRole('button', { name: 'Pedir feedback agora' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toBeEnabled();
   });
 
   it('keeps a single send action on the empty page that announces the first automatic feedback, and it still sends', async () => {
@@ -330,12 +330,12 @@ describe('StudentFeedbackHistory: empty state', () => {
 
     const block = screen.getByRole('heading', { level: 2, name: /^O primeiro feedback sai em/ }).parentElement;
     expect(within(block).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Enviar feedback agora' })).toHaveLength(1);
-    await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Enviar' }));
+    expect(screen.getAllByRole('button', { name: 'Pedir feedback agora' })).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(HISTORY_URL));
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
   });
 });
 

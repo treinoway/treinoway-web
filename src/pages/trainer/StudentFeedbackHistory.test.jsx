@@ -147,7 +147,7 @@ const valueCellsOf = (rowName) => {
 
 // Opens the ad-hoc confirmation and returns the dialog
 const openAdhocDialog = async (user) => {
-  await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
+  await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
   return screen.getByRole('alertdialog');
 };
 
@@ -265,7 +265,7 @@ describe('StudentFeedbackHistory', () => {
 
     expect(screen.getByText('Nenhum feedback enviado ainda.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toBeEnabled();
   });
 
   it('disables the ad-hoc send while the student already has a pending feedback', async () => {
@@ -273,8 +273,8 @@ describe('StudentFeedbackHistory', () => {
     renderPage();
     await waitForPage();
 
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toHaveClass('btn--secondary');
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toHaveClass('btn--secondary');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
@@ -296,7 +296,7 @@ describe('StudentFeedbackHistory', () => {
     const user = userEvent.setup();
     renderPage();
     await waitForPage();
-    expect(screen.getByRole('button', { name: 'Enviar feedback agora' })).toHaveClass('btn', 'btn--secondary');
+    expect(screen.getByRole('button', { name: 'Pedir feedback agora' })).toHaveClass('btn', 'btn--secondary');
 
     const dialog = await openAdhocDialog(user);
     expect(dialog).toHaveClass(DS.ConfirmDialog);
@@ -314,12 +314,12 @@ describe('StudentFeedbackHistory', () => {
     await waitForPage();
 
     const dialog = await openAdhocDialog(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(HISTORY_URL));
     expect(api.post).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
     await waitFor(() => expect(timelineItems()).toHaveLength(4));
     expect(within(timelineItems()[3]).getByText('Envio manual')).toBeInTheDocument();
     expect(within(timelineItems()[3]).getByText('Aguardando resposta')).toBeInTheDocument();
@@ -332,11 +332,11 @@ describe('StudentFeedbackHistory', () => {
     await waitForPage();
 
     const dialog = await openAdhocDialog(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith(ALREADY_PENDING_MESSAGE, 'error'));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-    expect(showToast).not.toHaveBeenCalledWith('Feedback enviado.', 'success');
+    expect(showToast).not.toHaveBeenCalledWith('Pedido de feedback enviado.', 'success');
     expect(timelineItems()).toHaveLength(3);
   });
 
