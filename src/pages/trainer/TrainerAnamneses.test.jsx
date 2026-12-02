@@ -5,6 +5,7 @@ import { render, renderWithRouter, renderWithRoute } from '../../test/test-utils
 import TrainerAnamneses from './TrainerAnamneses';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 
 vi.mock('../../contexts/ToastContext', () => ({
   useToast: vi.fn(),
@@ -21,6 +22,10 @@ vi.mock('../../api/axios', () => ({
 }));
 
 const mockShowToast = vi.fn();
+
+// Formats an ISO timestamp the way the "Atualizada em" column shows it (pt-BR, short month).
+const formatUpdatedAt = (iso) =>
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 const mockAnamneses = [
   {
@@ -545,15 +550,114 @@ describe('TrainerAnamneses', () => {
     expect(screen.queryByRole('button', { name: /selecionar todos/i })).not.toBeInTheDocument();
   });
 
-  it('shows version badge for every anamnesis', async () => {
+  it('shows the version of every anamnesis in the "Versão" column', async () => {
     api.get.mockResolvedValue({ data: mockAnamneses });
     renderWithRouter(<TrainerAnamneses />);
     await waitFor(() => {
       expect(screen.getByText('Anamnese Saúde Geral')).toBeInTheDocument();
     });
-    // version badges: v1 (×2 own + derived), v3 (general)
     expect(screen.getByText('v3')).toBeInTheDocument();
-    expect(screen.getAllByText('v1').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('v1')).toHaveLength(2);
+    expect(cellUnder(screen.getByRole('row', { name: /Anamnese Saúde Geral/ }), 'Versão')).toHaveTextContent(/^v1$/);
+    expect(cellUnder(screen.getByRole('row', { name: /Anamnese Geral da Plataforma/ }), 'Versão')).toHaveTextContent(/^v3$/);
+    expect(cellUnder(screen.getByRole('row', { name: /Anamnese Derivada/ }), 'Versão')).toHaveTextContent(/^v1$/);
+  });
+
+  describe('table layout', () => {
+    it('renders the list as a design-system table with the anamnesis columns and a selection column', async () => {
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRouter(<TrainerAnamneses />);
+
+      const table = await screen.findByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expect(table.closest('.table-card')).not.toBeNull();
+      expectColumnHeaders(['Anamnese', 'Origem', 'Versão', 'Atualizada em', 'Ações', 'Selecionar']);
+    });
+
+    it('fills each column of an own anamnesis row and shows no subtitle', async () => {
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRouter(<TrainerAnamneses />);
+
+      const row = await screen.findByRole('row', { name: /Anamnese Saúde Geral/ });
+      const nameCell = cellUnder(row, 'Anamnese');
+      expect(within(nameCell).getByRole('button', { name: 'Abrir Anamnese Saúde Geral' })).toBeInTheDocument();
+      expect(nameCell).toHaveTextContent(/^Anamnese Saúde Geral$/);
+      expect(cellUnder(row, 'Origem')).toHaveTextContent(/^Minha$/);
+      expect(cellUnder(row, 'Versão')).toHaveTextContent(/^v1$/);
+      expect(cellUnder(row, 'Atualizada em').textContent.trim()).toBe(formatUpdatedAt('2026-04-08T10:00:00Z'));
+      expect(within(row).getByRole('button', { name: 'Opções de Anamnese Saúde Geral' })).toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Anamnese Saúde Geral' })).toBeEnabled();
+      expectCellParity(row);
+      expect(screen.getAllByText(formatUpdatedAt('2026-04-08T10:00:00Z'))).toHaveLength(1);
+    });
+
+    it('drops the "Atualizada em" prefix from the rows (it is only the column header)', async () => {
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRouter(<TrainerAnamneses />);
+
+      await screen.findByRole('table');
+      expect(screen.getAllByText(/Atualizada em/)).toHaveLength(1);
+      expect(screen.getByRole('columnheader', { name: 'Atualizada em' })).toBeInTheDocument();
+    });
+
+    it('shows the origin of general and derived anamneses in the "Origem" column', async () => {
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRouter(<TrainerAnamneses />);
+
+      const generalRow = await screen.findByRole('row', { name: /Anamnese Geral da Plataforma/ });
+      expect(cellUnder(generalRow, 'Origem')).toHaveTextContent(/^Geral$/);
+      expect(cellUnder(generalRow, 'Atualizada em').textContent.trim()).toBe(formatUpdatedAt('2026-04-12T10:00:00Z'));
+      expect(within(generalRow).getByRole('checkbox', { name: /não pode ser excluída/i })).toBeDisabled();
+      expectCellParity(generalRow);
+
+      const derivedRow = screen.getByRole('row', { name: /Anamnese Derivada/ });
+      expect(cellUnder(derivedRow, 'Origem')).toHaveTextContent(/^Derivada$/);
+      expectCellParity(derivedRow);
+    });
+
+    it('falls back to the creation date when the anamnesis was never updated', async () => {
+      api.get.mockResolvedValue({ data: [{ ...mockAnamneses[0], updatedAt: null }] });
+      renderWithRouter(<TrainerAnamneses />);
+
+      const row = await screen.findByRole('row', { name: /Anamnese Saúde Geral/ });
+      expect(cellUnder(row, 'Atualizada em').textContent.trim()).toBe(formatUpdatedAt('2026-03-01T10:00:00Z'));
+    });
+
+    it('opens the anamnesis when a non-interactive cell of its row is clicked', async () => {
+      const user = userEvent.setup();
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRoute(<TrainerAnamneses />, { route: '/trainer/anamneses', path: '/trainer/anamneses' });
+
+      const row = await screen.findByRole('row', { name: /Anamnese Saúde Geral/ });
+      await user.click(cellUnder(row, 'Versão'));
+
+      expect(await screen.findByTestId('redirected')).toBeInTheDocument();
+    });
+
+    it('does not open the anamnesis when its checkbox or its menu trigger is clicked', async () => {
+      const user = userEvent.setup();
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRoute(<TrainerAnamneses />, { route: '/trainer/anamneses', path: '/trainer/anamneses' });
+
+      const row = await screen.findByRole('row', { name: /Anamnese Saúde Geral/ });
+      await user.click(within(row).getByRole('checkbox', { name: 'Selecionar Anamnese Saúde Geral' }));
+      await user.click(within(row).getByRole('button', { name: 'Opções de Anamnese Saúde Geral' }));
+
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Anamnese Saúde Geral' })).toBeChecked();
+      expect(screen.queryByTestId('redirected')).not.toBeInTheDocument();
+    });
+
+    it('renders no table when the search matches nothing', async () => {
+      const user = userEvent.setup();
+      api.get.mockResolvedValue({ data: mockAnamneses });
+      renderWithRouter(<TrainerAnamneses />);
+      await screen.findByRole('table');
+
+      await user.type(screen.getByRole('textbox', { name: /buscar anamnese/i }), 'zzz');
+
+      expect(screen.getByRole('heading', { name: 'Sem resultados' })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
   });
 
   it('general anamnesis does not show "Nova versão" option', async () => {

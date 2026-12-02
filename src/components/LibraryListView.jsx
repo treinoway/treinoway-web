@@ -17,6 +17,9 @@ import LibraryRefetchIndicator from './LibraryRefetchIndicator';
  *  - toolbar (node)            — usually a LibraryFilterBar
  *  - refetching (bool)         — shows the delayed non-blocking indicator
  *  - batch (object | null)     — LibraryBatchBar props; pass null when no row is selectable
+ *  - nameLabel (string)      — header of the name column of the table
+ *  - columns ([{ key, label }]) — data columns, matched by key against each row's `cells`
+ *  - selectable (bool)       — adds the trailing selection column to the table
  *  - isNoResults, noResultsMessage
  *  - footer (object | null)    — LibraryFooter props; hidden while total is 0
  *  - children                  — LibraryListRow elements
@@ -31,6 +34,9 @@ const LibraryListView = ({
   toolbar,
   refetching = false,
   batch = null,
+  nameLabel,
+  columns = [],
+  selectable = false,
   isNoResults = false,
   noResultsMessage,
   footer = null,
@@ -64,7 +70,13 @@ const LibraryListView = ({
       {toolbar}
       <LibraryRefetchIndicator active={refetching} />
       {batch && <LibraryBatchBar {...batch} />}
-      <LibraryList emptyMessage={noResultsMessage} isNoResults={isNoResults}>
+      <LibraryList
+        nameLabel={nameLabel}
+        columns={columns}
+        selectable={selectable}
+        emptyMessage={noResultsMessage}
+        isNoResults={isNoResults}
+      >
         {children}
       </LibraryList>
       {footer && footer.total > 0 && <LibraryFooter {...footer} />}
@@ -88,6 +100,11 @@ LibraryListView.propTypes = {
   toolbar: PropTypes.node,
   refetching: PropTypes.bool,
   batch: PropTypes.object,
+  nameLabel: PropTypes.string.isRequired,
+  columns: PropTypes.arrayOf(
+    PropTypes.shape({ key: PropTypes.string.isRequired, label: PropTypes.string.isRequired }),
+  ),
+  selectable: PropTypes.bool,
   isNoResults: PropTypes.bool,
   noResultsMessage: PropTypes.string,
   footer: PropTypes.object,

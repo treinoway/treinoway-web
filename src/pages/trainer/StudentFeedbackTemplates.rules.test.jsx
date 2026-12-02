@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { render, screen, waitFor, within } from '../../test/test-utils';
+import { cellUnder } from '../../test/libraryTable';
 
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -50,14 +51,17 @@ const renderPage = () =>
     </MemoryRouter>,
   );
 
-// The list item of the template with the given name
-const itemOf = (name) => screen.getByRole('button', { name: `Abrir ${name}` }).closest('[role="listitem"]');
+// The table row of the template with the given name, labelled by its title button
+const rowOf = (name) => screen.getByRole('row', { name: `Abrir ${name}` });
+
+// The milestone badges in the "Envio" cell of the template's row, by visible text
+const sendBadgesOf = (name) => within(cellUnder(rowOf(name), 'Envio')).queryAllByText(/./, { selector: '.badge' }).map((badge) => badge.textContent);
 
 // Opens the menu of the template, asks to delete it and returns the confirmation dialog
 const askToDelete = async (user, name) => {
   await screen.findByRole('button', { name: `Abrir ${name}` });
   await user.click(screen.getByRole('button', { name: `Opções de ${name}` }));
-  await user.click(within(itemOf(name)).getByRole('button', { name: 'Excluir' }));
+  await user.click(within(rowOf(name)).getByRole('button', { name: 'Excluir' }));
   return screen.getByRole('alertdialog');
 };
 
@@ -116,11 +120,11 @@ describe('StudentFeedbackTemplates: rules', () => {
     const user = userEvent.setup();
     renderPage();
     const dialog = await askToDelete(user, 'Avaliação mensal');
-    expect(within(itemOf('Padrão TeuFit')).getByText(/em uso em 2 envios/)).toBeInTheDocument();
+    expect(sendBadgesOf('Padrão TeuFit')).toEqual(['7 dias', '15 dias']);
 
     await user.click(within(dialog).getByRole('button', { name: 'Excluir' }));
 
-    expect(await within(itemOf('Padrão TeuFit')).findByText(/em uso em 4 envios/)).toBeInTheDocument();
+    await waitFor(() => expect(sendBadgesOf('Padrão TeuFit')).toEqual(['7 dias', '15 dias', '30 dias', 'A cada 30 dias']));
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('Carregando...')).not.toBeInTheDocument();
   });

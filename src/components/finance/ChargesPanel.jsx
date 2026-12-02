@@ -2,10 +2,10 @@ import PropTypes from 'prop-types';
 import { Search, SearchX } from 'lucide-react';
 import Segmented from '../ds/Segmented';
 import EmptyBlock from '../ds/EmptyBlock';
-import PaymentRow from './PaymentRow';
+import ChargesTable from './ChargesTable';
 import { t } from '../../i18n';
 import useFinanceCopy from '../../hooks/useFinanceCopy';
-import { CHARGE_FILTER, PAYMENT_ROW_VARIANT } from '../../constants/finance';
+import { CHARGE_FILTER } from '../../constants/finance';
 import { countChargesByFilter, filterChargesByStudent, groupChargesByStatus } from '../../utils/financeCharges';
 
 const FILTERS = [
@@ -23,10 +23,12 @@ const EMPTY_FILTER_NOTICE = {
   [CHARGE_FILTER.PAID]: 'finance.empty.noPaid',
 };
 
+// Inline empty-state sentence shown above or instead of the charge sections.
 const Notice = ({ text }) => <p className="finance-notice type-body">{text}</p>;
 
 Notice.propTypes = { text: PropTypes.string.isRequired };
 
+// Search field (audience-aware copy) and the status filter with row counts.
 const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, counts }) => {
   const { ft } = useFinanceCopy();
   return (
@@ -60,23 +62,14 @@ ChargesToolbar.propTypes = {
   counts: PropTypes.object.isRequired,
 };
 
+// One status section: title with its count and the charges table.
 const ChargeSection = ({ status, rows, rowProps }) => (
   <section className="finance-section" aria-labelledby={`charges-section-${status}`}>
     <h2 id={`charges-section-${status}`} className="finance-section__title type-body-lg-strong">
       {t(`finance.section.${status}`)}
       <span className="finance-section__count"> · {rows.length}</span>
     </h2>
-    <div className="charge-list">
-      {rows.map((payment) => (
-        <PaymentRow
-          key={payment.id}
-          payment={payment}
-          variant={PAYMENT_ROW_VARIANT.OVERVIEW}
-          isMutating={rowProps.mutatingId === payment.id}
-          {...rowProps.handlers}
-        />
-      ))}
-    </div>
+    <ChargesTable payments={rows} mutatingId={rowProps.mutatingId} handlers={rowProps.handlers} />
   </section>
 );
 
@@ -86,6 +79,7 @@ ChargeSection.propTypes = {
   rowProps: PropTypes.object.isRequired,
 };
 
+// Sections for the active filter, or every non-empty section in Em atraso → Pendentes → Pagas order.
 const ChargeSections = ({ groups, filter, rowProps }) => {
   if (filter !== CHARGE_FILTER.ALL) {
     const rows = groups[filter];
@@ -109,10 +103,7 @@ ChargeSections.propTypes = {
   rowProps: PropTypes.object.isRequired,
 };
 
-/**
- * Cobranças list: toolbar (search + status filter with row counts) and the
- * Em atraso → Pendentes → Pagas sections. Statuses come from the API.
- */
+// Cobranças list: toolbar plus one table per status section; statuses come from the API.
 const ChargesPanel = ({
   payments,
   filter,

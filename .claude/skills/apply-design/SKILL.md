@@ -448,17 +448,17 @@ Isolated performance number used **inside** cards/sections (no own container).
 
 ### 4.12 Linha de aluno (Student Row)
 
-Card de aluno da lista Meus Alunos. Anatomy (left → right):
+Row of the Meus Alunos table (`StudentsTable` + `StudentRow` in `src/components/students/`), built on `ListTable` (§4.19). Columns: **Aluno · Status · Aderência · Último treino · ⋮**.
 
-1. **Avatar** 40px (§4.5).
-2. **Identity block**: name H4 `--text-primary` + Status Badge (ATIVO/INATIVO/…) inline; email Caption `--text-secondary`; tag badges (Warning/Neutral Tag: "Sem plano", "Sem rotina ativa") on the next line, gap `--spacing-xs`.
-3. **KPI Aderência**: value `75%` (H4) + support `3/4 treinos` (Caption) + label `ADERÊNCIA` (OVERLINE).
-4. **KPI Último treino**: value `Há 2 dias` (Body/Default Strong) + label `ÚLTIMO TREINO` (OVERLINE).
-5. **Trailing action**: IconButton — `ChevronRight` if the row only navigates, or `MoreVertical` row menu if 2+ actions (§4.15).
+1. **Aluno** (name cell): Avatar 40px (§4.5) as `lead`; name as the title button (opens the student); email Caption `--text-secondary` as subtitle; tag badges (Warning/Neutral Tag: "Sem plano", "Sem rotina ativa") as `nameExtra`.
+2. **Status**: Status Badge (ATIVO/PENDENTE/VENCIDO).
+3. **Aderência**: value `75%` (Body Strong, `kpi-value--*` tone) + support `3/4 treinos` (Caption).
+4. **Último treino**: value `Há 2 dias` (Body Strong, tone by recency).
+5. **⋮**: `RowMenu` (§4.15).
 
-- Row: bg `--background-surface`, `--radius-lg`, padding `--spacing-lg`, gap `--spacing-lg`, whole row clickable (navigates to student) with hover bg `--background-surface-elevated` and `--focus-ring`.
-- Mobile (375): avatar + identity block on top; KPIs on a second line side by side; trailing action stays top-right. KPIs never get hidden — they're the reason the list exists.
-- Missing values: adherence `–`, último treino `Nunca treinou` (`--text-tertiary`). Never `Invalid Date`.
+- Whole row clickable (navigates to the student); hover bg `--background-surface-elevated`, `--focus-ring` on the title button.
+- Stacked layout (<1280px): avatar + name + menu on top, data cells below; Aderência/Último treino get their column name as a caption prefix (`data-label`) because headers are hidden. KPIs never get hidden — they're the reason the list exists.
+- Missing values: adherence `–`, último treino `Nunca`. Never `Invalid Date`.
 - Person name: `firstName + " " + lastName`, fallback email.
 
 ### 4.13 Accordion Header
@@ -499,7 +499,8 @@ Optional `children` render between the message and the actions (`.ds-dialog__bod
 ### 4.16b Biblioteca patterns
 
 - `LibraryListView` (`src/components/LibraryListView.jsx`): body of a Biblioteca list. Resolves loading → error → empty library (CTA) → toolbar + batch bar + list + footer, in that order; props `status`, `isEmptyLibrary`/`empty`, `toolbar`, `batch`, `footer`, `isNoResults`.
-- `LibraryListRow` (`src/components/LibraryList.jsx`): `title`, `subtitle`, `badges` (`{ label, tone, variant: 'status' | 'tag' }`), `stats`, `rowMenuProps` (→ `RowMenu`), `onOpen` (makes the title a stretched link covering the row, so the menu/checkbox stay clickable), `selectable`/`selected`/`onToggleSelect`/`selectAriaLabel` for batch selection.
+- `LibraryListView` also takes `nameLabel`, `columns` (`[{ key, label }]`) and `selectable`, forwarded to `LibraryList`, which renders a `ListTable` (§4.19) or the `EmptyBlock` when there are no rows / no results.
+- `LibraryListRow` (`src/components/LibraryList.jsx`): thin wrapper over `ListTableRow` — `title`, `titleBadge`, `subtitle`, `cells` (`{ [columnKey]: node }`, badges stay `ds/Badge`, counts are plain text), `rowMenuProps` (→ `RowMenu`), `onOpen`, `ariaLabel`, `selectable`/`selected`/`onToggleSelect`/`selectAriaLabel`/`selectDisabled` for batch selection.
 - `LibraryFooter`: "Mostrando X de Y" (`role="status"`) + ghost "Ver mais" while `shown < total`.
 - `LibraryEditorLayout`: edit-page shell: ghost "Voltar" + `type-h1` title, then skeleton (`loading`), `EmptyBlock` for `notFound`/`error`, or the children (`ready`). "Not found" only after the request ends (CLAUDE.md RULE 9).
 
@@ -513,7 +514,15 @@ Tooltip: bg `--background-inverse`, text `--text-inverse` Caption, `--radius-md`
 
 ### 4.19 Tables
 
-`--radius-none` cells; header Caption/Strong `--text-secondary`; rows Body/Default; dividers `--border-subtle`. Never overflow at 375px — `.table-col-desktop-only` / `.table-col-mobile-only` for progressive disclosure. For people lists prefer Linha de aluno over a table.
+**List tables** (Biblioteca, Meus Alunos, Financeiro cobranças) use `ListTable` + `ListTableRow` (`src/components/ds/ListTable.jsx`). Never hand-roll a list table.
+
+- Markup: `.table-card` > `table.table.library-table`. Header order: name column (`nameLabel`), data `columns` (`[{ key, label, hiddenLabel? }]`), "Ações" (visually hidden), "Selecionar" (visually hidden, only when `selectable`).
+- Row props: `title`, `titleBadge`, `subtitle`, `lead` (e.g. Avatar), `nameExtra` (e.g. tag badges), `cells` (`{ [columnKey]: node }`; blank → "—"), `rowMenuProps`, `onOpen`, `ariaLabel`, selection props, `muted` (voided/inactive row), `busy` (`aria-busy` while mutating).
+- Whole row opens via `onOpen`; clicks on the checkbox, menu or any button/link inside never open it. Checkbox is the last column.
+- Header: Caption bold UPPERCASE with overline tracking, `--text-secondary`, divider `--border-default`; cells Body/Default `--text-primary`, padding `--spacing-md` `--spacing-lg`, dividers `--border-subtle`; hover `--background-surface-elevated`; counts/money `tabular-nums`.
+- Card is `overflow: visible` (`.table-card--overflow-visible`) so the `RowMenu` dropdown of the last row is not clipped.
+- Responsive is CSS only, same DOM (never duplicate cell content): real table from **1280px**; below, rows stack (name + menu + checkbox on top, data cells wrapping below, header row and "—" cells visually hidden). Never overflow at 375px.
+- Other tables (admin, invites): `.table-col-desktop-only` / `.table-col-mobile-only` for progressive disclosure.
 
 ### 4.20 Empty, loading, toast
 
@@ -592,7 +601,7 @@ Transitions: `background-color, border-color, color` over `var(--duration-fast) 
 
 TeuFit: amigável & companheiro (constância sem neura), técnico & preciso, direto. No emoji, no hype, never a shouting coach.
 
-- Sentence case everywhere (titles, buttons, tabs). UPPERCASE only via OVERLINE style (KPI labels, status badges, date block).
+- Sentence case everywhere (titles, buttons, tabs). UPPERCASE only via OVERLINE style (KPI labels, status badges, date block, list-table headers).
 - "Você", never "tu"/"vocês".
 - Numbers lead: "3/4 treinos" > "Você fez 3 de 4 treinos".
 
@@ -667,7 +676,7 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 **Components**
 - [ ] Buttons use `.btn` + type modifier; one primary per view
 - [ ] Badges: Tone × Style correct (Status uppercase / Tag sentence case)
-- [ ] Lists of students use Linha de aluno anatomy
+- [ ] Lists (Biblioteca, students, charges) use `ListTable`; students follow the Linha de aluno columns (§4.12)
 - [ ] Row with 2+ actions → `RowMenu`
 - [ ] Charts only `--chart-*`
 

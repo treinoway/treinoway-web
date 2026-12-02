@@ -1,134 +1,354 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRouter } from '../test/test-utils';
+import { renderWithRouter, screen, within } from '../test/test-utils';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../test/libraryTable';
 import LibraryList, { LibraryListRow } from './LibraryList';
 
-describe('LibraryList', () => {
-  it('renders children', () => {
+const COLUMNS = [
+  { key: 'type', label: 'Tipo' },
+  { key: 'duration', label: 'Duração' },
+];
+
+// Renders the given rows inside a LibraryList with the test columns (overridable through listProps).
+const renderList = (rows, listProps = {}) =>
+  renderWithRouter(
+    <LibraryList nameLabel="Rotina" columns={COLUMNS} {...listProps}>
+      {rows}
+    </LibraryList>,
+  );
+
+// Finds the body row whose accessible name contains the given title.
+const getRow = (title) => screen.getByRole('row', { name: new RegExp(title) });
+
+describe('LibraryList table', () => {
+  it('renders a design-system table inside a table card', () => {
+    renderList(<LibraryListRow title="Item A" />);
+
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('table', 'library-table');
+    expect(table.closest('.table-card')).not.toBeNull();
+  });
+
+  it('renders the headers in order: name, columns, actions', () => {
+    renderList(<LibraryListRow title="Item A" />);
+
+    expectColumnHeaders(['Rotina', 'Tipo', 'Duração', 'Ações']);
+    expect(screen.queryByRole('columnheader', { name: 'Selecionar' })).not.toBeInTheDocument();
+  });
+
+  it('adds a trailing selection header when selectable', () => {
+    renderList(<LibraryListRow title="Item A" />, { selectable: true });
+
+    expectColumnHeaders(['Rotina', 'Tipo', 'Duração', 'Ações', 'Selecionar']);
+  });
+
+  it('renders only the name and actions headers when no columns are given', () => {
     renderWithRouter(
-      <LibraryList>
-        <LibraryListRow title="Item A" ariaLabel="Abrir Item A" />
-        <LibraryListRow title="Item B" ariaLabel="Abrir Item B" />
+      <LibraryList nameLabel="Técnica">
+        <LibraryListRow title="Item A" />
       </LibraryList>,
     );
-    expect(screen.getByText('Item A')).toBeInTheDocument();
-    expect(screen.getByText('Item B')).toBeInTheDocument();
+
+    expectColumnHeaders(['Técnica', 'Ações']);
+    expectCellParity(getRow('Item A'));
   });
 
-  it('shows default empty message when children is empty array', () => {
-    renderWithRouter(<LibraryList>{[]}</LibraryList>);
-    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
-  });
+  it('renders one body row per child, after the header row', () => {
+    renderList([
+      <LibraryListRow key="a" title="Item A" />,
+      <LibraryListRow key="b" title="Item B" />,
+    ]);
 
-  it('shows custom empty message', () => {
-    renderWithRouter(
-      <LibraryList emptyMessage="Sem resultados para essa busca">{[]}</LibraryList>,
-    );
-    expect(screen.getByText('Sem resultados para essa busca')).toBeInTheDocument();
-  });
-
-  it('shows empty message when children is null', () => {
-    renderWithRouter(<LibraryList>{null}</LibraryList>);
-    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
-  });
-
-  it('shows no-results state with icon when isNoResults is true', () => {
-    renderWithRouter(
-      <LibraryList isNoResults emptyMessage="Nenhuma rotina encontrada">
-        {[]}
-      </LibraryList>,
-    );
-    expect(screen.getByText('Sem resultados')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma rotina encontrada')).toBeInTheDocument();
-  });
-
-  it('filters out falsy children when determining emptiness', () => {
-    renderWithRouter(
-      <LibraryList>
-        {null}
-        {false}
-        {undefined}
-      </LibraryList>,
-    );
-    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
+    const [head, body] = within(screen.getByRole('table')).getAllByRole('rowgroup');
+    expect(within(head).getAllByRole('row')).toHaveLength(1);
+    expect(within(head).getAllByRole('columnheader')).toHaveLength(4);
+    const bodyRows = within(body).getAllByRole('row');
+    expect(bodyRows).toHaveLength(2);
+    expect(bodyRows[0]).toHaveTextContent('Item A');
+    expect(bodyRows[1]).toHaveTextContent('Item B');
   });
 });
 
-describe('LibraryListRow', () => {
-  it('renders title', () => {
-    renderWithRouter(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" />);
-    expect(screen.getByText('Treino A')).toBeInTheDocument();
+describe('LibraryList empty states', () => {
+  it('shows default empty message and no table when children is an empty array', () => {
+    renderList([]);
+    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('renders subtitle when provided', () => {
-    renderWithRouter(
-      <LibraryListRow title="Treino A" subtitle="Força · Superior" ariaLabel="Abrir Treino A" />,
-    );
-    expect(screen.getByText('Força · Superior')).toBeInTheDocument();
+  it('shows custom empty message', () => {
+    renderList([], { emptyMessage: 'Sem resultados para essa busca' });
+    expect(screen.getByText('Sem resultados para essa busca')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('renders badges with their label', () => {
-    renderWithRouter(
+  it('shows empty message when children is null', () => {
+    renderList(null);
+    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('shows no-results state and no table when isNoResults is true', () => {
+    renderList([], { isNoResults: true, emptyMessage: 'Nenhuma rotina encontrada', selectable: true });
+    expect(screen.getByRole('heading', { name: 'Sem resultados' })).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma rotina encontrada')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader')).not.toBeInTheDocument();
+  });
+
+  it('filters out falsy children when determining emptiness', () => {
+    renderList([null, false, undefined]);
+    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('treats a nested empty array (an empty map) as no rows', () => {
+    renderList([false, []]);
+    expect(screen.getByText('Nenhum item encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+});
+
+describe('LibraryListRow cells', () => {
+  it('renders the title as plain text in the first cell when onOpen is not provided', () => {
+    renderList(<LibraryListRow title="Treino A" />);
+
+    const row = getRow('Treino A');
+    expect(cellUnder(row, 'Rotina')).toHaveTextContent(/^Treino A$/);
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('renders the subtitle under the title, in the first cell', () => {
+    renderList(<LibraryListRow title="Treino A" subtitle="Rascunho salvo há 2 min" />);
+
+    const nameCell = cellUnder(getRow('Treino A'), 'Rotina');
+    expect(within(nameCell).getByText('Treino A')).toBeInTheDocument();
+    expect(within(nameCell).getByText('Rascunho salvo há 2 min')).toBeInTheDocument();
+  });
+
+  it('renders each cell under its column, in column order regardless of key order', () => {
+    renderList(
       <LibraryListRow
         title="Treino A"
-        badges={[{ label: 'Força', tone: 'brand' }, { label: 'Vídeo', tone: 'gray' }]}
+        cells={{ duration: '12 semanas', type: <span>Força</span> }}
       />,
     );
-    expect(screen.getByText('Força')).toHaveClass('badge--brand');
-    expect(screen.getByText('Vídeo')).toHaveClass('badge--neutral');
+
+    const cells = within(getRow('Treino A')).getAllByRole('cell');
+    expect(cells[0]).toHaveTextContent(/^Treino A$/);
+    expect(cells[1]).toHaveTextContent(/^Força$/);
+    expect(cells[2]).toHaveTextContent(/^12 semanas$/);
+  });
+
+  it('ignores cells whose key is not a column of the list', () => {
+    renderList(<LibraryListRow title="Treino A" cells={{ type: 'Força', unknown: 'Fantasma' }} />);
+
+    expect(screen.queryByText('Fantasma')).not.toBeInTheDocument();
+    expectCellParity(getRow('Treino A'));
+  });
+
+  it('renders "—" for a missing cell', () => {
+    renderList(<LibraryListRow title="Treino A" cells={{ type: 'Força' }} />);
+
+    const row = getRow('Treino A');
+    expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Força$/);
+    expect(cellUnder(row, 'Duração')).toHaveTextContent(/^—$/);
+  });
+
+  it('renders "—" in every data column when cells is omitted', () => {
+    renderList(<LibraryListRow title="Treino A" />);
+
+    const row = getRow('Treino A');
+    expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^—$/);
+    expect(cellUnder(row, 'Duração')).toHaveTextContent(/^—$/);
   });
 
   it.each([
-    ['blue', 'badge--brand'],
-    ['primary', 'badge--brand'],
-    ['gray', 'badge--neutral'],
-    ['green', 'badge--success'],
-    ['accent', 'badge--warning'],
-    ['error', 'badge--error'],
-  ])('maps legacy badge tone %s to %s', (tone, expectedClass) => {
-    renderWithRouter(<LibraryListRow title="Treino A" badges={[{ label: 'Etiqueta', tone }]} />);
-    expect(screen.getByText('Etiqueta')).toHaveClass(expectedClass);
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty string', ''],
+    ['false', false],
+  ])('renders "—" when the cell value is %s', (_label, value) => {
+    renderList(<LibraryListRow title="Treino A" cells={{ type: value, duration: '8 semanas' }} />);
+
+    const row = getRow('Treino A');
+    expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^—$/);
+    expect(cellUnder(row, 'Duração')).toHaveTextContent(/^8 semanas$/);
   });
 
-  it('renders stats labels', () => {
-    renderWithRouter(
-      <LibraryListRow title="Treino A" stats={[{ label: '12 semanas' }, { label: '3 treinos' }]} />,
+  it('renders every piece of content exactly once in the DOM (no mobile/desktop copies)', () => {
+    renderList(
+      <LibraryListRow
+        title="Treino A"
+        subtitle="Força · Superior"
+        cells={{ type: 'Hipertrofia', duration: '12 semanas' }}
+        onOpen={vi.fn()}
+        ariaLabel="Abrir Treino A"
+      />,
     );
-    expect(screen.getByText('12 semanas')).toBeInTheDocument();
-    expect(screen.getByText('3 treinos')).toBeInTheDocument();
+
+    expect(screen.getAllByText('Treino A')).toHaveLength(1);
+    expect(screen.getAllByText('Força · Superior')).toHaveLength(1);
+    expect(screen.getAllByText('Hipertrofia')).toHaveLength(1);
+    expect(screen.getAllByText('12 semanas')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Abrir Treino A' })).toHaveLength(1);
   });
 
-  it('renders the title as plain text when onOpen is not provided', () => {
-    renderWithRouter(<LibraryListRow title="Treino A" />);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  });
+  it('keeps one cell per column header for every row shape', () => {
+    renderList(
+      [
+        <LibraryListRow key="full" title="Linha completa" cells={{ type: 'Força', duration: '12 semanas' }} rowMenuProps={{ ariaLabel: 'Ações da linha completa', onDelete: vi.fn() }} selectable selectAriaLabel="Selecionar Linha completa" onOpen={vi.fn()} ariaLabel="Abrir Linha completa" />,
+        <LibraryListRow key="bare" title="Linha simples" />,
+        <LibraryListRow key="menu" title="Linha com menu" cells={{ type: 'Cardio' }} rowMenuProps={{ ariaLabel: 'Ações da linha com menu', onDelete: vi.fn() }} />,
+        <LibraryListRow key="check" title="Linha travada" selectable selectDisabled selectAriaLabel="Linha travada (não pode ser excluída)" />,
+      ],
+      { selectable: true },
+    );
 
-  it('calls onOpen when the title button is clicked', async () => {
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+    ['Linha completa', 'Linha simples', 'Linha com menu', 'Linha travada'].forEach((title) => {
+      expectCellParity(getRow(title));
+    });
+  });
+});
+
+describe('LibraryListRow open behaviour', () => {
+  it('renders the title as a button with ariaLabel that calls onOpen exactly once', async () => {
     const user = userEvent.setup();
     const handleOpen = vi.fn();
-    renderWithRouter(
-      <LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} />,
-    );
-    await user.click(screen.getByRole('button', { name: 'Abrir Treino A' }));
+    renderList(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} />);
+
+    const nameCell = cellUnder(getRow('Treino A'), 'Rotina');
+    await user.click(within(nameCell).getByRole('button', { name: 'Abrir Treino A' }));
+
     expect(handleOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('calls onOpen when Enter is pressed on the title button', async () => {
+  it('calls onOpen once when Enter is pressed on the title button', async () => {
     const user = userEvent.setup();
     const handleOpen = vi.fn();
-    renderWithRouter(
-      <LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} />,
-    );
-    screen.getByRole('button', { name: 'Abrir Treino A' }).focus();
+    renderList(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} />);
+
+    within(getRow('Treino A')).getByRole('button', { name: 'Abrir Treino A' }).focus();
     await user.keyboard('{Enter}');
+
     expect(handleOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a selection checkbox that does not trigger onOpen', async () => {
+  it('calls onOpen once when a data cell of the row is clicked', async () => {
+    const user = userEvent.setup();
+    const handleOpen = vi.fn();
+    renderList(
+      <LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} cells={{ duration: '12 semanas' }} />,
+    );
+
+    await user.click(cellUnder(getRow('Treino A'), 'Duração'));
+
+    expect(handleOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onOpen once when a "—" cell, the subtitle or the empty actions cell is clicked', async () => {
+    const user = userEvent.setup();
+    const handleOpen = vi.fn();
+    renderList(
+      <LibraryListRow title="Treino A" subtitle="Legenda da linha" ariaLabel="Abrir Treino A" onOpen={handleOpen} />,
+    );
+    const row = getRow('Treino A');
+
+    await user.click(cellUnder(row, 'Tipo'));
+    expect(handleOpen).toHaveBeenCalledTimes(1);
+
+    await user.click(within(row).getByText('Legenda da linha'));
+    expect(handleOpen).toHaveBeenCalledTimes(2);
+
+    await user.click(within(row).getAllByRole('cell')[3]);
+    expect(handleOpen).toHaveBeenCalledTimes(3);
+  });
+
+  it('opens only the clicked row', async () => {
+    const user = userEvent.setup();
+    const handleOpenA = vi.fn();
+    const handleOpenB = vi.fn();
+    renderList([
+      <LibraryListRow key="a" title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpenA} cells={{ duration: '12 semanas' }} />,
+      <LibraryListRow key="b" title="Treino B" ariaLabel="Abrir Treino B" onOpen={handleOpenB} cells={{ duration: '8 semanas' }} />,
+    ]);
+
+    await user.click(cellUnder(getRow('Treino B'), 'Duração'));
+
+    expect(handleOpenB).toHaveBeenCalledTimes(1);
+    expect(handleOpenA).not.toHaveBeenCalled();
+  });
+
+  it('does not call onOpen when the header row is clicked', async () => {
+    const user = userEvent.setup();
+    const handleOpen = vi.fn();
+    renderList(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={handleOpen} />);
+
+    await user.click(screen.getByRole('columnheader', { name: 'Duração' }));
+
+    expect(handleOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('LibraryListRow actions cell', () => {
+  it('renders the RowMenu in the actions cell and opens it without calling onOpen', async () => {
+    const user = userEvent.setup();
+    const handleOpen = vi.fn();
+    const handleDelete = vi.fn();
+    renderList(
+      <LibraryListRow
+        title="Treino A"
+        ariaLabel="Abrir Treino A"
+        onOpen={handleOpen}
+        rowMenuProps={{ ariaLabel: 'Ações do Treino A', onDelete: handleDelete }}
+      />,
+    );
+    const actionsCell = within(getRow('Treino A')).getAllByRole('cell')[3];
+
+    await user.click(within(actionsCell).getByRole('button', { name: 'Ações do Treino A' }));
+
+    expect(within(actionsCell).getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(handleOpen).not.toHaveBeenCalled();
+  });
+
+  it('runs the menu item without calling onOpen', async () => {
+    const user = userEvent.setup();
+    const handleOpen = vi.fn();
+    const handleEdit = vi.fn();
+    const handleDelete = vi.fn();
+    renderList(
+      <LibraryListRow
+        title="Treino A"
+        ariaLabel="Abrir Treino A"
+        onOpen={handleOpen}
+        rowMenuProps={{ ariaLabel: 'Ações do Treino A', onEdit: handleEdit, onDelete: handleDelete }}
+      />,
+    );
+    const row = getRow('Treino A');
+
+    await user.click(within(row).getByRole('button', { name: 'Ações do Treino A' }));
+    await user.click(within(row).getByRole('button', { name: 'Excluir' }));
+
+    expect(handleDelete).toHaveBeenCalledTimes(1);
+    expect(handleEdit).not.toHaveBeenCalled();
+    expect(handleOpen).not.toHaveBeenCalled();
+  });
+
+  it('renders an empty actions cell when rowMenuProps is not provided', () => {
+    renderList(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" onOpen={vi.fn()} />);
+
+    const row = getRow('Treino A');
+    expect(within(row).getAllByRole('cell')[3]).toBeEmptyDOMElement();
+    expect(within(row).queryByRole('button', { name: /ações/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('LibraryListRow selection cell', () => {
+  it('renders the checkbox in the trailing cell; toggling does not call onOpen', async () => {
     const user = userEvent.setup();
     const handleOpen = vi.fn();
     const handleToggle = vi.fn();
-    renderWithRouter(
+    renderList(
       <LibraryListRow
         title="Treino A"
         ariaLabel="Abrir Treino A"
@@ -138,45 +358,73 @@ describe('LibraryListRow', () => {
         onToggleSelect={handleToggle}
         selectAriaLabel="Selecionar Treino A"
       />,
+      { selectable: true },
     );
-    await user.click(screen.getByRole('checkbox', { name: 'Selecionar Treino A' }));
+    const selectionCell = within(getRow('Treino A')).getAllByRole('cell')[4];
+    const checkbox = within(selectionCell).getByRole('checkbox', { name: 'Selecionar Treino A' });
+
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+
     expect(handleToggle).toHaveBeenCalledTimes(1);
     expect(handleOpen).not.toHaveBeenCalled();
   });
 
-  it('does not render a checkbox when not selectable', () => {
-    renderWithRouter(<LibraryListRow title="Treino A" />);
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  it('reflects the selected prop on the checkbox', () => {
+    renderList(
+      <LibraryListRow title="Treino A" selectable selected selectAriaLabel="Selecionar Treino A" onToggleSelect={vi.fn()} />,
+      { selectable: true },
+    );
+
+    expect(within(getRow('Treino A')).getByRole('checkbox', { name: 'Selecionar Treino A' })).toBeChecked();
   });
 
-  it('renders RowMenu when rowMenuProps provided', async () => {
+  it('keeps an empty selection cell on a non-selectable row of a selectable list', () => {
+    renderList(
+      [
+        <LibraryListRow key="draft" title="Rascunho local" />,
+        <LibraryListRow key="item" title="Treino A" selectable selectAriaLabel="Selecionar Treino A" onToggleSelect={vi.fn()} />,
+      ],
+      { selectable: true },
+    );
+    const draftRow = getRow('Rascunho local');
+
+    expect(within(draftRow).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(draftRow).getAllByRole('cell')).toHaveLength(5);
+    expect(within(draftRow).getAllByRole('cell')[4]).toBeEmptyDOMElement();
+    expect(within(getRow('Treino A')).getByRole('checkbox', { name: 'Selecionar Treino A' })).toBeInTheDocument();
+  });
+
+  it('renders no selection cell and no checkbox when the list is not selectable', () => {
+    renderList(<LibraryListRow title="Treino A" />);
+
+    const row = getRow('Treino A');
+    expect(within(row).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(row).getAllByRole('cell')).toHaveLength(4);
+  });
+
+  it('keeps the checkbox but disables it when selectDisabled; clicking it neither toggles nor opens', async () => {
     const user = userEvent.setup();
-    const handleDelete = vi.fn();
-    renderWithRouter(
+    const handleOpen = vi.fn();
+    const handleToggle = vi.fn();
+    renderList(
       <LibraryListRow
-        title="Treino A"
-        ariaLabel="Abrir Treino A"
-        rowMenuProps={{
-          ariaLabel: 'Ações do Treino A',
-          onDelete: handleDelete,
-        }}
+        title="Geral"
+        ariaLabel="Abrir Geral"
+        onOpen={handleOpen}
+        selectable
+        selectDisabled
+        onToggleSelect={handleToggle}
+        selectAriaLabel="Geral (não pode ser excluída)"
       />,
+      { selectable: true },
     );
-    await user.click(screen.getByRole('button', { name: 'Ações do Treino A' }));
-    expect(screen.getByText('Excluir')).toBeInTheDocument();
-  });
+    const checkbox = within(getRow('Geral')).getByRole('checkbox', { name: /não pode ser excluída/i });
 
-  it('does not render RowMenu when rowMenuProps is not provided', () => {
-    renderWithRouter(<LibraryListRow title="Treino A" ariaLabel="Abrir Treino A" />);
-    expect(screen.queryByRole('button', { name: /ações/i })).not.toBeInTheDocument();
-  });
-});
+    expect(checkbox).toBeDisabled();
+    await user.click(checkbox);
 
-describe('LibraryListRow selectDisabled', () => {
-  it('keeps the checkbox but disables it', () => {
-    renderWithRouter(
-      <LibraryListRow title="Geral" selectable selectDisabled selectAriaLabel="Geral (não pode ser excluída)" />,
-    );
-    expect(screen.getByRole('checkbox', { name: /geral/i })).toBeDisabled();
+    expect(handleToggle).not.toHaveBeenCalled();
+    expect(handleOpen).not.toHaveBeenCalled();
   });
 });

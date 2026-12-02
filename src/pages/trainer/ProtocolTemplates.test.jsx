@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/test-utils';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import ProtocolTemplates from './ProtocolTemplates';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
@@ -117,6 +118,28 @@ describe('ProtocolTemplates', () => {
 
     await screen.findByText('Rotina de exemplo');
     expect(screen.getAllByText('Exemplo')).toHaveLength(1);
+  });
+
+  it('shows the "Exemplo" badge in the name cell, next to the title', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/trainer/protocol-templates') {
+        return Promise.resolve(envelope([
+          { ...mockTemplates[0], id: 9, name: 'Rotina de exemplo', isExample: true },
+          { ...mockTemplates[1], isExample: false },
+        ]));
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    renderWithRouter(<ProtocolTemplates />);
+
+    const row = await screen.findByRole('row', { name: /Rotina de exemplo/ });
+    const nameCell = cellUnder(row, 'Rotina');
+    expect(within(nameCell).getByText('Exemplo')).toBeInTheDocument();
+    expect(within(nameCell).getByRole('button', { name: 'Abrir rotina Rotina de exemplo' })).toBeInTheDocument();
+    expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Força$/);
+    expectCellParity(row);
+    expect(within(cellUnder(screen.getByRole('row', { name: /Modelo Cardio/ }), 'Rotina')).queryByText('Exemplo')).not.toBeInTheDocument();
   });
 
   // ── Loading state ──────────────────────────────────────────────────────────
@@ -756,5 +779,150 @@ describe('ProtocolTemplates', () => {
     expect(screen.getByRole('checkbox', { name: /selecionar modelo força/i })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /selecionar modelo cardio/i })).toBeChecked();
     expect(screen.getByRole('button', { name: /limpar seleção/i })).toBeInTheDocument();
+  });
+
+  describe('table layout', () => {
+    it('renders the list as a design-system table with the routine columns and a selection column', async () => {
+      renderWithRouter(<ProtocolTemplates />);
+      await screen.findByText('Modelo Força');
+
+      const table = screen.getByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expect(table.closest('.table-card')).not.toBeNull();
+      expectColumnHeaders(['Rotina', 'Tipo', 'Nível', 'Status', 'Duração', 'Treinos', 'Ações', 'Selecionar']);
+    });
+
+    it('fills each column of a ready routine row, once', async () => {
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Força/ });
+      expect(within(cellUnder(row, 'Rotina')).getByRole('button', { name: 'Abrir rotina Modelo Força' })).toHaveTextContent('Modelo Força');
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Força$/);
+      expect(cellUnder(row, 'Nível')).toHaveTextContent(/^Intermediário$/);
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Pronta$/);
+      expect(cellUnder(row, 'Duração')).toHaveTextContent(/^12 semanas$/);
+      expect(cellUnder(row, 'Treinos')).toHaveTextContent(/^3 treinos$/);
+      expect(within(row).getByRole('button', { name: 'Ações da rotina Modelo Força' })).toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Modelo Força' })).toBeInTheDocument();
+      expectCellParity(row);
+      expect(screen.getAllByText('12 semanas')).toHaveLength(1);
+      expect(screen.getAllByText('Intermediário')).toHaveLength(1);
+    });
+
+    it('shows "Rascunho" as the status of a routine without trainings', async () => {
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Cardio/ });
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Cardio$/);
+      expect(cellUnder(row, 'Nível')).toHaveTextContent(/^Iniciante$/);
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Rascunho$/);
+      expect(cellUnder(row, 'Duração')).toHaveTextContent(/^8 semanas$/);
+      expect(cellUnder(row, 'Treinos')).toHaveTextContent(/^0 treinos$/);
+      expectCellParity(row);
+    });
+
+    it('shows "—" for a routine without duration, level or type', async () => {
+      api.get.mockImplementation((url) => {
+        if (url !== '/trainer/protocol-templates') return Promise.resolve({ data: [] });
+        return Promise.resolve(envelope([{ id: 5, name: 'Modelo Enxuto', trainingsCount: 1 }]));
+      });
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Enxuto/ });
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Nível')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Duração')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Status')).toHaveTextContent(/^Pronta$/);
+      expect(cellUnder(row, 'Treinos')).toHaveTextContent(/^1 treino$/);
+      expectCellParity(row);
+    });
+
+    it('renders the local draft row with its subtitle, "—" cells and no checkbox', async () => {
+      localStorage.setItem(ROUTINE_DRAFT_KEY, makeDraft());
+      renderWithRouter(<ProtocolTemplates />);
+
+      const draftRow = await screen.findByRole('row', { name: /Continuar rascunho em andamento/ });
+      const nameCell = cellUnder(draftRow, 'Rotina');
+      expect(within(nameCell).getByRole('button', { name: 'Continuar rascunho em andamento' })).toHaveTextContent('Rotina Teste');
+      expect(within(nameCell).getByText(/^Rascunho salvo /)).toBeInTheDocument();
+      expect(cellUnder(draftRow, 'Tipo')).toHaveTextContent(/^—$/);
+      expect(cellUnder(draftRow, 'Nível')).toHaveTextContent(/^—$/);
+      expect(cellUnder(draftRow, 'Status')).toHaveTextContent(/^Em andamento$/);
+      expect(cellUnder(draftRow, 'Duração')).toHaveTextContent(/^—$/);
+      expect(cellUnder(draftRow, 'Treinos')).toHaveTextContent(/^3 treinos$/);
+      expect(within(draftRow).getByRole('button', { name: 'Ações do rascunho' })).toBeInTheDocument();
+      expect(within(draftRow).queryByRole('checkbox')).not.toBeInTheDocument();
+      expectCellParity(draftRow);
+
+      const serverRow = await screen.findByRole('row', { name: /Modelo Força/ });
+      expect(within(serverRow).getByRole('checkbox', { name: 'Selecionar Modelo Força' })).toBeInTheDocument();
+      expectCellParity(serverRow);
+    });
+
+    it('keeps the table, with cell parity and no checkbox, when only the local draft exists', async () => {
+      api.get.mockResolvedValue(envelope([]));
+      localStorage.setItem(ROUTINE_DRAFT_KEY, makeDraft());
+      renderWithRouter(<ProtocolTemplates />);
+
+      const draftRow = await screen.findByRole('row', { name: /Continuar rascunho em andamento/ });
+      expect(screen.getByRole('table')).toHaveClass('table', 'library-table');
+      expect(cellUnder(draftRow, 'Status')).toHaveTextContent(/^Em andamento$/);
+      expectCellParity(draftRow);
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
+
+    it('opens the routine once when a non-interactive cell of its row is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Força/ });
+      await user.click(cellUnder(row, 'Duração'));
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('/trainer/routines/1');
+    });
+
+    it('opens the routine exactly once when its title button is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Força/ });
+      await user.click(within(row).getByRole('button', { name: 'Abrir rotina Modelo Força' }));
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('/trainer/routines/1');
+    });
+
+    it('does not open the routine when its checkbox or its menu trigger is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ProtocolTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Modelo Força/ });
+      await user.click(within(row).getByRole('checkbox', { name: 'Selecionar Modelo Força' }));
+      await user.click(within(row).getByRole('button', { name: 'Ações da rotina Modelo Força' }));
+
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Modelo Força' })).toBeChecked();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the draft when a non-interactive cell of the draft row is clicked', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(ROUTINE_DRAFT_KEY, makeDraft());
+      renderWithRouter(<ProtocolTemplates />);
+
+      const draftRow = await screen.findByRole('row', { name: /Continuar rascunho em andamento/ });
+      await user.click(cellUnder(draftRow, 'Treinos'));
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('/trainer/routines/new');
+    });
+
+    it('renders no table in the empty library', async () => {
+      api.get.mockResolvedValue(envelope([]));
+      renderWithRouter(<ProtocolTemplates />);
+
+      await screen.findByRole('heading', { name: 'Sem rotinas ainda' });
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
   });
 });

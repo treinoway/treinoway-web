@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import ExerciseTemplates from './ExerciseTemplates';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 
 const authState = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('../../contexts/AuthContext', () => ({
@@ -56,6 +57,7 @@ const envelope = (data, total = data.length, page = 1, limit = 20) => ({
 describe('ExerciseTemplates', () => {
   beforeEach(() => {
     mockShowToast.mockReset();
+    // why: the default render is an admin, who sees the Visibilidade column; non-admin tests set isAdmin = false.
     authState.isAdmin = true;
     vi.mocked(useToast).mockReturnValue({ showToast: mockShowToast });
     api.get.mockResolvedValue(envelope(mockTemplates));
@@ -79,7 +81,8 @@ describe('ExerciseTemplates', () => {
     });
   });
 
-  it('shows "Público" badge for public templates', async () => {
+  it('shows "Público" badge for public templates to an admin', async () => {
+    authState.isAdmin = true;
     renderWithRouter(<ExerciseTemplates />);
 
     await waitFor(() => {
@@ -276,6 +279,141 @@ describe('ExerciseTemplates', () => {
     expect(screen.getAllByText('Vídeo').length).toBe(1);
   });
 
+
+  describe('table layout', () => {
+    it('renders the list as a design-system table with the exercise columns, visibility and a selection column for an admin', async () => {
+      authState.isAdmin = true;
+      renderWithRouter(<ExerciseTemplates />);
+
+      const table = await screen.findByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expect(table.closest('.table-card')).not.toBeNull();
+      expectColumnHeaders(['Exercício', 'Tipo', 'Mídia', 'Visibilidade', 'Ações', 'Selecionar']);
+    });
+
+    it('fills each column of a private exercise without media', async () => {
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Agachamento/ });
+      expect(within(cellUnder(row, 'Exercício')).getByRole('button', { name: 'Abrir exercício Agachamento' })).toHaveTextContent('Agachamento');
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Força$/);
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^—$/);
+      expect(within(row).getByRole('button', { name: 'Ações do modelo Agachamento' })).toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Agachamento' })).toBeInTheDocument();
+      expectCellParity(row);
+    });
+
+    it('hides the Visibilidade column from a non-admin', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<ExerciseTemplates />);
+
+      const table = await screen.findByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expectColumnHeaders(['Exercício', 'Tipo', 'Mídia', 'Ações', 'Selecionar']);
+      expect(screen.queryByRole('columnheader', { name: 'Visibilidade' })).not.toBeInTheDocument();
+    });
+
+    it('lists a public exercise to a non-admin without the "Público" badge, keeping cell parity', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Corrida/ });
+      expect(within(row).getByRole('button', { name: 'Abrir exercício Corrida' })).toBeInTheDocument();
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Cardio$/);
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^—$/);
+      expect(screen.queryByText('Público')).not.toBeInTheDocument();
+      expectCellParity(row);
+      expectCellParity(screen.getByRole('row', { name: /Agachamento/ }));
+    });
+
+    it('shows "Público" in the visibility column of a public exercise to an admin', async () => {
+      authState.isAdmin = true;
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Corrida/ });
+      expect(cellUnder(row, 'Tipo')).toHaveTextContent(/^Cardio$/);
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^Público$/);
+      expectCellParity(row);
+      expect(screen.getAllByText('Público')).toHaveLength(1);
+    });
+
+    it('shows "Vídeo" in the media column of an exercise with a YouTube link, once', async () => {
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Rosca Direta/ });
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^Vídeo$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^—$/);
+      expectCellParity(row);
+      expect(screen.getAllByText('Vídeo')).toHaveLength(1);
+    });
+
+    it('shows "GIF" in the media column of an exercise with only a GIF', async () => {
+      api.get.mockResolvedValue(envelope([
+        { id: 4, name: 'Remada Curvada', type: 'strength', isPublic: false, videoUrl: null, gifUrl: 'https://media.example.com/remada.gif' },
+      ]));
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Remada Curvada/ });
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^GIF$/);
+      expectCellParity(row);
+    });
+
+    it('shows "Vídeo" in the media column of an exercise with an uploaded video file', async () => {
+      api.get.mockResolvedValue(envelope([
+        { id: 5, name: 'Remada Alta', type: 'strength', isPublic: false, videoUrl: null, videoFileUrl: 'https://cdn.example.com/signed.mp4', gifUrl: 'https://media.example.com/remada.gif' },
+      ]));
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Remada Alta/ });
+      expect(cellUnder(row, 'Mídia')).toHaveTextContent(/^Vídeo$/);
+    });
+
+    it('keeps cell parity on a public row a non-admin cannot delete (no menu, disabled checkbox)', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Corrida/ });
+      expect(within(row).queryByRole('button', { name: /ações do modelo/i })).not.toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Corrida' })).toBeDisabled();
+      expectCellParity(row);
+    });
+
+    it('opens the exercise once when a non-interactive cell of its row is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Agachamento/ });
+      await user.click(cellUnder(row, 'Mídia'));
+
+      expect(screen.getByTestId('location')).toHaveTextContent('/trainer/exercise-templates/1');
+    });
+
+    it('does not open the exercise when its checkbox is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ExerciseTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Agachamento/ });
+      await user.click(within(row).getByRole('checkbox', { name: 'Selecionar Agachamento' }));
+
+      expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Agachamento' })).toBeChecked();
+    });
+
+    it('renders no table when a search matches nothing', async () => {
+      const user = userEvent.setup();
+      api.get.mockImplementation((url, config) =>
+        Promise.resolve(config?.params?.q ? envelope([], 0) : envelope(mockTemplates)));
+      renderWithRouter(<ExerciseTemplates />);
+
+      await screen.findByRole('table');
+      await user.type(screen.getByRole('textbox', { name: /buscar exercícios/i }), 'zzz');
+
+      expect(await screen.findByRole('heading', { name: 'Sem resultados' })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+  });
 
   describe('Server-driven list (pagination, search, filters, batch delete)', () => {
     it('renders rows from the pagination envelope (res.data.data)', async () => {

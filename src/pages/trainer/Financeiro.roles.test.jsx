@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { render, screen, waitFor, within } from '../../test/test-utils';
 import Financeiro from './Financeiro';
 import api from '../../api/axios';
@@ -60,11 +60,18 @@ const mockApi = () => {
   });
 };
 
-// Test helper: renders the page at /financeiro.
+// Shows the current path so navigation to the student finance history can be asserted.
+const LocationProbe = () => {
+  const location = useLocation();
+  return <output aria-label="location">{location.pathname}</output>;
+};
+
+// Test helper: renders the page at /financeiro inside a router that also knows the student history route.
 const renderPage = (route = '/financeiro') => render(
   <MemoryRouter initialEntries={[route]}>
     <Routes>
       <Route path="/financeiro" element={<Financeiro />} />
+      <Route path="/financeiro/alunos/:studentId" element={<LocationProbe />} />
     </Routes>
   </MemoryRouter>,
 );
@@ -122,13 +129,14 @@ describe('Financeiro by professional role', () => {
       await screen.findByText('Nenhum paciente encontrado para "zzz".');
     });
 
-    it('names an unnamed person "Paciente sem nome" and links to /financeiro/alunos/:studentId', async () => {
+    it('names an unnamed person "Paciente sem nome" and opens /financeiro/alunos/:studentId', async () => {
+      const user = userEvent.setup();
       overviewResponse = () => Promise.resolve({
         data: buildOverview({ payments: [makePayment({ student: { id: 'p-9', name: '', avatarUrl: null } })] }),
       });
       renderPage();
-      const link = await screen.findByRole('link', { name: 'Ver histórico de Paciente sem nome' });
-      expect(link).toHaveAttribute('href', '/financeiro/alunos/p-9');
+      await user.click(await screen.findByRole('button', { name: 'Ver histórico de Paciente sem nome' }));
+      expect(await screen.findByLabelText('location')).toHaveTextContent('/financeiro/alunos/p-9');
     });
 
     it('shows no type filter and no tag badges', async () => {
@@ -202,6 +210,7 @@ describe('Financeiro by professional role', () => {
     beforeEach(() => useAuth.mockReturnValue(authAs(DUAL_ROLE)));
 
     it('uses noun-free copy: "Buscar por nome" and "Sem nome"', async () => {
+      const user = userEvent.setup();
       overviewResponse = () => Promise.resolve({
         data: buildOverview({ payments: [overduePayment(), makePayment({ id: 'pay-x', student: { id: 's-x', name: '', avatarUrl: null } })] }),
       });
@@ -209,9 +218,10 @@ describe('Financeiro by professional role', () => {
       await screen.findByText('Maria Silva');
 
       expect(screen.getByPlaceholderText('Buscar por nome')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Ver histórico de Sem nome' })).toHaveAttribute('href', '/financeiro/alunos/s-x');
       expect(screen.getByText('Sem nome')).toBeInTheDocument();
       expect(screen.queryByText(/Aluno sem nome|Paciente sem nome/)).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Ver histórico de Sem nome' }));
+      expect(await screen.findByLabelText('location')).toHaveTextContent('/financeiro/alunos/s-x');
     });
 
     it('narrows the charges with the "Tipo" select', async () => {

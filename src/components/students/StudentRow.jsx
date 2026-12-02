@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import { t } from '../../i18n';
 import Avatar from '../ds/Avatar';
 import Badge from '../ds/Badge';
-import RowMenu from '../RowMenu';
+import { ListTableRow } from '../ds/ListTable';
 import {
   formatAdherence,
   formatLastWorkout,
@@ -12,6 +12,7 @@ import {
   resolveAdherence,
 } from '../../utils/studentRow';
 import { StudentStatus, getStudentStatus } from '../../utils/studentStatus';
+import { STUDENT_COLUMN, STUDENT_COLUMN_LABEL } from '../../constants/student';
 
 export const PLATFORM_BLOCKER = 'blocked_on_plan';
 
@@ -21,8 +22,10 @@ const STATUS_BADGE = {
   [StudentStatus.OVERDUE]: { tone: 'error', label: 'Vencido' },
 };
 
+// True when the backend flagged at least one blocker on the student.
 const hasBlockers = (student) => Array.isArray(student.blockers) && student.blockers.length > 0;
 
+// Accessible name of the profile button: the name, plus the blocker labels when there are any.
 const getRowAriaLabel = (student, fullName) => {
   if (!hasBlockers(student)) {
     return (t('students.viewProfileAria') || 'Ver perfil de {name}.').replace('{name}', fullName);
@@ -33,10 +36,9 @@ const getRowAriaLabel = (student, fullName) => {
     .replace('{blockers}', labels.join(', '));
 };
 
-/* Backend-supplied `blockersLabel[i]` (pre-translated pt-BR) rendered as Tag badges, ordered by
-   `blockers[i]`. Student issues are Warning; the trainer's own seat-quota gate is Neutral. */
+// Blocker labels from the backend as Tag badges: student issues are Warning, the trainer's seat quota is Neutral.
 const BlockerTags = ({ blockers, blockersLabel }) => (
-  <div className="student-row__tags">
+  <div className="library-table__badges">
     {blockers.map((code, index) => (
       <Badge
         key={`${code}-${index}`}
@@ -54,78 +56,68 @@ BlockerTags.propTypes = {
   blockersLabel: PropTypes.arrayOf(PropTypes.string),
 };
 
+// Modifier class that colors a KPI value by its tone, or nothing for the neutral tone.
 const toneClass = (tone) => (tone ? ` kpi-value--${tone}` : '');
 
-const AdherenceKpi = ({ student }) => {
+// Adherence cell: the rounded percent (or "–") and the completed/expected count when it is known.
+const AdherenceValue = ({ student }) => {
   const adherence = resolveAdherence(student);
   const value = formatAdherence(adherence);
   const hasCounts =
     student.adherenceCompleted != null && student.adherenceExpected != null && adherence != null;
   const valueClass = value ? toneClass(getAdherenceTone(adherence)) : ' kpi-value--muted';
   return (
-    <div className="kpi">
-      <span className="kpi-line">
-        <span className={`kpi-value type-h4${valueClass}`}>{value ?? '–'}</span>
-        {hasCounts && (
-          <span className="kpi-support type-caption">
-            {student.adherenceCompleted}/{student.adherenceExpected} treinos
-          </span>
-        )}
-      </span>
-      <span className="kpi-label type-overline">Aderência</span>
-    </div>
+    <span className="library-table__kpi" data-label={STUDENT_COLUMN_LABEL[STUDENT_COLUMN.ADHERENCE]}>
+      <span className={`kpi-value type-body-strong${valueClass}`}>{value ?? '–'}</span>
+      {hasCounts && (
+        <span className="kpi-support type-caption">
+          {student.adherenceCompleted}/{student.adherenceExpected} treinos
+        </span>
+      )}
+    </span>
   );
 };
 
-AdherenceKpi.propTypes = { student: PropTypes.object.isRequired };
+AdherenceValue.propTypes = { student: PropTypes.object.isRequired };
 
-const LastWorkoutKpi = ({ lastWorkoutAt }) => (
-  <div className="kpi">
+// Last workout cell: the relative date toned by how long ago it was, or "Nunca".
+const LastWorkoutValue = ({ lastWorkoutAt }) => (
+  <span className="library-table__kpi" data-label={STUDENT_COLUMN_LABEL[STUDENT_COLUMN.LAST_WORKOUT]}>
     <span className={`kpi-value type-body-strong${toneClass(getLastWorkoutTone(lastWorkoutAt))}`}>
       {formatLastWorkout(lastWorkoutAt) ?? 'Nunca'}
     </span>
-    <span className="kpi-label type-overline">Último treino</span>
-  </div>
+  </span>
 );
 
-LastWorkoutKpi.propTypes = { lastWorkoutAt: PropTypes.string };
+LastWorkoutValue.propTypes = { lastWorkoutAt: PropTypes.string };
 
+// One student of the Meus Alunos table: identity, status, adherence, last workout and the row menu.
 const StudentRow = ({ student, onOpen, onUnlink }) => {
   const fullName = getStudentDisplayName(student);
   const status = STATUS_BADGE[getStudentStatus(student)];
+  const tags = hasBlockers(student)
+    ? <BlockerTags blockers={student.blockers} blockersLabel={student.blockersLabel} />
+    : null;
 
   return (
-    <div className="student-row">
-      <Avatar name={fullName} />
-      <div className="student-row__identity">
-        <button
-          type="button"
-          className="student-row__link type-h4"
-          aria-label={getRowAriaLabel(student, fullName)}
-          onClick={() => onOpen(student)}
-        >
-          {fullName}
-        </button>
-        <div className="student-row__meta">
-          <Badge tone={status.tone}>{status.label}</Badge>
-          {student.email && <span className="student-row__email type-caption">{student.email}</span>}
-        </div>
-        {hasBlockers(student) && (
-          <BlockerTags blockers={student.blockers} blockersLabel={student.blockersLabel} />
-        )}
-      </div>
-      <div className="student-row__kpis">
-        <AdherenceKpi student={student} />
-        <LastWorkoutKpi lastWorkoutAt={student.lastWorkoutAt} />
-      </div>
-      <div className="student-row__action">
-        <RowMenu
-          ariaLabel={`Ações de ${fullName}`}
-          onDelete={() => onUnlink(student)}
-          deleteLabel="Desvincular"
-        />
-      </div>
-    </div>
+    <ListTableRow
+      lead={<Avatar name={fullName} />}
+      title={fullName}
+      subtitle={student.email}
+      nameExtra={tags}
+      ariaLabel={getRowAriaLabel(student, fullName)}
+      onOpen={() => onOpen(student)}
+      cells={{
+        [STUDENT_COLUMN.STATUS]: <Badge tone={status.tone}>{status.label}</Badge>,
+        [STUDENT_COLUMN.ADHERENCE]: <AdherenceValue student={student} />,
+        [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutValue lastWorkoutAt={student.lastWorkoutAt} />,
+      }}
+      rowMenuProps={{
+        ariaLabel: `Ações de ${fullName}`,
+        onDelete: () => onUnlink(student),
+        deleteLabel: 'Desvincular',
+      }}
+    />
   );
 };
 

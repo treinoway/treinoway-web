@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { render, screen, waitFor, within } from '../../test/test-utils';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -18,7 +19,8 @@ import StudentFeedbackTemplates from './StudentFeedbackTemplates';
 const TEMPLATES_URL = '/trainer/student-feedbacks/templates';
 
 const DS = {
-  LibraryRow: '.library-row',
+  TableCard: '.table-card',
+  Table: ['table', 'library-table'],
   Badge: 'badge',
   RowMenu: '.row-menu',
   ConfirmDialog: 'ds-dialog',
@@ -76,8 +78,11 @@ const waitForPage = async () => {
   return screen.findByRole('button', { name: 'Abrir Padrão TeuFit' });
 };
 
-// The row of the template with the given name
-const rowOf = (name) => screen.getByRole('button', { name: `Abrir ${name}` }).closest(DS.LibraryRow);
+// The table row of the template with the given name, labelled by its title button
+const rowOf = (name) => screen.getByRole('row', { name: `Abrir ${name}` });
+
+// The body rows of the templates table, in display order
+const bodyRows = () => within(screen.getAllByRole('rowgroup')[1]).queryAllByRole('row');
 
 // Opens the three-dot menu of the template with the given name and returns its row
 const openMenuOf = async (user, name) => {
@@ -99,12 +104,57 @@ describe('StudentFeedbackTemplates', () => {
     expect(screen.queryByRole('button', { name: /^Abrir / })).not.toBeInTheDocument();
   });
 
-  it('lists the general template first and then the own ones, one library row each', async () => {
-    const { container } = renderPage();
+  it('renders the templates as a design-system table with the "Modelo", "Perguntas", "Envio" and "Versão" columns and no selection column', async () => {
+    renderPage();
+    await waitForPage();
+
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass(...DS.Table);
+    expect(table.closest(DS.TableCard)).not.toBeNull();
+    expectColumnHeaders(['Modelo', 'Perguntas', 'Envio', 'Versão', 'Ações']);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    bodyRows().forEach((row) => expectCellParity(row));
+  });
+
+  it('fills each column of an own template row and shows no subtitle under the name', async () => {
+    renderPage();
+    await waitForPage();
+
+    const row = rowOf('Avaliação mensal');
+    const nameCell = cellUnder(row, 'Modelo');
+    expect(within(nameCell).getByRole('button', { name: 'Abrir Avaliação mensal' })).toHaveTextContent('Avaliação mensal');
+    expect(nameCell).toHaveTextContent(/^Avaliação mensal$/);
+    expect(cellUnder(row, 'Perguntas')).toHaveTextContent(/^5 perguntas$/);
+    const sends = cellUnder(row, 'Envio');
+    expect(sends).toHaveTextContent(/^30 diasA cada 30 dias$/);
+    expect(within(sends).getByText('30 dias')).toHaveClass(DS.Badge);
+    expect(within(sends).getByText('A cada 30 dias')).toHaveClass(DS.Badge);
+    expect(cellUnder(row, 'Versão')).toHaveTextContent(/^v2$/);
+    expect(within(cellUnder(row, 'Versão')).getByText('v2')).toHaveClass(DS.Badge);
+    expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Opções de Avaliação mensal' })).toBeInTheDocument();
+    expectCellParity(row);
+  });
+
+  it('puts the "Geral" badge beside the name of the general template and fills its columns', async () => {
+    renderPage();
+    await waitForPage();
+
+    const row = rowOf('Padrão TeuFit');
+    const nameCell = cellUnder(row, 'Modelo');
+    expect(within(nameCell).getByText('Geral')).toHaveClass(DS.Badge);
+    expect(nameCell).toHaveTextContent(/^Padrão TeuFitGeral$/);
+    expect(cellUnder(row, 'Perguntas')).toHaveTextContent(/^8 perguntas$/);
+    expect(cellUnder(row, 'Envio')).toHaveTextContent(/^7 dias15 dias$/);
+    expect(cellUnder(row, 'Versão')).toHaveTextContent(/^—$/);
+    expectCellParity(row);
+  });
+
+  it('lists the general template first and then the own ones, one table row each', async () => {
+    renderPage();
     await waitForPage();
 
     expect(api.get).toHaveBeenCalledWith(TEMPLATES_URL);
-    const rows = [...container.querySelectorAll(DS.LibraryRow)];
+    const rows = bodyRows();
     expect(rows).toHaveLength(3);
     expect(within(rows[0]).getByRole('button', { name: 'Abrir Padrão TeuFit' })).toHaveTextContent('Padrão TeuFit');
     expect(within(rows[1]).getByRole('button', { name: 'Abrir Avaliação mensal' })).toHaveTextContent('Avaliação mensal');
@@ -124,9 +174,10 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    expect(within(rowOf('Avaliação mensal')).getByText(/^(vers[aã]o 2|v2)$/i)).toHaveClass(DS.Badge);
+    expect(within(cellUnder(rowOf('Avaliação mensal'), 'Versão')).getByText(/^(vers[aã]o 2|v2)$/i)).toHaveClass(DS.Badge);
     expect(within(rowOf('Check rápido')).queryByText(/^(vers[aã]o 1|v1)$/i)).not.toBeInTheDocument();
     expect(within(rowOf('Padrão TeuFit')).queryByText(/^(vers[aã]o 1|v1)$/i)).not.toBeInTheDocument();
+    expect(cellUnder(rowOf('Check rápido'), 'Versão')).toHaveTextContent(/^—$/);
   });
 
   it('writes the version badge as "v" and the number, with no badge on version 1', async () => {
@@ -137,25 +188,27 @@ describe('StudentFeedbackTemplates', () => {
     expect(within(rowOf('Avaliação mensal')).getByText('v2')).toHaveClass(DS.Badge);
     expect(within(rowOf('Check rápido')).getByText('v3')).toHaveClass(DS.Badge);
     expect(within(rowOf('Check novo')).queryByText(/^v\d+$/i)).not.toBeInTheDocument();
+    expect(cellUnder(rowOf('Check novo'), 'Versão')).toHaveTextContent(/^—$/);
     expect(within(rowOf('Padrão TeuFit')).queryByText(/^v\d+$/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/vers[aã]o/i)).not.toBeInTheDocument();
+    bodyRows().forEach((row) => expect(within(row).queryByText(/vers[aã]o/i)).not.toBeInTheDocument());
   });
 
-  it('says how many milestones send each template, in the singular for one', async () => {
+  it('lists the milestones of a template in its "Envio" column instead of an "em uso em" count', async () => {
     mockApi([GENERAL, { ...MONTHLY, milestones: ['D30'] }, QUICK]);
     renderPage();
     await waitForPage();
 
-    expect(within(rowOf('Padrão TeuFit')).getByText(/\bem uso em 2 envios$/)).toBeInTheDocument();
-    expect(within(rowOf('Avaliação mensal')).getByText(/\bem uso em 1 envio$/)).toBeInTheDocument();
-    expect(within(rowOf('Check rápido')).queryByText(/em uso em/)).not.toBeInTheDocument();
+    expect(cellUnder(rowOf('Padrão TeuFit'), 'Envio')).toHaveTextContent(/^7 dias15 dias$/);
+    expect(cellUnder(rowOf('Avaliação mensal'), 'Envio')).toHaveTextContent(/^30 dias$/);
+    expect(screen.queryByText(/em uso em/)).not.toBeInTheDocument();
   });
 
   it('says "ainda não usado nos envios" on a template no milestone uses', async () => {
     renderPage();
     await waitForPage();
 
-    expect(within(rowOf('Check rápido')).getByText(/\bainda não usado nos envios$/)).toBeInTheDocument();
+    expect(cellUnder(rowOf('Check rápido'), 'Envio')).toHaveTextContent(/^ainda não usado nos envios$/);
+    expect(within(cellUnder(rowOf('Check rápido'), 'Envio')).getByText('ainda não usado nos envios')).not.toHaveClass(DS.Badge);
     expect(within(rowOf('Padrão TeuFit')).queryByText(/ainda não usado/)).not.toBeInTheDocument();
     expect(within(rowOf('Avaliação mensal')).queryByText(/ainda não usado/)).not.toBeInTheDocument();
   });
@@ -164,19 +217,19 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    expect(within(rowOf('Padrão TeuFit')).getByText(/\b8 perguntas\b/)).toBeInTheDocument();
-    expect(within(rowOf('Avaliação mensal')).getByText(/\b5 perguntas\b/)).toBeInTheDocument();
-    expect(within(rowOf('Check rápido')).getByText(/\b1 pergunta\b(?!s)/)).toBeInTheDocument();
+    expect(cellUnder(rowOf('Padrão TeuFit'), 'Perguntas')).toHaveTextContent(/^8 perguntas$/);
+    expect(cellUnder(rowOf('Avaliação mensal'), 'Perguntas')).toHaveTextContent(/^5 perguntas$/);
+    expect(cellUnder(rowOf('Check rápido'), 'Perguntas')).toHaveTextContent(/^1 pergunta$/);
   });
 
   it('shows the milestones using each template as badges, and none on a template no milestone uses', async () => {
     renderPage();
     await waitForPage();
 
-    expect(within(rowOf('Padrão TeuFit')).getByText('7 dias')).toHaveClass(DS.Badge);
-    expect(within(rowOf('Padrão TeuFit')).getByText('15 dias')).toHaveClass(DS.Badge);
-    expect(within(rowOf('Avaliação mensal')).getByText('30 dias')).toHaveClass(DS.Badge);
-    expect(within(rowOf('Avaliação mensal')).getByText('A cada 30 dias')).toHaveClass(DS.Badge);
+    expect(within(cellUnder(rowOf('Padrão TeuFit'), 'Envio')).getByText('7 dias')).toHaveClass(DS.Badge);
+    expect(within(cellUnder(rowOf('Padrão TeuFit'), 'Envio')).getByText('15 dias')).toHaveClass(DS.Badge);
+    expect(within(cellUnder(rowOf('Avaliação mensal'), 'Envio')).getByText('30 dias')).toHaveClass(DS.Badge);
+    expect(within(cellUnder(rowOf('Avaliação mensal'), 'Envio')).getByText('A cada 30 dias')).toHaveClass(DS.Badge);
     expect(within(rowOf('Avaliação mensal')).queryByText('7 dias')).not.toBeInTheDocument();
     expect(within(rowOf('Check rápido')).queryByText(/^(7 dias|15 dias|21 dias|30 dias|A cada 30 dias)$/)).not.toBeInTheDocument();
   });
@@ -214,6 +267,29 @@ describe('StudentFeedbackTemplates', () => {
 
     expect(await screen.findByText('Builder Page')).toBeInTheDocument();
     expect(screen.getByText(`rota: ${TEMPLATES_URL}/tpl-2`)).toBeInTheDocument();
+  });
+
+  it('opens the builder of a template from a click anywhere on its row', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitForPage();
+
+    await user.click(cellUnder(rowOf('Check rápido'), 'Perguntas'));
+
+    expect(await screen.findByText('Builder Page')).toBeInTheDocument();
+    expect(screen.getByText(`rota: ${TEMPLATES_URL}/tpl-5`)).toBeInTheDocument();
+  });
+
+  it('opens nothing when the row menu of a template is used', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitForPage();
+
+    await openMenuOf(user, 'Avaliação mensal');
+
+    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
+    expect(screen.getByText(`rota: ${TEMPLATES_URL}`)).toBeInTheDocument();
+    expect(screen.queryByText('Builder Page')).not.toBeInTheDocument();
   });
 
   it('duplicates the general template and opens the copy in the builder', async () => {
@@ -275,7 +351,7 @@ describe('StudentFeedbackTemplates', () => {
 
   it('deletes the template once confirmed and takes its row off the list', async () => {
     const user = userEvent.setup();
-    const { container } = renderPage();
+    renderPage();
     await waitForPage();
 
     const row = await openMenuOf(user, 'Avaliação mensal');
@@ -286,7 +362,7 @@ describe('StudentFeedbackTemplates', () => {
     expect(api.delete).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Abrir Avaliação mensal' })).not.toBeInTheDocument());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(container.querySelectorAll(DS.LibraryRow)).toHaveLength(2);
+    expect(bodyRows()).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Abrir Padrão TeuFit' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Abrir Check rápido' })).toBeInTheDocument();
   });
@@ -308,10 +384,10 @@ describe('StudentFeedbackTemplates', () => {
 
   it('still lists the general template when the trainer has no template of their own', async () => {
     mockApi([GENERAL]);
-    const { container } = renderPage();
+    renderPage();
     await waitForPage();
 
-    expect(container.querySelectorAll(DS.LibraryRow)).toHaveLength(1);
+    expect(bodyRows()).toHaveLength(1);
     expect(within(rowOf('Padrão TeuFit')).getByText('Geral')).toHaveClass(DS.Badge);
   });
 

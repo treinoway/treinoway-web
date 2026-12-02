@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { render, screen, waitFor, within } from '../../test/test-utils';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -23,7 +24,8 @@ const DS = {
   Segmented: 'segmented',
   Input: 'input',
   ConfirmDialog: 'ds-dialog',
-  LibraryRow: '.library-row',
+  TableCard: '.table-card',
+  Table: ['table', 'library-table'],
 };
 
 const CREATE = { name: 'Criar modelo' };
@@ -72,7 +74,7 @@ const renderPage = () =>
 const waitForPage = () => screen.findByRole('button', { name: 'Abrir Padrão TeuFit' });
 
 // The row of the template with the given name
-const rowOf = (name) => screen.getByRole('button', { name: `Abrir ${name}` }).closest(DS.LibraryRow);
+const rowOf = (name) => screen.getByRole('row', { name: `Abrir ${name}` });
 
 // Presses "Criar modelo" once the list is loaded and returns the dialog it opens
 const openCreateDialog = async (user) => {
@@ -96,6 +98,23 @@ describe('StudentFeedbackTemplates: create', () => {
       await waitForPage();
 
       expect(screen.getByText(OPENING_TEXT)).toBeInTheDocument();
+    });
+
+    it('shows the templates below it in the design-system table, one row per template', async () => {
+      renderPage();
+      await waitForPage();
+
+      const table = screen.getByRole('table');
+      expect(table).toHaveClass(...DS.Table);
+      expect(table.closest(DS.TableCard)).not.toBeNull();
+      expect(screen.getByText(OPENING_TEXT).compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expectColumnHeaders(['Modelo', 'Perguntas', 'Envio', 'Versão', 'Ações']);
+      const row = rowOf('Check rápido');
+      expect(cellUnder(row, 'Modelo')).toHaveTextContent(/^Check rápido$/);
+      expect(cellUnder(row, 'Perguntas')).toHaveTextContent(/^1 pergunta$/);
+      expect(cellUnder(row, 'Envio')).toHaveTextContent(/^ainda não usado nos envios$/);
+      expect(cellUnder(row, 'Versão')).toHaveTextContent(/^—$/);
+      expectCellParity(row);
     });
   });
 

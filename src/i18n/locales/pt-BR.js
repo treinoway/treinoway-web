@@ -1203,6 +1203,14 @@ const ptBR = {
       menuAriaHistory: 'Ações da cobrança de {date}',
       studentLinkAria: 'Ver histórico de {name}',
     },
+    table: {
+      student: 'Aluno',
+      status: 'Status',
+      plan: 'Plano',
+      due: 'Vencimento',
+      amount: 'Valor',
+      action: 'Ação',
+    },
     menu: {
       markPaidOnDate: 'Marcar pago em outra data…',
       edit: 'Editar cobrança',
@@ -1417,6 +1425,7 @@ const ptBR = {
     copy: {
       nutritionist: {
         unnamedStudent: 'Paciente sem nome',
+        table: { student: 'Paciente' },
         count: { student: { one: '{n} paciente', other: '{n} pacientes' } },
         kpi: { delinquencySub: '{overdue} de {billed} pacientes' },
         search: {
@@ -1448,6 +1457,7 @@ const ptBR = {
       },
       dual: {
         unnamedStudent: 'Sem nome',
+        table: { student: 'Nome' },
         count: { student: { one: '{n} cliente', other: '{n} clientes' } },
         kpi: { delinquencySub: '{overdue} de {billed} clientes' },
         search: {
@@ -2038,11 +2048,10 @@ const ptBR = {
         confirm: "Criar",
         creating: "Criando...",
       },
-      listAria: "Modelos de feedback",
+      columns: { name: "Modelo", questions: "Perguntas", milestones: "Envio", version: "Versão" },
       general: "Geral",
       version: "v{version}",
       questions: { one: "{n} pergunta", other: "{n} perguntas" },
-      inUse: { one: "em uso em {n} envio", other: "em uso em {n} envios" },
       notInUse: "ainda não usado nos envios",
       open: "Abrir {name}",
       options: "Opções de {name}",

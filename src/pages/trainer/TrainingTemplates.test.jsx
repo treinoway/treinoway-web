@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import TrainingTemplates from './TrainingTemplates';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
+import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 
 const authState = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('../../contexts/AuthContext', () => ({
@@ -60,6 +61,7 @@ const exerciseTemplatesEnvelope = envelope([
 describe('TrainingTemplates', () => {
   beforeEach(() => {
     mockShowToast.mockReset();
+    // why: the default render is an admin, who sees the Visibilidade column; non-admin tests set isAdmin = false.
     authState.isAdmin = true;
     vi.mocked(useToast).mockReturnValue({ showToast: mockShowToast });
     api.get.mockImplementation((url) => {
@@ -93,7 +95,8 @@ describe('TrainingTemplates', () => {
     });
   });
 
-  it('shows "Público" badge for public templates', async () => {
+  it('shows "Público" badge for public templates to an admin', async () => {
+    authState.isAdmin = true;
     renderWithRouter(<TrainingTemplates />);
 
     await waitFor(() => {
@@ -244,15 +247,118 @@ describe('TrainingTemplates', () => {
     expect(screen.queryByRole('button', { name: /visualização em lista/i })).not.toBeInTheDocument();
   });
 
-  it('displays all templates as list rows after loading', async () => {
+  it('displays all templates as rows of the library table after loading', async () => {
     renderWithRouter(<TrainingTemplates />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Treino A')).toBeInTheDocument();
-      expect(screen.getByText('Treino B')).toBeInTheDocument();
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('row', { name: /Treino A/ })).toBeInTheDocument();
+    expect(within(table).getByRole('row', { name: /Treino B/ })).toBeInTheDocument();
+  });
+
+  describe('table layout', () => {
+    it('renders the list as a design-system table with the training columns, visibility and a selection column for an admin', async () => {
+      authState.isAdmin = true;
+      renderWithRouter(<TrainingTemplates />);
+
+      const table = await screen.findByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expect(table.closest('.table-card')).not.toBeNull();
+      expectColumnHeaders(['Treino', 'Categoria', 'Segmento', 'Visibilidade', 'Ações', 'Selecionar']);
     });
-    // No table element — unified rich-list does not use <table>
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    it('fills each column of a private template row, with "—" as its visibility', async () => {
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino A/ });
+      expect(within(cellUnder(row, 'Treino')).getByRole('button', { name: 'Abrir treino único Treino A' })).toHaveTextContent('Treino A');
+      expect(cellUnder(row, 'Categoria')).toHaveTextContent(/^Força$/);
+      expect(cellUnder(row, 'Segmento')).toHaveTextContent(/^Superior$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^—$/);
+      expect(within(row).getByRole('button', { name: 'Ações do modelo Treino A' })).toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Treino A' })).toBeInTheDocument();
+      expectCellParity(row);
+      expect(screen.getAllByText('Superior')).toHaveLength(1);
+    });
+
+    it('hides the Visibilidade column from a non-admin', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<TrainingTemplates />);
+
+      const table = await screen.findByRole('table');
+      expect(table).toHaveClass('table', 'library-table');
+      expectColumnHeaders(['Treino', 'Categoria', 'Segmento', 'Ações', 'Selecionar']);
+      expect(screen.queryByRole('columnheader', { name: 'Visibilidade' })).not.toBeInTheDocument();
+    });
+
+    it('lists a public template to a non-admin without the "Público" badge, keeping cell parity', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino B/ });
+      expect(within(row).getByRole('button', { name: 'Abrir treino único Treino B' })).toBeInTheDocument();
+      expect(cellUnder(row, 'Categoria')).toHaveTextContent(/^Cardio$/);
+      expect(cellUnder(row, 'Segmento')).toHaveTextContent(/^Inferior$/);
+      expect(screen.queryByText('Público')).not.toBeInTheDocument();
+      expectCellParity(row);
+      expectCellParity(screen.getByRole('row', { name: /Treino A/ }));
+    });
+
+    it('shows "Público" in the visibility column of a public template to an admin', async () => {
+      authState.isAdmin = true;
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino B/ });
+      expect(cellUnder(row, 'Categoria')).toHaveTextContent(/^Cardio$/);
+      expect(cellUnder(row, 'Segmento')).toHaveTextContent(/^Inferior$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^Público$/);
+      expectCellParity(row);
+      expect(screen.getAllByText('Público')).toHaveLength(1);
+    });
+
+    it('shows "—" for a template without category or body segment', async () => {
+      api.get.mockImplementation((url) => {
+        if (url !== '/trainer/training-templates') return Promise.resolve({ data: [] });
+        return Promise.resolve(envelope([{ id: 7, name: 'Treino Extra', isPublic: false }]));
+      });
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino Extra/ });
+      expect(cellUnder(row, 'Categoria')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Segmento')).toHaveTextContent(/^—$/);
+      expect(cellUnder(row, 'Visibilidade')).toHaveTextContent(/^—$/);
+      expectCellParity(row);
+    });
+
+    it('keeps cell parity on a public row a non-admin cannot delete (no menu, disabled checkbox)', async () => {
+      authState.isAdmin = false;
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino B/ });
+      expect(within(row).queryByRole('button', { name: /ações do modelo/i })).not.toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Treino B' })).toBeDisabled();
+      expectCellParity(row);
+    });
+
+    it('opens the template once when a non-interactive cell of its row is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino A/ });
+      await user.click(cellUnder(row, 'Visibilidade'));
+
+      expect(screen.getByTestId('location')).toHaveTextContent('/trainer/training-templates/1');
+    });
+
+    it('does not open the template when its checkbox is clicked', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainingTemplates />);
+
+      const row = await screen.findByRole('row', { name: /Treino A/ });
+      await user.click(within(row).getByRole('checkbox', { name: 'Selecionar Treino A' }));
+
+      expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+      expect(within(row).getByRole('checkbox', { name: 'Selecionar Treino A' })).toBeChecked();
+    });
   });
 
 

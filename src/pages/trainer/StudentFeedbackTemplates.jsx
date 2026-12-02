@@ -5,7 +5,8 @@ import { ArrowLeft, CircleAlert, Plus } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import EmptyBlock from '../../components/ds/EmptyBlock';
-import { LibraryListRow } from '../../components/LibraryList';
+import Badge from '../../components/ds/Badge';
+import LibraryList, { LibraryListRow } from '../../components/LibraryList';
 import CreateTemplateDialog from '../../components/studentFeedback/CreateTemplateDialog';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useStudentFeedbackTemplates, { useCreateStudentFeedbackTemplate, useDuplicateStudentFeedbackTemplate } from '../../hooks/useStudentFeedbackTemplates';
@@ -15,19 +16,41 @@ import { t, tCount, tf } from '../../i18n';
 // Text of the template list under the `studentFeedback.templates` namespace
 const tt = (key) => t(`studentFeedback.templates.${key}`);
 
-// Badges of a template: "Geral" on the general one, its version once it was edited after being sent (2 onwards) and the milestones that send it
-const badgesOf = (template) => [
-  ...(template.isGeneral ? [{ label: tt('general'), tone: 'neutral', variant: 'tag' }] : []),
-  ...(template.version >= FEEDBACK_TEMPLATE_FIRST_SHOWN_VERSION ? [{ label: tf('studentFeedback.templates.version', { version: template.version }), tone: 'neutral', variant: 'tag' }] : []),
-  ...template.milestones.map((milestone) => ({ label: t(`studentFeedback.milestone.${milestone}`), tone: 'brand', variant: 'tag' })),
+// Columns of the templates table after the name, keyed like the cells of each row
+const COLUMNS = [
+  { key: 'questions', label: tt('columns.questions') },
+  { key: 'milestones', label: tt('columns.milestones') },
+  { key: 'version', label: tt('columns.version') },
 ];
 
-// Question count and how many milestones send the template
-const subtitleOf = (template) => {
-  const questions = tCount('studentFeedback.templates.questions', template.questionCount);
-  const usage = template.milestones.length > 0 ? tCount('studentFeedback.templates.inUse', template.milestones.length) : tt('notInUse');
-  return `${questions} · ${usage}`;
+// Milestones that send the template, one badge each in milestone order, or a plain note when none does
+const MilestonesCell = ({ milestones }) => {
+  if (milestones.length === 0) return tt('notInUse');
+  return (
+    <span className="library-table__badges">
+      {milestones.map((milestone) => (
+        <Badge key={milestone} tone="brand" variant="tag">{t(`studentFeedback.milestone.${milestone}`)}</Badge>
+      ))}
+    </span>
+  );
 };
+
+MilestonesCell.propTypes = {
+  milestones: PropTypes.arrayOf(PropTypes.string).isRequired,
+};
+
+// Version badge once the template was edited after being sent (2 onwards); blank before that
+const versionBadgeOf = (template) => {
+  if (template.version < FEEDBACK_TEMPLATE_FIRST_SHOWN_VERSION) return null;
+  return <Badge tone="neutral" variant="tag">{tf('studentFeedback.templates.version', { version: template.version })}</Badge>;
+};
+
+// Table cells of a template, keyed by column
+const buildCells = (template) => ({
+  questions: tCount('studentFeedback.templates.questions', template.questionCount),
+  milestones: <MilestonesCell milestones={template.milestones} />,
+  version: versionBadgeOf(template),
+});
 
 // Back to the inbox, the title and, once the list is loaded, "Criar modelo"
 const TemplatesHeader = ({ onBack, onCreate }) => (
@@ -59,8 +82,8 @@ const TemplateRow = ({ template, busy, onOpen, onDuplicate, onDelete }) => (
   <LibraryListRow
     title={template.name}
     ariaLabel={tf('studentFeedback.templates.open', { name: template.name })}
-    subtitle={subtitleOf(template)}
-    badges={badgesOf(template)}
+    titleBadge={template.isGeneral ? <Badge tone="neutral" variant="tag">{tt('general')}</Badge> : null}
+    cells={buildCells(template)}
     onOpen={() => onOpen(template)}
     rowMenuProps={{
       ariaLabel: tf('studentFeedback.templates.options', { name: template.name }),
@@ -79,17 +102,15 @@ TemplateRow.propTypes = {
   onDelete: PropTypes.func.isRequired,
 };
 
-// What a template is, above the templates with their row actions
+// What a template is, above the templates table with its row actions
 const TemplateList = ({ templates, busy, onOpen, onDuplicate, onDelete }) => (
   <>
     <p className="type-body student-feedback-section__note">{tt('intro')}</p>
-    <div className="library-list" role="list" aria-label={tt('listAria')}>
+    <LibraryList nameLabel={tt('columns.name')} columns={COLUMNS}>
       {templates.map((template) => (
-        <div key={template.id} role="listitem">
-          <TemplateRow template={template} busy={busy} onOpen={onOpen} onDuplicate={onDuplicate} onDelete={onDelete} />
-        </div>
+        <TemplateRow key={template.id} template={template} busy={busy} onOpen={onOpen} onDuplicate={onDuplicate} onDelete={onDelete} />
       ))}
-    </div>
+    </LibraryList>
   </>
 );
 

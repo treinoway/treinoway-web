@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { Zap, Plus } from 'lucide-react';
+import Badge from '../../components/ds/Badge';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import LibraryPageHeader from '../../components/LibraryPageHeader';
 import LibraryListView from '../../components/LibraryListView';
 import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
+import { useAuth } from '../../contexts/AuthContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLibraryList from '../../hooks/useLibraryList';
 import { getYoutubeVideoId } from '../../utils/youtube';
@@ -13,17 +15,38 @@ import { shouldShowGif } from '../../utils/gif';
 const ENDPOINT = '/trainer/advanced-techniques';
 const NEW_PATH = '/trainer/advanced-techniques/new';
 
-// Badges of a row: "Público" for system techniques plus the media it carries.
-const buildBadges = (technique) =>
-  [
-    technique.isSystem && { label: 'Público', tone: 'success' },
-    !!getYoutubeVideoId(technique.videoUrl) && { label: 'Vídeo', tone: 'neutral' },
-    shouldShowGif(technique) && { label: 'GIF', tone: 'neutral' },
-  ].filter(Boolean);
+const COLUMNS = [
+  { key: 'media', label: 'Mídia' },
+];
+
+const VISIBILITY_COLUMN = { key: 'visibility', label: 'Visibilidade' };
+
+// Table columns: "Visibilidade" only for admins, the only ones who can publish items.
+const buildColumns = (isAdmin) => (isAdmin ? [...COLUMNS, VISIBILITY_COLUMN] : COLUMNS);
+
+// Media badges of a technique ("Vídeo" and/or "GIF"), or null (rendered as "—") when it has none.
+const buildMediaCell = (technique) => {
+  const hasVideo = !!getYoutubeVideoId(technique.videoUrl);
+  const hasGif = shouldShowGif(technique);
+  if (!hasVideo && !hasGif) return null;
+  return (
+    <span className="library-table__badges">
+      {hasVideo && <Badge tone="neutral">Vídeo</Badge>}
+      {hasGif && <Badge tone="neutral">GIF</Badge>}
+    </span>
+  );
+};
+
+// Table cells of a technique: the media it carries and, for admins, "Público" on system techniques.
+const buildCells = (technique, isAdmin) => ({
+  media: buildMediaCell(technique),
+  ...(isAdmin && { visibility: technique.isSystem ? <Badge tone="success">Público</Badge> : null }),
+});
 
 // Biblioteca > Técnicas avançadas: system (read-only) + own techniques.
 const AdvancedTechniques = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const { dialogProps, requestConfirm } = useConfirmDialog();
   const list = useLibraryList({ endpoint: ENDPOINT, requestConfirm });
 
@@ -73,6 +96,8 @@ const AdvancedTechniques = () => {
         onRetry={list.reload}
         toolbar={toolbar}
         refetching={list.refetching}
+        nameLabel="Técnica"
+        columns={buildColumns(isAdmin)}
         isNoResults={hasActiveFilters}
         noResultsMessage="Nenhuma técnica corresponde à busca."
         footer={{
@@ -89,7 +114,7 @@ const AdvancedTechniques = () => {
             key={technique.id}
             title={technique.name}
             subtitle={technique.description}
-            badges={buildBadges(technique)}
+            cells={buildCells(technique, isAdmin)}
             onOpen={() => handleOpen(technique)}
             ariaLabel={`Abrir técnica ${technique.name}`}
             rowMenuProps={technique.isSystem ? undefined : {
