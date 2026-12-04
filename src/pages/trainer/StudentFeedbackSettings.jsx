@@ -19,6 +19,7 @@ import {
 import { formatDayCount } from '../../utils/studentFeedback';
 
 const RESPONSE_WINDOW_ID = 'student-feedback-setting-responseWindowDays';
+const PHOTO_RULE_KEYS = ['optional', 'private', 'scope'];
 
 // Text of the settings under the `studentFeedback.settings` namespace
 const ts = (key) => t(`studentFeedback.settings.${key}`);
@@ -155,7 +156,29 @@ MilestonesSection.propTypes = {
   disabled: PropTypes.bool.isRequired,
 };
 
-// Loaded page under the header: auto-send switch and response window, milestones with their templates and the send rules; `disabled` locks every control
+// Switch that asks the students for evolution photos at the end of each feedback, with what that means for them; `disabled` locks it
+const PhotosSection = ({ settings, disabled }) => (
+  <SettingsSection title={ts('photosSection')}>
+    <ToggleField
+      id="student-feedback-setting-photosEnabled"
+      label={ts('photos')}
+      description={ts('photosDescription')}
+      checked={settings.config.photosEnabled === true}
+      disabled={disabled}
+      onChange={(next) => settings.setField('photosEnabled', next)}
+    />
+    <ul className="student-feedback-rules type-body">
+      {PHOTO_RULE_KEYS.map((key) => <li key={key}>{ts(`photosRules.${key}`)}</li>)}
+    </ul>
+  </SettingsSection>
+);
+
+PhotosSection.propTypes = {
+  settings: PropTypes.object.isRequired,
+  disabled: PropTypes.bool.isRequired,
+};
+
+// Loaded page under the header: auto-send switch and response window, milestones with their templates, evolution photos and the send rules; `disabled` locks every control
 const SettingsContent = ({ settings, milestoneTemplates, disabled }) => (
   <>
     <SettingsSection title={ts('autoSendSection')}>
@@ -174,6 +197,7 @@ const SettingsContent = ({ settings, milestoneTemplates, disabled }) => (
       />
     </SettingsSection>
     <MilestonesSection settings={settings} milestoneTemplates={milestoneTemplates} disabled={disabled} />
+    <PhotosSection settings={settings} disabled={disabled} />
     <SendRules responseWindowDays={settings.responseWindowDays} />
   </>
 );
@@ -184,7 +208,7 @@ SettingsContent.propTypes = {
   disabled: PropTypes.bool.isRequired,
 };
 
-// Configuration of the automatic student feedback: auto-send, response window, milestones with the template of each, and the send rules
+// Configuration of the automatic student feedback: auto-send, response window, milestones with the template of each, evolution photos and the send rules
 const StudentFeedbackSettings = () => {
   const { showToast } = useToast();
   const settings = useStudentFeedbackConfig();

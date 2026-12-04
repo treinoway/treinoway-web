@@ -45,7 +45,7 @@ vi.mock('../../components/finance/AssignPlanSheet', () => ({ default: () => null
 const DS = { Badge: 'badge' };
 const STUDENT = { id: 'student-1', firstName: 'Aluno', lastName: 'Exemplo', email: 'aluno@example.com', lastWorkoutAt: null };
 const HISTORY_PATH = '/trainer/students/student-1/feedbacks';
-const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e envie um feedback quando quiser.';
+const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e peça um feedback quando quiser.';
 
 const ANSWERED = {
   id: 'fb-1',

@@ -74,12 +74,12 @@ const waitForPage = async () => {
   return screen.findByRole('combobox', DAY_7_TEMPLATE);
 };
 
-// The six switches, the five "Modelo" selects and the response window select: every control of the page
+// The seven switches, the five "Modelo" selects and the response window select: every control of the page
 const settingControls = () => {
   const switches = screen.getAllByRole('switch');
   const templateSelects = screen.getAllByRole('combobox', ANY_TEMPLATE);
   const windowSelect = screen.getByRole('combobox', RESPONSE_WINDOW);
-  expect(switches).toHaveLength(6);
+  expect(switches).toHaveLength(7);
   expect(templateSelects).toHaveLength(5);
   expect(screen.getAllByRole('combobox')).toHaveLength(6);
   return [...switches, ...templateSelects, windowSelect];
@@ -105,7 +105,7 @@ describe('StudentFeedbackSettings: while the save is in flight', () => {
     saves = mockApi();
   });
 
-  it('disables the six switches and the six selects while the config PUT is pending, and enables them once it succeeds', async () => {
+  it('disables the seven switches and the six selects while the config PUT is pending, and enables them once it succeeds', async () => {
     const user = userEvent.setup();
     renderPage();
     await waitForPage();
@@ -122,7 +122,7 @@ describe('StudentFeedbackSettings: while the save is in flight', () => {
     expect(screen.getByRole('switch', DAY_30_SWITCH)).toBeChecked();
   });
 
-  it('disables the six switches and the six selects while the milestone-templates PUT is pending, and enables them once it succeeds', async () => {
+  it('disables the seven switches and the six selects while the milestone-templates PUT is pending, and enables them once it succeeds', async () => {
     const user = userEvent.setup();
     renderPage();
     await user.selectOptions(await waitForPage(), 'Avaliação mensal');

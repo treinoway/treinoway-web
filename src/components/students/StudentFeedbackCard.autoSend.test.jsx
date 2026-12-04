@@ -3,7 +3,7 @@ import { render, screen, within } from '../../test/test-utils';
 import StudentFeedbackCard from './StudentFeedbackCard';
 
 const DS = { Badge: 'badge' };
-const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e envie um feedback quando quiser.';
+const STATIC_TEXT = 'Veja o que o aluno respondeu em cada envio e peça um feedback quando quiser.';
 
 // Feedback of the history with the fields the card reads; overrides replace any of them
 const buildFeedback = (overrides = {}) => ({

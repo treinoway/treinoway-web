@@ -16,8 +16,8 @@ const useStudentFeedbackConfig = () => {
   const [saving, setSaving] = useState(false);
 
   const config = saved ? { ...saved, ...edits } : null;
-  // why: picking the default window again is not a change when the saved configuration predates the field
-  const changes = saved ? changedFields(edits, { ...saved, responseWindowDays: responseWindowOf(saved) }) : {};
+  // why: picking the default window again, or leaving the photos off, is not a change when the saved configuration predates the field
+  const changes = saved ? changedFields(edits, { ...saved, responseWindowDays: responseWindowOf(saved), photosEnabled: saved.photosEnabled === true }) : {};
   const isDirty = Object.keys(changes).length > 0;
 
   const setField = useCallback((field, value) => setEdits((current) => ({ ...current, [field]: value })), []);

@@ -21,8 +21,8 @@ const CONFIG_URL = '/trainer/student-feedbacks/config';
 const TEMPLATES_URL = '/trainer/student-feedbacks/templates';
 
 const LEGACY_CONFIG = { autoSendEnabled: true, d7: true, d15: true, d21: true, d30: true, recurring: false };
-const QUESTION = 'Enviar um feedback agora para Ana Souza?';
-const SEND_NOW = { name: 'Enviar feedback agora' };
+const QUESTION = 'Pedir um feedback agora para Ana Souza?';
+const SEND_NOW = { name: 'Pedir feedback agora' };
 
 let config;
 
@@ -132,9 +132,9 @@ describe('StudentFeedbackHistory: response window in the ad-hoc confirmation', (
     await renderWithConfig({ ...LEGACY_CONFIG, responseWindowDays: 5 });
 
     const dialog = await openConfirm(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
     expect(sends()).toEqual([[HISTORY_URL]]);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
   });
@@ -180,9 +180,9 @@ describe('StudentFeedbackHistory: ad-hoc confirmation while the configuration is
     await renderPage();
 
     const dialog = await openConfirm(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
     expect(sends()).toEqual([[HISTORY_URL]]);
   });
 
@@ -233,9 +233,9 @@ describe('StudentFeedbackHistory: ad-hoc confirmation when the configuration fai
     await renderWithFailedConfig();
 
     const dialog = await openConfirm(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Feedback enviado.', 'success'));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Pedido de feedback enviado.', 'success'));
     expect(sends()).toEqual([[HISTORY_URL]]);
     expect(showToast).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -258,9 +258,9 @@ describe('StudentFeedbackHistory: ad-hoc confirmation when the configuration fai
     await renderWithFailedConfig();
 
     const dialog = await openConfirm(user);
-    await user.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Pedir' }));
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('O aluno já tem um feedback pendente.', 'error'));
-    expect(showToast).not.toHaveBeenCalledWith('Feedback enviado.', 'success');
+    expect(showToast).not.toHaveBeenCalledWith('Pedido de feedback enviado.', 'success');
   });
 });

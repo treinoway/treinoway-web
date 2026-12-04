@@ -23,9 +23,9 @@ const DS = { EmptyBlock: 'empty-block' };
 
 const UNNAMED_TITLE = 'Feedback de Aluno sem nome';
 const OFF_NOTE = 'O aluno só recebe o que você enviar.';
-const EMPTY_INVITE = 'Envie um agora ou ative o envio automático para ouvir o aluno automaticamente.';
-const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para o aluno. Envie um agora.';
-const SCHEDULED_DESCRIPTION = 'O aluno recebe o de 7 dias automaticamente. Se quiser ouvir antes, envie um agora.';
+const EMPTY_INVITE = 'Peça um agora ou ative o envio automático para ouvir o aluno automaticamente.';
+const EMPTY_NOTHING_SCHEDULED = 'O envio automático está ativo, mas não há envio previsto para o aluno. Peça um agora.';
+const SCHEDULED_DESCRIPTION = 'O aluno recebe o de 7 dias automaticamente. Se quiser ouvir antes, peça um agora.';
 
 const NEXT_D7 = { milestone: 'D7', milestoneLabel: 'D7', dueAt: '2026-12-01T12:00:00.000Z' };
 const AUTO_ON_FIRST = { enabled: true, next: NEXT_D7 };
@@ -159,9 +159,9 @@ describe('StudentFeedbackHistory: student without a name', () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.click(screen.getByRole('button', { name: 'Enviar feedback agora' }));
+    await user.click(screen.getByRole('button', { name: 'Pedir feedback agora' }));
 
-    expect(screen.getByRole('alertdialog')).toHaveAccessibleName(/^Enviar um feedback agora para Aluno sem nome\?/);
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleName(/^Pedir um feedback agora para Aluno sem nome\?/);
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe('StudentFeedbackHistory: student without a name', () => {
     await screen.findByRole('heading', { level: 1, name: 'Feedback de Ana Souza' });
 
     expect(within(autoSendLine()).getByText('Ana só recebe o que você enviar.')).toBeInTheDocument();
-    expect(screen.getByText('Envie um agora ou ative o envio automático para ouvir Ana automaticamente.')).toBeInTheDocument();
+    expect(screen.getByText('Peça um agora ou ative o envio automático para ouvir Ana automaticamente.')).toBeInTheDocument();
     expect(screen.queryByText(/o aluno/i)).not.toBeInTheDocument();
   });
 });

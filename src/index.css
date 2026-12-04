@@ -15935,6 +15935,32 @@ textarea.input {
   cursor: not-allowed;
 }
 
+/* Native single select styled as the DS select trigger (.custom-select__trigger): the
+   browser arrow is replaced by a token-coloured chevron drawn with two gradient strokes
+   (the lucide ChevronDown glyph at 16px: 8 x 4), its 16px box inset by --spacing-md like
+   the left padding, and the text stopping --spacing-sm before it. */
+select.input:not([multiple]):not([size]) {
+  --select-chevron-color: var(--icon-default);
+  --select-chevron-half: var(--spacing-xs);
+  --select-chevron-inset: calc(var(--spacing-md) + var(--spacing-xs));
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-right: calc(var(--spacing-md) + var(--spacing-lg) + var(--spacing-sm));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--select-chevron-color) calc(50% - 0.5px), var(--select-chevron-color) calc(50% + 0.5px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--select-chevron-color) calc(50% - 0.5px), var(--select-chevron-color) calc(50% + 0.5px), transparent calc(50% + 1px));
+  background-position:
+    right calc(var(--select-chevron-inset) + var(--select-chevron-half)) center,
+    right var(--select-chevron-inset) center;
+  background-size: var(--select-chevron-half) var(--select-chevron-half);
+  background-repeat: no-repeat;
+}
+select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(--icon-disabled); }
+
 .input--search-wrap {
   position: relative;
   display: flex;
@@ -22435,6 +22461,25 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .student-feedback-answer__question { color: var(--text-secondary); }
 .student-feedback-answer__text { margin: 0; color: var(--text-primary); white-space: pre-line; overflow-wrap: anywhere; }
 
+.student-feedback-photos__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-lg); }
+.student-feedback-photos__grid--single { grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing-5xl) * 2.25), 1fr)); }
+.student-feedback-photos__pose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--background-surface-elevated);
+}
+.student-feedback-photos__pose-title { margin: 0; color: var(--text-primary); }
+.student-feedback-photos__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-sm); }
+.student-feedback-photos__grid--single .student-feedback-photos__sides { grid-template-columns: minmax(0, 1fr); }
+.student-feedback-photos__note { display: flex; align-items: flex-start; gap: var(--spacing-sm); margin: 0; color: var(--text-secondary); }
+.student-feedback-photos__note svg { flex-shrink: 0; color: var(--icon-default); }
+/* why: the frame is 3:4, so capping its width at three quarters of the height left by the dialog keeps the whole photo on screen */
+.student-feedback-photos__viewer { width: 100%; max-width: calc(65vh * 3 / 4); margin-inline: auto; padding-bottom: var(--spacing-md); }
+
 .student-feedback-setting {
   display: flex;
   align-items: center;
@@ -22476,13 +22521,20 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   .student-feedback-table th,
   .student-feedback-table td { padding-inline: var(--spacing-md); }
   .student-feedback-student .avatar { display: inline-flex; }
-  .student-feedback-setting--with-select {
-    grid-template-columns: minmax(0, 1fr) calc(var(--spacing-5xl) * 3.5) auto;
-    grid-template-areas: 'text select toggle';
+  /* why: field-only rows share the select rows' columns and leave the toggle slot empty, so every select on the page starts and ends at the same x */
+  .student-feedback-setting--with-select,
+  .student-feedback-setting--with-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--spacing-5xl) * 3.5) var(--size-toggle-track-width);
+    column-gap: var(--spacing-lg);
+    align-items: center;
   }
-  .student-feedback-setting--with-field { flex-direction: row; align-items: center; gap: var(--spacing-lg); }
-  .student-feedback-setting--with-field .input { flex: 0 0 calc(var(--spacing-5xl) * 3.5); }
+  .student-feedback-setting--with-select { grid-template-areas: 'text select toggle'; }
+  .student-feedback-setting--with-select .toggle { justify-self: end; }
+  .student-feedback-setting--with-field .input { grid-column: 2; }
   .student-feedback-autosend__link { min-height: var(--size-control); }
+  .student-feedback-photos__grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing-5xl) * 5), 1fr)); }
+  .student-feedback-photos__grid--single { grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing-5xl) * 2.5), 1fr)); }
   .student-feedback-pillar__row {
     grid-template-columns:
       minmax(0, 1.2fr) minmax(0, 2fr) calc(var(--spacing-5xl) * 1.25) calc(var(--spacing-5xl) * 2.25) var(--spacing-lg);
@@ -22532,6 +22584,48 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   border-radius: var(--radius-lg);
   background: var(--background-surface);
 }
+
+/* ── DS addition: photo frame (fixed 3:4 image tile with caption, empty and load-failure states) ── */
+.photo-frame { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; margin: 0; }
+.photo-frame__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-md);
+  background: var(--background-default);
+}
+.photo-frame__media--empty { border: 1px dashed var(--border-strong); background: transparent; }
+.photo-frame__image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.photo-frame--contain .photo-frame__image { object-fit: contain; }
+.photo-frame__open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: inherit;
+  cursor: zoom-in;
+}
+.photo-frame__open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.photo-frame__state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  width: 100%;
+  height: 100%;
+  padding: var(--spacing-sm);
+  color: var(--text-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.photo-frame__state svg { flex-shrink: 0; color: var(--icon-default); }
+.photo-frame__caption { color: var(--text-secondary); overflow-wrap: anywhere; }
+.photo-frame__caption strong { color: var(--text-primary); font-weight: 700; }
 
 /* ── DS additions: timeline and meter (read-only) ──────────── */
 .timeline {
