@@ -3,9 +3,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { translateError } from '../i18n';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, Sparkles, Salad, Users } from 'lucide-react';
+import { UserPlus, Users } from 'lucide-react';
 import api from '../api/axios';
-import { becomeNutritionist } from '../api/nutrition';
 import NoStudentsModal from '../components/NoStudentsModal';
 import ProfessionChoiceCard from '../components/ProfessionChoiceCard';
 import { OnboardingChecklistView } from '../components/OnboardingChecklistCard';
@@ -14,7 +13,6 @@ import DashboardBanners from '../components/banners/DashboardBanners';
 import ControlTower from '../components/ControlTower';
 import ActionGrid from '../components/ActionGrid';
 import ActionCard from '../components/ActionCard';
-import useAiAccess from '../hooks/useAiAccess';
 import useTrainerRoster from '../hooks/useTrainerRoster';
 import useTrainerDashboard from '../hooks/useTrainerDashboard';
 import useOnboardingChecklist from '../hooks/useOnboardingChecklist';
@@ -27,17 +25,14 @@ const Dashboard = () => {
   const { user, hasRole, refreshUser, updateTokens } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const canUseAi = useAiAccess();
   const showTrainerCards = hasRole('TRAINER');
   const isNutritionist = hasRole('NUTRITIONIST');
   const showProfessionChoice = !showTrainerCards && !isNutritionist;
   const showBecomeTrainer = isNutritionist && !showTrainerCards;
-  const showBecomeNutritionist = showTrainerCards && !isNutritionist;
 
   const [becomingTrainer, setBecomingTrainer] = useState(false);
   const [checkingStudents, setCheckingStudents] = useState(false);
   const [showNoStudentsModal, setShowNoStudentsModal] = useState(false);
-  const [becomingNutritionist, setBecomingNutritionist] = useState(false);
 
   const roster = useTrainerRoster(showTrainerCards);
   const controlTower = useTrainerDashboard(showTrainerCards);
@@ -111,22 +106,6 @@ const Dashboard = () => {
     }
   };
 
-  const handleBecomeNutritionist = async () => {
-    setBecomingNutritionist(true);
-
-    try {
-      const body = await becomeNutritionist();
-      updateTokens(body.token?.accessToken || body.accessToken, body.refreshToken);
-      showToast('Conta de nutricionista ativada.', 'success');
-      await refreshUser();
-      navigate('/nutritionist/patients');
-    } catch (error) {
-      showToast(error.userMessage || translateError(error), 'error');
-    } finally {
-      setBecomingNutritionist(false);
-    }
-  };
-
   const dateLabel = formatHeroDateLabel();
   const greeting = getGreeting();
 
@@ -180,48 +159,19 @@ const Dashboard = () => {
         </section>
       )}
 
-      {(showBecomeTrainer || showBecomeNutritionist) && (
+      {showBecomeTrainer && (
         <section>
           <div className="section-header">
             <h2 className="dashboard-section-title">Comece a atender</h2>
           </div>
           <ActionGrid>
-            {showBecomeTrainer && (
-              <ActionCard
-                icon={UserPlus}
-                title="Seja um Treinador"
-                description="Habilite sua conta para criar rotinas, gerenciar alunos e muito mais"
-                onClick={handleBecomeTrainer}
-                loading={becomingTrainer}
-                variant="primary"
-              />
-            )}
-            {showBecomeNutritionist && (
-              <ActionCard
-                icon={Salad}
-                title="Seja nutricionista"
-                description="Habilite sua conta para montar planos alimentares e acompanhar seus pacientes"
-                onClick={handleBecomeNutritionist}
-                loading={becomingNutritionist}
-                variant="primary"
-              />
-            )}
-          </ActionGrid>
-        </section>
-      )}
-
-      {showTrainerCards && canUseAi && (
-        <section>
-          <div className="section-header">
-            <h2 className="dashboard-section-title">Ações</h2>
-          </div>
-          <ActionGrid>
             <ActionCard
-              icon={Sparkles}
-              title="iArnold"
-              description="Crie rotinas e treinos, aplique rotinas e analise o desempenho dos alunos com linguagem natural"
-              to="/trainer/ai-assistant"
-              variant="ai"
+              icon={UserPlus}
+              title="Seja um Treinador"
+              description="Habilite sua conta para criar rotinas, gerenciar alunos e muito mais"
+              onClick={handleBecomeTrainer}
+              loading={becomingTrainer}
+              variant="primary"
             />
           </ActionGrid>
         </section>

@@ -100,6 +100,21 @@ const mockApiGet = (overrides = {}) => {
   });
 };
 
+// Asserts the "Ações" section and its iArnold card are gone.
+const expectNoAiActionsSection = () => {
+  expect(screen.queryByRole('heading', { name: 'Ações' })).not.toBeInTheDocument();
+  expect(screen.queryByText('iArnold')).not.toBeInTheDocument();
+  expect(screen.queryByText(/linguagem natural/i)).not.toBeInTheDocument();
+  expect(document.querySelector('a[href="/trainer/ai-assistant"]')).toBeNull();
+};
+
+// Asserts the "Comece a atender" zone and its "Seja nutricionista" card are gone.
+const expectNoActivationZone = () => {
+  expect(screen.queryByRole('heading', { name: 'Comece a atender' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Seja nutricionista')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Seja nutricionista/ })).not.toBeInTheDocument();
+};
+
 describe('Dashboard', () => {
   beforeEach(() => {
     mockRefreshUser.mockClear();
@@ -171,16 +186,17 @@ describe('Dashboard', () => {
     });
   });
 
-  describe('Trainer mode — ActionGrid', () => {
+  describe('Trainer mode — removed cards (Ações / iArnold, Comece a atender / Seja nutricionista)', () => {
     beforeEach(() => {
       mockHasRole.mockImplementation((role) => role === 'TRAINER');
       mockApiGet();
     });
 
-    it('shows trainer quick actions', async () => {
+    it('still renders the trainer dashboard itself (hero CTA and Control Tower)', () => {
       renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
-      expect(screen.queryByText('Sua marca')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Criar rotina' })).toHaveLength(1);
+      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expectNoAiActionsSection();
     });
 
     it('does not render a "Criar Rotina para um Aluno" card — the hero is the sole "Criar rotina" entry point', () => {
@@ -189,59 +205,61 @@ describe('Dashboard', () => {
       expect(screen.getAllByRole('button', { name: 'Criar rotina' })).toHaveLength(1);
     });
 
-    it('shows the "Ações" section heading', () => {
+    it('hides the "Ações" section and the iArnold card when platformPlan is missing', () => {
       renderWithRouter(<Dashboard />);
-      expect(screen.getByRole('heading', { name: 'Ações' })).toBeInTheDocument();
+      expectNoAiActionsSection();
     });
 
-    it('shows the iArnold AI card', () => {
-      renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
-      expect(screen.getByText(/linguagem natural/i)).toBeInTheDocument();
-    });
-
-    it('hides the iArnold card when the plan quota is an explicit 0 (FREE)', () => {
-      mockAuthWithAiQuota(0);
-
-      renderWithRouter(<Dashboard />);
-      expect(screen.queryByText('iArnold')).not.toBeInTheDocument();
-    });
-
-    it('shows the iArnold card when the plan quota is null (DIAMOND = unlimited)', () => {
+    it('hides the "Ações" section and the iArnold card when the plan quota is null (DIAMOND = unlimited)', () => {
       mockAuthWithAiQuota(null);
 
       renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
+      expectNoAiActionsSection();
     });
 
-    it('shows the iArnold card when the plan quota is 3 (PRO/PLATINUM)', () => {
+    it('hides the "Ações" section and the iArnold card when the plan quota is 3 (PRO/PLATINUM)', () => {
       mockAuthWithAiQuota(3);
 
       renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
+      expectNoAiActionsSection();
     });
 
-    // Fail-open: a stale cached user or a partial /me must not silently remove
-    // the card — the backend still enforces the plan with a 403.
-    it('shows the iArnold card when platformPlan is missing (fail-open)', () => {
+    it('hides the "Ações" section and the iArnold card when the plan quota is an explicit 0 (FREE)', () => {
+      mockAuthWithAiQuota(0);
+
       renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
+      expectNoAiActionsSection();
     });
 
-    it('no longer suppresses the iArnold card by hardcoded email', () => {
+    it('hides "Comece a atender" and "Seja nutricionista" for a trainer who is not a nutritionist', () => {
+      renderWithRouter(<Dashboard />);
+      expectNoActivationZone();
+      expect(screen.queryByText('Seja um Treinador')).not.toBeInTheDocument();
+    });
+
+    it('hides "Comece a atender" and "Seja nutricionista" for a trainer with AI access and beta access', () => {
       vi.mocked(useAuth).mockReturnValue({
-        user: { id: 9, firstName: 'Gabriel', email: 'gabriel.araujo.lima2011@gmail.com', roles: ['TRAINER'] },
+        user: {
+          id: 1,
+          firstName: 'João',
+          status: 'active',
+          roles: ['TRAINER'],
+          betaAccess: true,
+          platformPlan: { tier: 'PRO', limits: { aiActionsPerStudent: 3 } },
+        },
         hasRole: mockHasRole,
         refreshUser: mockRefreshUser,
         updateTokens: mockUpdateTokens,
       });
 
       renderWithRouter(<Dashboard />);
-      expect(screen.getByText('iArnold')).toBeInTheDocument();
+      expectNoActivationZone();
+      expectNoAiActionsSection();
     });
 
-    it('does not show a "Sua marca" card in the Ações grid', () => {
+    it('does not show a "Sua marca" card', () => {
       renderWithRouter(<Dashboard />);
+      expect(screen.queryByText('Sua marca')).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /sua marca/i })).not.toBeInTheDocument();
       expect(document.querySelector('a[href="/trainer/branding"]')).toBeNull();
     });
@@ -276,7 +294,7 @@ describe('Dashboard', () => {
       expect(screen.getByText('Seja um Treinador')).toBeInTheDocument();
     });
 
-    it('hides "Seja nutricionista" when the user already is a nutritionist', () => {
+    it('shows only "Seja um Treinador" (never "Seja nutricionista") to a nutritionist', () => {
       mockHasRole.mockImplementation((role) => role === 'NUTRITIONIST');
       vi.mocked(useAuth).mockReturnValue({
         user: { id: 1, firstName: 'João', status: 'active', roles: ['NUTRITIONIST'], betaAccess: true },
@@ -296,6 +314,15 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
       expect(screen.queryByRole('heading', { name: 'Comece a atender' })).not.toBeInTheDocument();
       expect(screen.queryByText('Seja um Treinador')).not.toBeInTheDocument();
+      expect(screen.queryByText('Seja nutricionista')).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Ações' })).not.toBeInTheDocument();
+      expect(screen.queryByText('iArnold')).not.toBeInTheDocument();
+    });
+
+    it('does not show the iArnold card or the "Ações" heading to a nutritionist', () => {
+      renderWithRouter(<Dashboard />);
+      expect(screen.queryByRole('heading', { name: 'Ações' })).not.toBeInTheDocument();
+      expect(screen.queryByText('iArnold')).not.toBeInTheDocument();
     });
 
     it('calls become-trainer API and shows success toast', async () => {
