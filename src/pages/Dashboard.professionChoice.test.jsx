@@ -67,14 +67,15 @@ describe('Dashboard profession choice', () => {
     expect(screen.queryByRole('heading', { name: 'Comece a atender' })).not.toBeInTheDocument();
   });
 
-  it('shows no choice card to a trainer and keeps the "Seja nutricionista" card', () => {
+  it('shows no choice card, no "Comece a atender" zone and no "Seja nutricionista" card to a trainer', () => {
     setupUser(['TRAINER']);
 
     renderWithRouter(<Dashboard />);
 
     expect(screen.queryByRole('heading', { name: 'Como você atende?' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Treino' })).not.toBeInTheDocument();
-    expect(screen.getByText('Seja nutricionista')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Comece a atender' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Seja nutricionista')).not.toBeInTheDocument();
     expect(screen.queryByText('Seja um Treinador')).not.toBeInTheDocument();
   });
 
@@ -85,7 +86,8 @@ describe('Dashboard profession choice', () => {
 
     expect(screen.queryByRole('heading', { name: 'Como você atende?' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Nutrição' })).not.toBeInTheDocument();
-    expect(screen.getByText('Seja um Treinador')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Comece a atender' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Seja um Treinador/ })).toBeInTheDocument();
     expect(screen.queryByText('Seja nutricionista')).not.toBeInTheDocument();
   });
 

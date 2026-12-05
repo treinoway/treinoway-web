@@ -1,6 +1,4 @@
-import userEvent from '@testing-library/user-event';
-import { screen, waitFor } from '@testing-library/react';
-import { renderWithRouter } from '../test/test-utils';
+import { renderWithRouter, screen, waitFor } from '../test/test-utils';
 import Dashboard from './Dashboard';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -33,7 +31,10 @@ const setupUser = ({ roles = [], betaAccess = true } = {}) => {
 // Test helper: card.
 const card = () => screen.queryByRole('button', { name: /Seja nutricionista/ });
 
-describe('Dashboard — "Seja nutricionista" card', () => {
+// Test helper: the "Comece a atender" section heading.
+const activationHeading = () => screen.queryByRole('heading', { name: 'Comece a atender' });
+
+describe('Dashboard — "Seja nutricionista" card is no longer offered', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRefreshUser.mockResolvedValue(null);
@@ -48,61 +49,36 @@ describe('Dashboard — "Seja nutricionista" card', () => {
     expect(screen.getByRole('heading', { name: 'Como você atende?' })).toBeInTheDocument();
   });
 
-  it('shows the card to a trainer with beta access who is not a nutritionist yet', () => {
+  it('hides the card and the "Comece a atender" heading from a trainer with beta access', () => {
     setupUser({ roles: ['TRAINER'], betaAccess: true });
     renderWithRouter(<Dashboard />);
-    expect(card()).toBeInTheDocument();
+    expect(card()).not.toBeInTheDocument();
+    expect(screen.queryByText('Seja nutricionista')).not.toBeInTheDocument();
+    expect(activationHeading()).not.toBeInTheDocument();
   });
 
-  it('shows the card to a trainer even without beta access', () => {
+  it('hides the card and the "Comece a atender" heading from a trainer without beta access', () => {
     setupUser({ roles: ['TRAINER'], betaAccess: false });
     renderWithRouter(<Dashboard />);
-    expect(card()).toBeInTheDocument();
+    expect(card()).not.toBeInTheDocument();
+    expect(activationHeading()).not.toBeInTheDocument();
   });
 
-  it('hides the card when the user already is a nutritionist', () => {
+  it('never calls /become-nutritionist from the trainer dashboard', async () => {
+    setupUser({ roles: ['TRAINER'], betaAccess: true });
+    renderWithRouter(<Dashboard />);
+    await waitFor(() => expect(mockRefreshUser).toHaveBeenCalled());
+    expect(card()).not.toBeInTheDocument();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the "Nutrição" section and "Seja um Treinador" for a nutritionist without the trainer role', () => {
     setupUser({ roles: ['NUTRITIONIST'], betaAccess: true });
     renderWithRouter(<Dashboard />);
     expect(card()).not.toBeInTheDocument();
-  });
-
-  it('PATCHes /become-nutritionist, stores the new tokens, toasts and refreshes the user', async () => {
-    const user = userEvent.setup();
-    setupUser({ roles: ['TRAINER'], betaAccess: true });
-    api.patch.mockResolvedValue({ data: { accessToken: 'new-access', refreshToken: 'new-refresh' } });
-    renderWithRouter(<Dashboard />);
-
-    await user.click(card());
-
-    await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/become-nutritionist'));
-    await waitFor(() => expect(mockUpdateTokens).toHaveBeenCalledWith('new-access', 'new-refresh'));
-    expect(showToast).toHaveBeenCalledWith('Conta de nutricionista ativada.', 'success');
-    await waitFor(() => expect(mockRefreshUser.mock.calls.length).toBeGreaterThanOrEqual(2));
-  });
-
-  it('shows "Carregando..." and ignores a second click while activating', async () => {
-    const user = userEvent.setup();
-    setupUser({ roles: ['TRAINER'], betaAccess: true });
-    api.patch.mockImplementation(() => new Promise(() => {}));
-    renderWithRouter(<Dashboard />);
-
-    await user.click(card());
-
-    expect(await screen.findAllByText('Carregando...')).not.toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: /Carregando/ }));
-    expect(api.patch).toHaveBeenCalledTimes(1);
-  });
-
-  it('toasts the API error (INVITE_REQUIRED) and keeps the card when activation fails', async () => {
-    const user = userEvent.setup();
-    setupUser({ roles: ['TRAINER'], betaAccess: true });
-    api.patch.mockRejectedValue(Object.assign(new Error('x'), { userMessage: 'Convite necessário.' }));
-    renderWithRouter(<Dashboard />);
-
-    await user.click(card());
-
-    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Convite necessário.', 'error'));
-    expect(mockUpdateTokens).not.toHaveBeenCalled();
-    expect(card()).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nutrição' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Meus pacientes/ })).toHaveAttribute('href', '/nutritionist/patients');
+    expect(activationHeading()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Seja um Treinador/ })).toBeInTheDocument();
   });
 });

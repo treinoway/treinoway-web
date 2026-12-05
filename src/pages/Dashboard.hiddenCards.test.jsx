@@ -28,7 +28,7 @@ const expectCardsHidden = () => {
   expect(screen.queryByRole('button', { name: /Seja nutricionista/ })).not.toBeInTheDocument();
 };
 
-describe('Dashboard hidden cards (Campeonatos, Seja nutricionista)', () => {
+describe('Dashboard hidden cards (Campeonatos, Seja nutricionista, iArnold)', () => {
   beforeEach(() => {
     mockHasRole.mockReset();
     api.get.mockReset();
@@ -45,11 +45,24 @@ describe('Dashboard hidden cards (Campeonatos, Seja nutricionista)', () => {
     });
   });
 
-  it('hides Campeonatos and keeps "Seja nutricionista" for a trainer-only user, with no beta access needed', () => {
+  it('hides Campeonatos, "Seja nutricionista" and the "Comece a atender" heading for a trainer-only user', () => {
     mockHasRole.mockImplementation((role) => role === 'TRAINER');
     renderWithRouter(<Dashboard />);
-    expectChampionshipsHidden();
-    expect(screen.getByRole('button', { name: /Seja nutricionista/ })).toBeInTheDocument();
+    expectCardsHidden();
+    expect(screen.queryByRole('heading', { name: 'Comece a atender' })).not.toBeInTheDocument();
+  });
+
+  it('renders no "Ações" section nor iArnold card for a trainer with AI access', () => {
+    mockHasRole.mockImplementation((role) => role === 'TRAINER');
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id: 1, firstName: 'João', roles: ['TRAINER'], platformPlan: { tier: 'PRO', limits: { aiActionsPerStudent: 3 } } },
+      hasRole: mockHasRole,
+      refreshUser: vi.fn().mockResolvedValue(null),
+      updateTokens: vi.fn(),
+    });
+    renderWithRouter(<Dashboard />);
+    expect(screen.queryByRole('heading', { name: 'Ações' })).not.toBeInTheDocument();
+    expect(screen.queryByText('iArnold')).not.toBeInTheDocument();
   });
 
   it('hides all three cards for a trainer who is also a nutritionist', () => {
