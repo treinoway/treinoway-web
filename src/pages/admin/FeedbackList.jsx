@@ -42,6 +42,9 @@ const FeedbackRow = ({ feedback, pendingId, onMarkRead }) => (
       <span className="table-col-mobile-only admin-table__sub type-caption">
         {formatDateTimeForDisplay(feedback.createdAt)}
       </span>
+      {feedback.pagePath && (
+        <span className="table-col-mobile-only admin-table__sub type-caption">{feedback.pagePath}</span>
+      )}
     </td>
     <td><Badge tone={CATEGORY_BADGE_TONE[feedback.category] || 'neutral'}>{feedback.categoryLabel}</Badge></td>
     <td className="admin-feedback__message">{feedback.message}</td>

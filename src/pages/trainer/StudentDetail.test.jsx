@@ -287,7 +287,7 @@ describe('StudentDetail (cockpit)', () => {
       await renderDetail();
       const block = await screen.findByRole('region', { name: 'Assinatura' });
       await user.click(await within(block).findByRole('button', { name: 'Ações da assinatura' }));
-      await user.click(within(block).getByRole('button', { name: 'Trocar plano' }));
+      await user.click(screen.getByRole('button', { name: 'Trocar plano' }));
       await user.click(within(screen.getByRole('dialog', { name: 'Plano (replace)' })).getByRole('button', { name: 'Confirmar plano' }));
       await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Plano trocado. Primeira cobrança: —.', 'success'));
       expect(api.post).toHaveBeenCalledTimes(1);
@@ -325,7 +325,7 @@ describe('StudentDetail (cockpit)', () => {
       await renderDetail();
       const block = await screen.findByRole('region', { name: 'Assinatura' });
       await user.click(await within(block).findByRole('button', { name: 'Ações da assinatura' }));
-      await user.click(within(block).getByRole('button', { name: 'Ver histórico' }));
+      await user.click(screen.getByRole('button', { name: 'Ver histórico' }));
       expect(mockNavigate).toHaveBeenCalledWith('/financeiro/alunos/student-1', {
         state: { studentName: 'Aluno Exemplo' },
       });

@@ -154,7 +154,7 @@ describe('AdvancedTechniques library page (criterion 9)', () => {
     const row = await screen.findByRole('row', { name: /Tempo 3-1-3/ });
     await user.click(within(row).getByRole('button', { name: 'Ações da técnica Tempo 3-1-3' }));
 
-    expect(within(row).getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
     expect(screen.queryByTestId('location')).not.toBeInTheDocument();
   });
 

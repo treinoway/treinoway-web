@@ -3245,9 +3245,9 @@ describe('RoutineBuilder — save FAB (edit/create branch)', () => {
   it('create mode: FAB has aria-label "Salvar rotina" and text SALVAR', () => {
     useRoutineBuilder.mockReturnValue({ ...EMPTY_HOOK_STATE });
     renderNew();
-    // Both topbar and FAB match "Salvar rotina"; find the FAB by its class
+    // Both topbar and the mobile save bar match "Salvar rotina"; find the bar's button by its container
     const allSave = screen.getAllByRole('button', { name: /Salvar rotina/i });
-    const fab = allSave.find((btn) => btn.classList.contains('builder-edit-fab'));
+    const fab = allSave.find((btn) => btn.closest('.builder-save-bar'));
     expect(fab).toBeInTheDocument();
     expect(fab).toHaveTextContent(/SALVAR/i);
   });
@@ -3436,12 +3436,12 @@ describe('RoutineBuilder — Routine Summary Sheet', () => {
     });
   });
 
-  it('builder-edit-fab has class builder-edit-fab (desktop CSS hides it via media query)', () => {
+  it('the mobile save bar has class builder-save-bar (desktop CSS hides it via media query)', () => {
     useRoutineBuilder.mockReturnValue({ ...EMPTY_HOOK_STATE });
     renderNew();
     // CSS hides it at ≥768px — verify class is present so CSS can target it
-    const fabs = document.querySelectorAll('.builder-edit-fab');
-    expect(fabs.length).toBeGreaterThanOrEqual(1);
+    const bars = document.querySelectorAll('.builder-save-bar');
+    expect(bars.length).toBeGreaterThanOrEqual(1);
   });
 });
 

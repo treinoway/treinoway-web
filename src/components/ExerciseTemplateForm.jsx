@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useId, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import ConfirmDialog from './ds/ConfirmDialog';
 import ExerciseIdentitySection from './exerciseTemplate/ExerciseIdentitySection';
@@ -9,6 +9,7 @@ import { useToast } from '../contexts/ToastContext';
 import { translateError } from '../i18n';
 import api from '../api/axios';
 import { getGifUrlError } from '../utils/gif';
+import { isCoarsePointer } from '../utils/pointer';
 import { haveSameTechniqueIds, sortTechniquesByOrder, toTechniqueIds, withoutDeletedTechniques } from '../utils/advancedTechniques';
 
 const EMPTY_FORM = {
@@ -53,10 +54,12 @@ const buildInitialForm = (template) => {
 /**
  * Create/edit form of an exercise template (one component for both).
  * `variant="page"` renders each section as a `section-card` (editor page); the default
- * `"sheet"` renders them flat inside a bottom sheet. `onDirtyChange(bool)` reports unsaved edits.
+ * `"sheet"` renders them flat inside a dialog. `onDirtyChange(bool)` reports unsaved edits.
+ * `renderFrame({ form, actions, saving })` places the Cancelar/Salvar actions outside the form (e.g. a modal footer).
  */
-const ExerciseTemplateForm = ({ exerciseTemplate, onSuccess, onCancel, onNameChange, onDirtyChange, variant = 'sheet', isAdmin = false }) => {
+const ExerciseTemplateForm = ({ exerciseTemplate, onSuccess, onCancel, onNameChange, onDirtyChange, variant = 'sheet', isAdmin = false, renderFrame }) => {
   const { showToast } = useToast();
+  const formId = useId();
   const initialForm = useMemo(() => buildInitialForm(exerciseTemplate), [exerciseTemplate]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -149,56 +152,63 @@ const ExerciseTemplateForm = ({ exerciseTemplate, onSuccess, onCancel, onNameCha
     }
   };
 
+  const actions = (
+    <>
+      <button type="button" onClick={onCancel} className="btn btn--secondary" disabled={saving}>
+        Cancelar
+      </button>
+      <button type="submit" form={formId} disabled={saving || uploading} className="btn btn--primary">
+        {saving ? 'Salvando…' : 'Salvar'}
+      </button>
+    </>
+  );
+
+  const form = (
+    <form id={formId} onSubmit={handleSubmit} className="editor-page__form" noValidate>
+      <div className="editor-page__split">
+        <div className="editor-page__col">
+        <ExerciseIdentitySection
+          className={sectionClass}
+          name={formData.name}
+          type={formData.type}
+          nameError={nameError}
+          autoFocusName={!isEditing && !isCoarsePointer()}
+          onNameChange={handleNameChange}
+          onTypeChange={(value) => updateField('type', value)}
+        />
+        {isAdmin && (
+          <ExerciseVisibilitySection className={sectionClass} isPublic={formData.isPublic} onToggle={handlePublicToggle} />
+        )}
+        </div>
+        <div className="editor-page__col">
+        <ExerciseVideoSection
+          className={sectionClass}
+          videoUrl={formData.videoUrl}
+          onVideoUrlChange={(value) => updateField('videoUrl', value)}
+          gifUrl={formData.gifUrl}
+          onGifUrlChange={(value) => { setGifUrlError(null); updateField('gifUrl', value); }}
+          gifError={gifUrlError}
+          onRemoveVideo={handleRemoveVideo}
+          videoFileKey={formData.videoFileKey}
+          videoFilePreviewUrl={formData.videoFilePreviewUrl}
+          onVideoFileChange={(key, previewUrl) => setFormData((prev) => ({ ...prev, videoFileKey: key, videoFilePreviewUrl: previewUrl }))}
+          onUploadingChange={setUploading}
+        />
+        <ExerciseTechniquesSection
+          className={sectionClass}
+          value={formData.advancedTechniques}
+          onChange={(value) => updateField('advancedTechniques', value)}
+        />
+        </div>
+      </div>
+
+      {!renderFrame && <div className="editor-page__footer">{actions}</div>}
+    </form>
+  );
+
   return (
     <>
-      <form onSubmit={handleSubmit} className="editor-page__form" noValidate>
-        <div className="editor-page__split">
-          <div className="editor-page__col">
-          <ExerciseIdentitySection
-            className={sectionClass}
-            name={formData.name}
-            type={formData.type}
-            nameError={nameError}
-            autoFocusName={!isEditing}
-            onNameChange={handleNameChange}
-            onTypeChange={(value) => updateField('type', value)}
-          />
-          {isAdmin && (
-            <ExerciseVisibilitySection className={sectionClass} isPublic={formData.isPublic} onToggle={handlePublicToggle} />
-          )}
-          </div>
-          <div className="editor-page__col">
-          <ExerciseVideoSection
-            className={sectionClass}
-            videoUrl={formData.videoUrl}
-            onVideoUrlChange={(value) => updateField('videoUrl', value)}
-            gifUrl={formData.gifUrl}
-            onGifUrlChange={(value) => { setGifUrlError(null); updateField('gifUrl', value); }}
-            gifError={gifUrlError}
-            onRemoveVideo={handleRemoveVideo}
-            videoFileKey={formData.videoFileKey}
-            videoFilePreviewUrl={formData.videoFilePreviewUrl}
-            onVideoFileChange={(key, previewUrl) => setFormData((prev) => ({ ...prev, videoFileKey: key, videoFilePreviewUrl: previewUrl }))}
-            onUploadingChange={setUploading}
-          />
-          <ExerciseTechniquesSection
-            className={sectionClass}
-            value={formData.advancedTechniques}
-            onChange={(value) => updateField('advancedTechniques', value)}
-          />
-          </div>
-        </div>
-
-        <div className="editor-page__footer">
-          <button type="button" onClick={onCancel} className="btn btn--secondary" disabled={saving}>
-            Cancelar
-          </button>
-          <button type="submit" disabled={saving || uploading} className="btn btn--primary">
-            {saving ? 'Salvando…' : 'Salvar'}
-          </button>
-        </div>
-      </form>
-
+      {renderFrame ? renderFrame({ form, actions, saving }) : form}
       {confirmDialog && (
         <ConfirmDialog
           message={confirmDialog.message}
@@ -221,6 +231,7 @@ ExerciseTemplateForm.propTypes = {
   variant: PropTypes.oneOf(['sheet', 'page']),
   /** Only admins set visibility (`isPublic`). */
   isAdmin: PropTypes.bool,
+  renderFrame: PropTypes.func,
 };
 
 export default ExerciseTemplateForm;

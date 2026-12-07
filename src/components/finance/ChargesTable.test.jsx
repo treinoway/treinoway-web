@@ -565,7 +565,7 @@ describe('ChargesTable', () => {
       await user.click(trigger);
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-      await user.click(within(lastRow).getByRole('button', { name: 'Marcar pago em outra data…' }));
+      await user.click(screen.getByRole('button', { name: 'Marcar pago em outra data…' }));
       expect(handlers.onMarkPaidOnDate).toHaveBeenCalledTimes(1);
       expect(handlers.onMarkPaidOnDate).toHaveBeenCalledWith(lastPayment);
       expect(trigger).toHaveAttribute('aria-expanded', 'false');

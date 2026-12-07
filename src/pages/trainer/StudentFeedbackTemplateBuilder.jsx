@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Copy } from 'lucide-react';
@@ -12,6 +13,7 @@ import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useStudentFeedbackTemplateEditor from '../../hooks/useStudentFeedbackTemplateEditor';
 import { useDuplicateStudentFeedbackTemplate } from '../../hooks/useStudentFeedbackTemplates';
 import useUnsavedChangesGuard from '../../hooks/useUnsavedChangesGuard';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import { FEEDBACK_TEMPLATE_FIRST_SHOWN_VERSION, FEEDBACK_TEMPLATE_LIMITS, STUDENT_FEEDBACK_SETTINGS_PATH, STUDENT_FEEDBACK_TEMPLATES_PATH, studentFeedbackTemplatePath } from '../../constants/studentFeedback';
 import { translateError, t, tf } from '../../i18n';
 
@@ -135,11 +137,31 @@ const UnconditionalQuestionNotice = ({ editor }) => {
 
 UnconditionalQuestionNotice.propTypes = { editor: PropTypes.object.isRequired };
 
+// Scrolls the editor column into view after each request while the layout is one column (below 1024px, the editor sits under the list).
+const useRevealOnRequest = () => {
+  const targetRef = useRef(null);
+  const [requests, setRequests] = useState(0);
+  const isTwoColumn = useMediaQuery('(min-width: 1024px)');
+
+  useEffect(() => {
+    if (requests === 0 || isTwoColumn) return;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+    targetRef.current?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [requests, isTwoColumn]);
+
+  return { targetRef, requestReveal: () => setRequests((count) => count + 1) };
+};
+
 // Question list on the left; editor of the selected question (own templates only) and its student preview on the right
 const BuilderBody = ({ editor, onRemove }) => {
   const { draft, selected } = editor;
   const readOnly = editor.template.isGeneral;
   const position = draft.questions.indexOf(selected) + 1;
+  const { targetRef: sideRef, requestReveal } = useRevealOnRequest();
+  const handleSelect = (key) => {
+    editor.selectQuestion(key);
+    requestReveal();
+  };
   return (
     <div className="feedback-builder">
       <TemplateQuestionList
@@ -147,12 +169,12 @@ const BuilderBody = ({ editor, onRemove }) => {
         selectedKey={selected?.key}
         readOnly={readOnly}
         disabled={editor.saving}
-        onSelect={editor.selectQuestion}
+        onSelect={handleSelect}
         onMove={editor.moveQuestion}
         onAdd={editor.addQuestion}
       />
       {selected && (
-        <div className="feedback-builder__side">
+        <div ref={sideRef} className="feedback-builder__side">
           {!readOnly && (
             <TemplateQuestionEditor
               question={selected}

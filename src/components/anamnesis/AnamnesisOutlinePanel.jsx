@@ -56,15 +56,17 @@ const AnamnesisOutlinePanel = ({
 }) => (
   <div className="editor-outline">
     <p className="library-section-title type-overline">Seções</p>
-    {sections.map((section) => (
+    {sections.map((section, index) => (
       <OutlineSectionItem
         key={section.id}
         section={section}
+        position={{ isFirst: index === 0, isLast: index === sections.length - 1 }}
         isActive={selection.selectedSectionId === section.id}
         isGeneral={isGeneral}
         isDragOver={reorder.dragOverId === section.id}
         selectedQuestionId={selection.selectedQuestionId}
         dragHandlers={reorder.getDragHandlers(section.id)}
+        onMoveSection={reorder.moveSectionBy}
         onSelectSection={selection.handleSelectSection}
         onSelectQuestion={selection.handleSelectQuestion}
         onDeleteSection={sectionsEditor.handleDeleteSection}
@@ -84,6 +86,7 @@ AnamnesisOutlinePanel.propTypes = {
   reorder: PropTypes.shape({
     dragOverId: PropTypes.string,
     getDragHandlers: PropTypes.func.isRequired,
+    moveSectionBy: PropTypes.func.isRequired,
   }).isRequired,
   onDeleteQuestion: PropTypes.func.isRequired,
 };

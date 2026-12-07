@@ -1447,7 +1447,7 @@ describe('Students', () => {
       const actionsCell = cellUnder(getStudentRow('Ana Silva'), 'Ações');
 
       await user.click(within(actionsCell).getByRole('button', { name: 'Ações de Ana Silva' }));
-      await user.click(within(actionsCell).getByRole('button', { name: 'Desvincular' }));
+      await user.click(screen.getByRole('button', { name: 'Desvincular' }));
 
       expect(screen.getByRole('alertdialog')).toBeInTheDocument();
       expect(screen.getByLabelText('location')).toHaveTextContent(/^\/$/);

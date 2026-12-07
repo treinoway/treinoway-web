@@ -1,5 +1,8 @@
 import PropTypes from 'prop-types';
 
+const ALL_LABELS_UP_TO = 8;
+const MAX_THINNED_LABELS = 7;
+
 // Height of a bar as a percentage of the largest value of the chart (0% when every value is zero).
 const barHeight = (value, max) => (max > 0 ? `${Math.round((value / max) * 1000) / 10}%` : '0%');
 
@@ -11,14 +14,18 @@ const largestValue = (columns) =>
 const columnSummary = (column, series) =>
   `${column.label}: ${series.map((serie, index) => `${serie.label} ${(column.values[index] || 0).toLocaleString('pt-BR')}`).join(', ')}`;
 
+// Every how many columns an x label is drawn: all up to 8 columns, otherwise spaced so at most 7 render and never side by side.
+const labelStep = (count) => (count <= ALL_LABELS_UP_TO ? 1 : Math.ceil(count / MAX_THINNED_LABELS));
+
 // Grouped column chart (one bar per series per column, `--chart-*` colors by series position) announced as one image plus a screen-reader list of the values.
 const ColumnChart = ({ ariaLabel, series, columns }) => {
   const max = largestValue(columns);
+  const step = labelStep(columns.length);
   return (
     <>
       <div className="column-chart" role="img" aria-label={ariaLabel}>
         <div className="column-chart__plot">
-          {columns.map((column) => (
+          {columns.map((column, columnIndex) => (
             <div key={column.label} className="column-chart__column">
               <div className="column-chart__group">
                 {series.map((serie, index) => (
@@ -29,7 +36,7 @@ const ColumnChart = ({ ariaLabel, series, columns }) => {
                   />
                 ))}
               </div>
-              <span className="column-chart__label type-caption">{column.label}</span>
+              <span className="column-chart__label type-caption">{columnIndex % step === 0 ? column.label : null}</span>
             </div>
           ))}
         </div>

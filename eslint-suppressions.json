@@ -173,11 +173,6 @@
       "count": 4
     }
   },
-  "src/components/CreateExerciseTemplateModal.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/CreateExerciseTemplateModal.test.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -312,7 +307,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 12
+      "count": 11
     }
   },
   "src/components/Layout.test.jsx": {
@@ -637,22 +632,6 @@
       "count": 1
     }
   },
-  "src/components/RowMenu.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    },
-    "local/no-comments-in-function": {
-      "count": 2
-    }
-  },
-  "src/components/ScrollToTop.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    },
-    "local/no-comments-in-function": {
-      "count": 5
-    }
-  },
   "src/components/ScrollToTop.test.jsx": {
     "local/disable-requires-reason": {
       "count": 1
@@ -966,11 +945,6 @@
       "count": 1
     }
   },
-  "src/components/anamnesis/editor/OutlineSectionItem.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
   "src/components/anamnesis/editor/QuestionConditionEditor.jsx": {
     "local/function-header-comment": {
       "count": 2
@@ -1012,11 +986,6 @@
     }
   },
   "src/components/ds/Kpi.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
-  "src/components/ds/Modal.jsx": {
     "local/function-header-comment": {
       "count": 1
     }
@@ -1536,7 +1505,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 10
+      "count": 4
     }
   },
   "src/hooks/useExerciseReorder.test.js": {
@@ -1719,11 +1688,6 @@
   "src/hooks/useRoutineTemplateView.js": {
     "local/function-header-comment": {
       "count": 5
-    }
-  },
-  "src/hooks/useSectionReorder.js": {
-    "local/function-header-comment": {
-      "count": 1
     }
   },
   "src/hooks/useStickToBottom.js": {
@@ -2224,7 +2188,7 @@
       "count": 21
     },
     "local/no-comments-in-function": {
-      "count": 96
+      "count": 87
     }
   },
   "src/pages/trainer/RoutineBuilder.test.jsx": {

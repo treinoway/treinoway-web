@@ -1,7 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad } from 'lucide-react';
+import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAiChat } from '../contexts/AiChatContext';
 import Badge from './ds/Badge';
@@ -9,6 +9,7 @@ import EmailVerificationBanner from './EmailVerificationBanner';
 import EmailVerificationModal from './EmailVerificationModal';
 import FeedbackWidget from './FeedbackWidget';
 import FinanceSidebarLink from './FinanceSidebarLink';
+import ProfileMenuSheet from './ProfileMenuSheet';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
 import useConsistencyRankingAccess from '../hooks/useConsistencyRankingAccess';
@@ -16,6 +17,7 @@ import useFinanceOverdueCount from '../hooks/useFinanceOverdueCount';
 import useStudentFeedbackAccess from '../hooks/useStudentFeedbackAccess';
 import useStudentFeedbackUnreadCount from '../hooks/useStudentFeedbackUnreadCount';
 import useManagerPendingCounts from '../hooks/useManagerPendingCounts';
+import useDismissablePopover from '../hooks/useDismissablePopover';
 import { SIDEBAR_BADGE_MAX } from '../constants/finance';
 import { STUDENT_FEEDBACK_PATH } from '../constants/studentFeedback';
 import { t, tCount, tf } from '../i18n';
@@ -27,13 +29,42 @@ const NUTRITIONIST_LINKS = [
 
 const BIBLIOTECA_PATHS = ['/trainer/routines', '/trainer/training-templates', '/trainer/exercise-templates', '/trainer/advanced-techniques', '/trainer/anamneses'];
 
+// Text of a nav count badge, capped at SIDEBAR_BADGE_MAX+.
+const countBadgeText = (count) => (count > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(count));
+
+// Accessible name of the student feedback entry, announcing the unread count when there is one.
+const studentFeedbackAriaLabel = (unreadCount) => (unreadCount > 0
+  ? tf('studentFeedback.sidebar.unreadAria', { count: tCount('studentFeedback.sidebar.unread', unreadCount) })
+  : t('studentFeedback.sidebar.label'));
+
+// Accessible name of the Manager entry, announcing the pending count when there is one.
+const managerAriaLabel = (pendingCount) => (pendingCount > 0
+  ? tf('adminNav.managerPendingAria', { count: tCount('adminNav.managerPending', pendingCount) })
+  : t('adminNav.manager'));
+
+// Accessible name of the Financeiro entry, announcing the overdue charges when there are any.
+const financeAriaLabel = (overdueCount) => (overdueCount > 0
+  ? tf('finance.sidebar.overdueAria', { count: tCount('finance.count.overdueCharge', overdueCount) })
+  : t('finance.sidebar.label'));
+
+// Destinations of the mobile Perfil sheet, gated by the same role and access checks as the sidebar.
+const buildProfileMenuEntries = ({ isTrainer, isNutritionist, isAdmin, showStudentFeedback, counts, isActive }) => {
+  const badgeFor = (count) => (count > 0 ? countBadgeText(count) : undefined);
+  return [
+    { path: '/profile', label: 'Meu Perfil', Icon: User },
+    isTrainer && { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
+    (isTrainer || isNutritionist) && { path: '/financeiro', label: t('finance.sidebar.label'), Icon: Wallet, ariaLabel: financeAriaLabel(counts.financeOverdue), badge: badgeFor(counts.financeOverdue) },
+    showStudentFeedback && { path: STUDENT_FEEDBACK_PATH, label: t('studentFeedback.sidebar.label'), Icon: MessagesSquare, ariaLabel: studentFeedbackAriaLabel(counts.feedbackUnread), badge: badgeFor(counts.feedbackUnread) },
+    isAdmin && { path: '/manager', label: t('adminNav.manager'), Icon: DatabaseZap, ariaLabel: managerAriaLabel(counts.managerPending), badge: badgeFor(counts.managerPending) },
+    isNutritionist && NUTRITIONIST_LINKS.find((link) => link.path === '/nutritionist/foods'),
+  ].filter(Boolean).map((entry) => ({ ...entry, active: isActive(entry.path) }));
+};
+
 // Sidebar entry of the student feedback inbox with the unread count (bg + text pair, and a dot while collapsed)
 const StudentFeedbackNavLink = ({ active, unreadCount }) => {
   const hasUnread = unreadCount > 0;
-  const badge = unreadCount > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(unreadCount);
-  const ariaLabel = hasUnread
-    ? tf('studentFeedback.sidebar.unreadAria', { count: tCount('studentFeedback.sidebar.unread', unreadCount) })
-    : t('studentFeedback.sidebar.label');
+  const badge = countBadgeText(unreadCount);
+  const ariaLabel = studentFeedbackAriaLabel(unreadCount);
   return (
     <Link to={STUDENT_FEEDBACK_PATH} className={`sidebar-link ${active ? 'sidebar-link--active' : ''}`} aria-label={ariaLabel}>
       <span className="sidebar-link-icon" aria-hidden="true">
@@ -54,10 +85,8 @@ StudentFeedbackNavLink.propTypes = {
 // Sidebar entry of the Manager area with the pending items count (bg + text pair, and a dot while collapsed)
 const ManagerNavLink = ({ active, pendingCount }) => {
   const hasPending = pendingCount > 0;
-  const badge = pendingCount > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(pendingCount);
-  const ariaLabel = hasPending
-    ? tf('adminNav.managerPendingAria', { count: tCount('adminNav.managerPending', pendingCount) })
-    : t('adminNav.manager');
+  const badge = countBadgeText(pendingCount);
+  const ariaLabel = managerAriaLabel(pendingCount);
   return (
     <Link to="/manager" className={`sidebar-link ${active ? 'sidebar-link--active' : ''}`} aria-label={ariaLabel}>
       <span className="sidebar-link-icon" aria-hidden="true">
@@ -79,7 +108,7 @@ const Layout = ({ children, noPadding = false }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [bibliotecaOpen, setBibliotecaOpen] = useState(false); // closed by default; auto-opens on active route via useEffect
   const [bibliotecaPopover, setBibliotecaPopover] = useState(false);
-  const [profilePopover, setProfilePopover] = useState(false);
+  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const { user, logout, hasRole } = useAuth();
   const { loading: aiLoading, hasNewResponse: aiHasNewResponse } = useAiChat();
   const showAi = useAiAccess();
@@ -91,28 +120,30 @@ const Layout = ({ children, noPadding = false }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const popoverRef = useRef(null);
-  const profilePopoverRef = useRef(null);
   const financeOverdueCount = useFinanceOverdueCount();
   const { prompt: verificationPrompt, closePrompt: closeVerificationPrompt } = useEmailVerificationPrompt();
-  const financeBadge = financeOverdueCount > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(financeOverdueCount);
-  const financeAriaLabel = financeOverdueCount > 0
-    ? tf('finance.sidebar.overdueAria', { count: tCount('finance.count.overdueCharge', financeOverdueCount) })
-    : t('finance.sidebar.label');
+  const isTrainer = hasRole('TRAINER');
+  const isNutritionist = hasRole('NUTRITIONIST');
 
   const isFinanceActive = location.pathname === '/financeiro';
   const financeLink = (
     <FinanceSidebarLink
       active={isFinanceActive}
       overdueCount={financeOverdueCount}
-      badgeText={financeBadge}
-      ariaLabel={financeAriaLabel}
+      badgeText={countBadgeText(financeOverdueCount)}
+      ariaLabel={financeAriaLabel(financeOverdueCount)}
     />
   );
 
   const handleLogout = () => {
+    setProfileSheetOpen(false);
     logout();
     navigate('/login');
   };
+
+  const closeProfileSheet = () => setProfileSheetOpen(false);
+  const closeBibliotecaPopover = useCallback(() => setBibliotecaPopover(false), []);
+  useDismissablePopover({ open: bibliotecaPopover, refs: [popoverRef], onDismiss: closeBibliotecaPopover });
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
@@ -130,29 +161,6 @@ const Layout = ({ children, noPadding = false }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  // Close mobile popover on outside click
-  useEffect(() => {
-    if (!bibliotecaPopover) return;
-    const handleClick = (e) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
-        setBibliotecaPopover(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [bibliotecaPopover]);
-
-  useEffect(() => {
-    if (!profilePopover) return;
-    const handleClick = (e) => {
-      if (profilePopoverRef.current && !profilePopoverRef.current.contains(e.target)) {
-        setProfilePopover(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [profilePopover]);
-
   const bibliotecaChildren = [
     { path: '/trainer/routines', label: 'Rotinas', Icon: ClipboardList },
     { path: '/trainer/training-templates', label: 'Treinos únicos', Icon: Dumbbell },
@@ -161,10 +169,16 @@ const Layout = ({ children, noPadding = false }) => {
     { path: '/trainer/anamneses', label: 'Anamneses', Icon: FileText },
   ];
 
-  const profileMenuItems = [
-    { path: '/profile', label: 'Meu Perfil', Icon: User },
-    { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
-  ];
+  const profileMenuEntries = buildProfileMenuEntries({
+    isTrainer,
+    isNutritionist,
+    isAdmin,
+    showStudentFeedback,
+    counts: { financeOverdue: financeOverdueCount, feedbackUnread: studentFeedbackUnreadCount, managerPending: pendingInvites + newFeedbacks },
+    isActive,
+  });
+  const isProfileMenuActive = profileMenuEntries.some((entry) => entry.active);
+  const profileSheetTitle = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Perfil';
 
   const getPlanBadgeClass = (tier) => {
     if (tier === 'PRO') return 'badge badge-blue';
@@ -184,7 +198,7 @@ const Layout = ({ children, noPadding = false }) => {
         <img
           src="/img/teufit-f-blue.png"
           alt="TeuFit"
-          className="top-app-bar-logo"
+          className="top-app-bar-logo top-app-bar-logo--inverse"
         />
         <span className="top-app-bar-user">{user?.firstName}</span>
       </div>
@@ -423,9 +437,9 @@ const Layout = ({ children, noPadding = false }) => {
           aria-label="Painel"
         >
           <span className="bottom-nav-item-icon" aria-hidden="true">
-            <Home size={22} strokeWidth={1.6} />
+            <Home size={22} strokeWidth={2} />
           </span>
-          <span>Painel</span>
+          <span className="bottom-nav-item-label">Painel</span>
         </Link>
 
         {hasRole('TRAINER') && (
@@ -435,9 +449,9 @@ const Layout = ({ children, noPadding = false }) => {
             aria-label="Meus Alunos"
           >
             <span className="bottom-nav-item-icon" aria-hidden="true">
-              <Users size={22} strokeWidth={1.6} />
+              <Users size={22} strokeWidth={2} />
             </span>
-            <span>Alunos</span>
+            <span className="bottom-nav-item-label">Alunos</span>
           </Link>
         )}
 
@@ -448,9 +462,9 @@ const Layout = ({ children, noPadding = false }) => {
             aria-label="Pacientes"
           >
             <span className="bottom-nav-item-icon" aria-hidden="true">
-              <Users size={22} strokeWidth={1.6} />
+              <Users size={22} strokeWidth={2} />
             </span>
-            <span>Pacientes</span>
+            <span className="bottom-nav-item-label">Pacientes</span>
           </Link>
         )}
 
@@ -461,15 +475,16 @@ const Layout = ({ children, noPadding = false }) => {
             aria-label="iArnold"
           >
             <span className="bottom-nav-item-icon" aria-hidden="true">
-              <Sparkles size={22} strokeWidth={1.6} />
+              <Sparkles size={22} strokeWidth={2} />
             </span>
-            <span>iArnold</span>
+            <span className="bottom-nav-item-label">iArnold</span>
           </Link>
         )}
 
         {hasRole('TRAINER') && (
           <div className="bottom-nav-popover-wrapper" ref={popoverRef}>
             <button
+              type="button"
               onClick={() => setBibliotecaPopover(o => !o)}
               className={`bottom-nav-item ${isBibliotecaActive() ? 'bottom-nav-item--active' : ''}`}
               aria-label="Biblioteca"
@@ -477,9 +492,9 @@ const Layout = ({ children, noPadding = false }) => {
               aria-expanded={bibliotecaPopover}
             >
               <span className="bottom-nav-item-icon" aria-hidden="true">
-                <BookOpen size={22} strokeWidth={1.6} />
+                <BookOpen size={22} strokeWidth={2} />
               </span>
-              <span>Biblioteca</span>
+              <span className="bottom-nav-item-label">Biblioteca</span>
             </button>
 
             {bibliotecaPopover && (
@@ -492,7 +507,7 @@ const Layout = ({ children, noPadding = false }) => {
                     onClick={() => setBibliotecaPopover(false)}
                     role="menuitem"
                   >
-                    <child.Icon size={16} strokeWidth={1.6} />
+                    <child.Icon size={16} strokeWidth={2} />
                     <span>{child.label}</span>
                   </Link>
                 ))}
@@ -501,52 +516,31 @@ const Layout = ({ children, noPadding = false }) => {
           </div>
         )}
 
-        {hasRole('TRAINER') ? (
-          <div className="bottom-nav-popover-wrapper" ref={profilePopoverRef}>
-            <button
-              type="button"
-              onClick={() => setProfilePopover(o => !o)}
-              className={`bottom-nav-item ${isActive('/profile') || isActive('/trainer/tutorials') ? 'bottom-nav-item--active' : ''}`}
-              aria-label="Perfil"
-              aria-haspopup="true"
-              aria-expanded={profilePopover}
-            >
-              <span className="bottom-nav-item-icon" aria-hidden="true">
-                <User size={22} strokeWidth={1.6} />
-              </span>
-              <span>Perfil</span>
-            </button>
-
-            {profilePopover && (
-              <div className="bottom-nav-popover" role="menu">
-                {profileMenuItems.map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`bottom-nav-popover-item ${isActive(item.path) ? 'bottom-nav-popover-item--active' : ''}`}
-                    onClick={() => setProfilePopover(false)}
-                    role="menuitem"
-                  >
-                    <item.Icon size={16} strokeWidth={1.6} />
-                    <span>{item.label}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : (
-          <Link
-            to="/profile"
-            className={`bottom-nav-item ${isActive('/profile') ? 'bottom-nav-item--active' : ''}`}
-            aria-label="Meu Perfil"
-          >
-            <span className="bottom-nav-item-icon" aria-hidden="true">
-              <User size={22} strokeWidth={1.6} />
-            </span>
-            <span>Perfil</span>
-          </Link>
-        )}
+        <button
+          type="button"
+          onClick={() => setProfileSheetOpen(true)}
+          className={`bottom-nav-item ${isProfileMenuActive ? 'bottom-nav-item--active' : ''}`}
+          aria-label="Perfil"
+          aria-haspopup="dialog"
+          aria-expanded={profileSheetOpen}
+        >
+          <span className="bottom-nav-item-icon" aria-hidden="true">
+            <User size={22} strokeWidth={2} />
+          </span>
+          <span className="bottom-nav-item-label">Perfil</span>
+        </button>
       </nav>
+
+      {profileSheetOpen && (
+        <ProfileMenuSheet
+          title={profileSheetTitle}
+          subtitle={user?.email}
+          entries={profileMenuEntries}
+          onNavigate={closeProfileSheet}
+          onLogout={handleLogout}
+          onClose={closeProfileSheet}
+        />
+      )}
 
       {/* AI floating action button — visible when AI is working or has a new response, and user is not on the AI page */}
       {hasRole('TRAINER') && showAi && !isActive('/trainer/ai-assistant') && (aiLoading || aiHasNewResponse) && (
