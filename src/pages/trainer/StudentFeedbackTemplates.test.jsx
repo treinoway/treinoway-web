@@ -242,8 +242,8 @@ describe('StudentFeedbackTemplates', () => {
     const row = await openMenuOf(user, 'Avaliação mensal');
 
     expect(row.querySelector(DS.RowMenu)).not.toBeNull();
-    expect(within(row).getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
   });
 
   it('offers "Duplicar" but no "Excluir" for the general template', async () => {
@@ -254,7 +254,7 @@ describe('StudentFeedbackTemplates', () => {
     const row = await openMenuOf(user, 'Padrão TeuFit');
 
     expect(row.querySelector(DS.RowMenu)).not.toBeNull();
-    expect(within(row).getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
   });
 
@@ -297,8 +297,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Padrão TeuFit');
-    await user.click(within(row).getByRole('button', { name: 'Duplicar' }));
+    await openMenuOf(user, 'Padrão TeuFit');
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }));
 
     await waitFor(() => expect(api.post.mock.calls).toEqual([[`${TEMPLATES_URL}/tpl-general/duplicate`]]));
     expect(await screen.findByText(`rota: ${TEMPLATES_URL}/tpl-new`)).toBeInTheDocument();
@@ -310,8 +310,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Avaliação mensal');
-    await user.click(within(row).getByRole('button', { name: 'Duplicar' }));
+    await openMenuOf(user, 'Avaliação mensal');
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }));
 
     await waitFor(() => expect(api.post.mock.calls).toEqual([[`${TEMPLATES_URL}/tpl-2/duplicate`]]));
     expect(await screen.findByText(`rota: ${TEMPLATES_URL}/tpl-new`)).toBeInTheDocument();
@@ -323,8 +323,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Avaliação mensal');
-    await user.click(within(row).getByRole('button', { name: 'Duplicar' }));
+    await openMenuOf(user, 'Avaliação mensal');
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }));
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Não foi possível duplicar o modelo.', 'error'));
     expect(screen.getByText(`rota: ${TEMPLATES_URL}`)).toBeInTheDocument();
@@ -337,8 +337,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Avaliação mensal');
-    await user.click(within(row).getByRole('button', { name: 'Excluir' }));
+    await openMenuOf(user, 'Avaliação mensal');
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveClass(DS.ConfirmDialog);
     expect(dialog).toHaveAccessibleName(/Avaliação mensal/);
@@ -354,8 +354,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Avaliação mensal');
-    await user.click(within(row).getByRole('button', { name: 'Excluir' }));
+    await openMenuOf(user, 'Avaliação mensal');
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
 
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith(`${TEMPLATES_URL}/tpl-2`));
@@ -373,8 +373,8 @@ describe('StudentFeedbackTemplates', () => {
     renderPage();
     await waitForPage();
 
-    const row = await openMenuOf(user, 'Avaliação mensal');
-    await user.click(within(row).getByRole('button', { name: 'Excluir' }));
+    await openMenuOf(user, 'Avaliação mensal');
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Modelo de feedback não encontrado.', 'error'));

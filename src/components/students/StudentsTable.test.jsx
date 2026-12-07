@@ -340,7 +340,7 @@ describe('StudentsTable row menu', () => {
     await user.click(trigger);
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(within(actionsCell).getByRole('button', { name: 'Desvincular' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desvincular' })).toBeInTheDocument();
     expect(within(actionsCell).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
     expect(onOpen).not.toHaveBeenCalled();
     expect(onUnlink).not.toHaveBeenCalled();
@@ -363,7 +363,7 @@ describe('StudentsTable row menu', () => {
     const { onUnlink } = renderTable([baseStudent, secondStudent]);
 
     await user.click(screen.getByRole('button', { name: 'Ações de Bruna Costa' }));
-    await user.click(within(getRow('Bruna Costa')).getByRole('button', { name: 'Desvincular' }));
+    await user.click(screen.getByRole('button', { name: 'Desvincular' }));
 
     expect(onUnlink).toHaveBeenCalledTimes(1);
     expect(onUnlink).toHaveBeenCalledWith(secondStudent);

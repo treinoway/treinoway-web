@@ -61,7 +61,7 @@ const sendBadgesOf = (name) => within(cellUnder(rowOf(name), 'Envio')).queryAllB
 const askToDelete = async (user, name) => {
   await screen.findByRole('button', { name: `Abrir ${name}` });
   await user.click(screen.getByRole('button', { name: `Opções de ${name}` }));
-  await user.click(within(rowOf(name)).getByRole('button', { name: 'Excluir' }));
+  await user.click(screen.getByRole('button', { name: 'Excluir' }));
   return screen.getByRole('alertdialog');
 };
 

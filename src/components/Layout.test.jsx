@@ -1013,39 +1013,44 @@ describe('Layout', () => {
       expect(screen.queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
 
-    it('turns the mobile Perfil item into a menu with Meu Perfil and Como usar for trainers', async () => {
+    it('turns the mobile Perfil item into a sheet with Meu Perfil and Como usar for trainers', async () => {
       setupRoles(['TRAINER']);
       const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
-      expect(within(bottomNav).queryByRole('menuitem', { name: 'Como usar' })).not.toBeInTheDocument();
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
 
-      expect(within(bottomNav).getByRole('menuitem', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
-      expect(within(bottomNav).getByRole('menuitem', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).getByRole('link', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
     });
 
-    it('closes the mobile Perfil menu after choosing Como usar', async () => {
+    it('closes the mobile Perfil sheet after choosing Como usar', async () => {
       setupRoles(['TRAINER']);
       const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
-      await user.click(within(bottomNav).getByRole('menuitem', { name: 'Como usar' }));
+      await user.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Como usar' }));
 
-      expect(within(bottomNav).queryByRole('menuitem', { name: 'Como usar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('keeps the mobile Perfil item a plain link to /profile for non-trainers', () => {
-      setupRoles([]);
+    it('opens the Perfil sheet for non-trainers too, without Como usar', async () => {
+      setupRoles(['ADMIN']);
+      const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
-      expect(within(bottomNav).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
-      expect(within(bottomNav).queryByRole('button', { name: 'Perfil' })).not.toBeInTheDocument();
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+      await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
+
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
   });
 

@@ -178,7 +178,7 @@ describe('ChallengeDetail', () => {
 
     const menuTrigger = screen.getByRole('button', { name: 'Ações para Ana X' });
     await user.click(menuTrigger);
-    await user.click(within(menuTrigger.parentElement).getByRole('button', { name: 'Dar bônus' }));
+    await user.click(screen.getByRole('button', { name: 'Dar bônus' }));
     expect(await screen.findByText('Conceder bônus')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Conceder 25 pontos' }));
 

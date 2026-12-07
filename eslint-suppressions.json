@@ -312,7 +312,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 12
+      "count": 11
     }
   },
   "src/components/Layout.test.jsx": {
@@ -635,22 +635,6 @@
     },
     "local/no-comments-in-function": {
       "count": 1
-    }
-  },
-  "src/components/RowMenu.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    },
-    "local/no-comments-in-function": {
-      "count": 2
-    }
-  },
-  "src/components/ScrollToTop.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    },
-    "local/no-comments-in-function": {
-      "count": 5
     }
   },
   "src/components/ScrollToTop.test.jsx": {

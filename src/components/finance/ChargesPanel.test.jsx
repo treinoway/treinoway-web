@@ -168,7 +168,7 @@ describe('ChargesPanel tables', () => {
     expect(rowHandlers.onMarkPaid).toHaveBeenCalledWith(secondOverdue);
 
     await user.click(within(cellUnder(row, 'Ações')).getByRole('button', { name: /^Ações da cobrança de Caio Reis/ }));
-    await user.click(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Anular cobrança' }));
+    await user.click(screen.getByRole('button', { name: 'Anular cobrança' }));
     expect(rowHandlers.onVoid).toHaveBeenCalledTimes(1);
     expect(rowHandlers.onVoid).toHaveBeenCalledWith(secondOverdue);
     expect(rowHandlers.onEdit).not.toHaveBeenCalled();

@@ -313,7 +313,7 @@ describe('Financeiro', () => {
     const row = screen.getByRole('row', { name: /Maria Silva/ });
 
     await user.click(within(cellUnder(row, 'Ações')).getByRole('button', { name: /^Ações da cobrança de Maria Silva/ }));
-    expect(within(cellUnder(row, 'Ações')).getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
     expect(screen.getByLabelText('location')).toHaveTextContent(/^\/financeiro\?status=overdue$/);
 
     await user.click(within(cellUnder(row, 'Ação')).getByRole('button', { name: /^Marcar pago: Maria Silva/ }));
@@ -411,10 +411,8 @@ describe('Financeiro', () => {
     await waitForRows();
 
     await user.click(screen.getByRole('button', { name: 'Ações da cobrança de Maria Silva, vencimento 01/10' }));
-    expect(screen.getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
-    const actionsCell = within(screen.getByRole('row', { name: /Maria Silva/ })).getAllByRole('cell').at(-1);
-    expect(within(actionsCell).getByRole('button', { name: 'Editar cobrança' })).toBeInTheDocument();
-    expect(within(actionsCell).queryByRole('button', { name: /Ver histórico/ })).not.toBeInTheDocument();
+    const menu = screen.getByRole('button', { name: 'Editar cobrança' }).parentElement;
+    expect(within(menu).queryByRole('button', { name: /Ver histórico/ })).not.toBeInTheDocument();
   });
 
   it('broadcasts the overdue count and patches the dashboard cache', async () => {

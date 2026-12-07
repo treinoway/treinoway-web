@@ -307,7 +307,7 @@ describe('LibraryListRow actions cell', () => {
 
     await user.click(within(actionsCell).getByRole('button', { name: 'Ações do Treino A' }));
 
-    expect(within(actionsCell).getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Excluir' })).toBeInTheDocument();
     expect(handleOpen).not.toHaveBeenCalled();
   });
 
@@ -327,7 +327,7 @@ describe('LibraryListRow actions cell', () => {
     const row = getRow('Treino A');
 
     await user.click(within(row).getByRole('button', { name: 'Ações do Treino A' }));
-    await user.click(within(row).getByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
 
     expect(handleDelete).toHaveBeenCalledTimes(1);
     expect(handleEdit).not.toHaveBeenCalled();

@@ -283,7 +283,7 @@ describe('StudentFeedbackTemplates: create', () => {
       expect(screen.getByRole('button', CREATE)).toHaveClass(DS.PrimaryButton);
 
       await user.click(screen.getByRole('button', { name: 'Opções de Avaliação mensal' }));
-      await user.click(within(rowOf('Avaliação mensal')).getByRole('button', { name: 'Duplicar' }));
+      await user.click(screen.getByRole('button', { name: 'Duplicar' }));
 
       expect(await screen.findByText(`rota: ${TEMPLATES_URL}/tpl-copy`)).toBeInTheDocument();
       expect(api.post.mock.calls).toEqual([[`${TEMPLATES_URL}/tpl-2/duplicate`]]);

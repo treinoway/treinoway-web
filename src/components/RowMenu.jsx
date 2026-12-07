@@ -1,7 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import { MoreVertical } from 'lucide-react';
+import useDismissablePopover from '../hooks/useDismissablePopover';
+import useAnchoredPopoverPosition, { placeFlipEnd } from '../hooks/useAnchoredPopoverPosition';
 
+// Stops a click inside the menu from reaching the row's own click handler.
+const stopRowClick = (e) => e.stopPropagation();
+
+// Three-dot row menu; the dropdown is portaled to body (escapes clipping cards) and flips above the trigger near the viewport bottom.
 const RowMenu = ({
   ariaLabel,
   onEdit,
@@ -13,17 +20,11 @@ const RowMenu = ({
   triggerDisabled = false,
 }) => {
   const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
+  const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
+  const handleDismiss = useCallback(() => setOpen(false), []);
+  useDismissablePopover({ open, refs: [triggerRef, dropdownRef], onDismiss: handleDismiss });
+  useAnchoredPopoverPosition({ open, triggerRef, popoverRef: dropdownRef, place: placeFlipEnd });
 
   const handleTriggerClick = (e) => {
     e.stopPropagation();
@@ -33,14 +34,13 @@ const RowMenu = ({
   const handleItemClick = (e, callback) => {
     e.stopPropagation();
     setOpen(false);
-    // Park focus on the trigger so a sheet/dialog opened by the item can
-    // return focus here when it closes.
+    // why: park focus on the trigger so a sheet/dialog opened by the item can return focus here when it closes.
     triggerRef.current?.focus();
     callback();
   };
 
   return (
-    <div className="row-menu" ref={menuRef} onClick={(e) => e.stopPropagation()}>
+    <div className="row-menu" onClick={stopRowClick}>
       <button
         ref={triggerRef}
         type="button"
@@ -53,8 +53,8 @@ const RowMenu = ({
       >
         <MoreVertical size={20} strokeWidth={2} aria-hidden="true" />
       </button>
-      {open && (
-        <div className="row-menu-dropdown">
+      {open && createPortal(
+        <div ref={dropdownRef} className="row-menu-dropdown row-menu-dropdown--portal" onClick={stopRowClick}>
           {onEdit && (
             <button type="button" className="row-menu-item" onClick={(e) => handleItemClick(e, onEdit)}>
               Editar
@@ -83,7 +83,8 @@ const RowMenu = ({
               {deleteLabel}
             </button>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

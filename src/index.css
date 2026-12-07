@@ -272,6 +272,11 @@
   --scale-press: 0.96;
   /* Layout — bottom navigation height (mobile only; .bottom-nav is display:none ≥768px) */
   --bottom-nav-height: 72px;
+  /* Space the fixed bottom nav takes from the viewport bottom: its height plus the home-indicator inset */
+  --bottom-nav-offset: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  /* Layout — mobile top app bar height and the space it takes from the viewport top (with the notch inset) */
+  --top-app-bar-height: 56px;
+  --top-app-bar-offset: calc(var(--top-app-bar-height) + env(safe-area-inset-top, 0px));
   /* Layout — sidebar widths (desktop) and floating popover width */
   --sidebar-width-open: 16rem;
   --sidebar-width-collapsed: 5rem;
@@ -808,16 +813,16 @@ button.auth-forgot-link:disabled {
   box-shadow: var(--shadow-focus);
 }
 
-/* Code input — monospace, uppercase, tracked. Reuses .form-input. */
-.invite-code {
-  font-family: var(--font-family-stat);
+/* Code input — uppercase, tracked, tabular. Chained with .input so its size wins over the .input font size. */
+.input.invite-code {
+  font-family: var(--font-family-brand);
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   text-align: center;
   font-size: 18px;
   font-weight: 700;
-  color: var(--brand-ink);
+  color: var(--text-primary);
 }
 
 .invite-code::placeholder {
@@ -1268,17 +1273,22 @@ button.auth-forgot-link:disabled {
   color: var(--color-error);
 }
 
-/* Main Content */
+/* Main Content
+   Mobile: the window is the only scroller, so .main-content declares no overflow
+   (position: sticky in pages works against the viewport). From 768px the layout is
+   height-locked and .main-content is the vertical scroller; overflow-x: clip keeps
+   negative-margin children from painting over the sidebar without adding a scroller. */
 .main-content {
   flex: 1;
   min-width: 0;
-  overflow: auto;
-  /* clip prevents negative-margin children from painting
-     outside the main-content boundary and over the sidebar. overflow-x: clip
-     does not create a scroll container (unlike overflow-x: hidden), so the
-     existing vertical-scroll behaviour is preserved. */
-  overflow-x: clip;
-  background: var(--brand-mist);
+  background: var(--background-default);
+}
+
+@media (min-width: 768px) {
+  .main-content {
+    overflow-y: auto;
+    overflow-x: clip;
+  }
 }
 
 
@@ -1292,12 +1302,10 @@ button.auth-forgot-link:disabled {
 .main-content--fullscreen {
   position: relative;
   overflow: hidden;
-  /* On mobile, reserve space above the fixed bottom-nav (72px) so fullscreen
-     children (e.g. .builder-bottom-bar) are never hidden behind it.
-     The child .builder-shell fills height:100% of the content-box, which
-     excludes this padding — leaving the bar visible above the nav.
-     Desktop: .bottom-nav is display:none so no padding needed there. */
-  padding-bottom: 72px;
+  /* On mobile, reserve the fixed bottom nav (plus the home-indicator inset) so fullscreen
+     children are never hidden behind it; .builder-shell fills the content box, which
+     excludes this padding. Desktop: .bottom-nav is display:none, no padding needed. */
+  padding-bottom: var(--bottom-nav-offset);
 }
 
 @media (min-width: 768px) {
@@ -1308,7 +1316,9 @@ button.auth-forgot-link:disabled {
 
 .main-content-inner {
   padding: var(--spacing-lg);
-  padding-bottom: calc(var(--spacing-lg) + 72px);
+  padding-bottom: calc(var(--spacing-lg) + var(--bottom-nav-offset));
+  /* Horizontal clip without a scroll container, so page sticky elements keep working */
+  overflow-x: clip;
 }
 
 @media (min-width: 768px) {
@@ -1325,12 +1335,14 @@ button.auth-forgot-link:disabled {
   align-items: center;
   justify-content: space-between;
   padding: var(--spacing-sm) var(--spacing-lg);
-  height: 56px;
+  padding-top: calc(var(--spacing-sm) + env(safe-area-inset-top, 0px));
+  height: var(--top-app-bar-offset);
   background: linear-gradient(135deg, var(--color-primary), var(--color-tertiary));
-  color: var(--color-on-primary);
+  color: var(--text-inverse);
   position: sticky;
   top: 0;
-  z-index: 10;
+  /* Shell chrome layer: above page sticky layers (--z-sticky), below overlays; the sidebar uses it from 768px */
+  z-index: var(--z-sidebar);
 }
 
 @media (min-width: 768px) {
@@ -1340,16 +1352,21 @@ button.auth-forgot-link:disabled {
 }
 
 .top-app-bar-logo {
-  width: 2rem;
-  height: 2rem;
+  width: var(--spacing-2xl);
+  height: var(--spacing-2xl);
   object-fit: contain;
   display: block;
   flex-shrink: 0;
 }
 
+/* The brand F is blue; on the blue gradient bar it renders white */
+.top-app-bar-logo--inverse {
+  filter: brightness(0) invert(1);
+}
+
 .top-app-bar-user {
-  font-size: var(--font-body-small-size);
-  color: rgba(255, 255, 255, 0.85);
+  font-size: var(--font-size-14);
+  color: var(--text-inverse);
 }
 
 /* ============================================
@@ -1360,14 +1377,14 @@ button.auth-forgot-link:disabled {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 72px;
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-outline-variant);
+  /* Grows by the home-indicator inset instead of squeezing the items */
+  height: var(--bottom-nav-offset);
+  padding: 0 var(--spacing-xs) env(safe-area-inset-bottom, 0px);
+  background: var(--background-surface);
+  border-top: 1px solid var(--border-default);
   display: flex;
-  align-items: center;
-  justify-content: space-around;
+  align-items: stretch;
   z-index: calc(var(--z-sticky) + 1);
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (min-width: 768px) {
@@ -1376,90 +1393,137 @@ button.auth-forgot-link:disabled {
   }
 }
 
+/* Every entry takes an equal share of the bar, so six entries still fit at 375px */
 .bottom-nav-item {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: var(--spacing-xs) var(--spacing-lg);
-  border-radius: var(--radius-lg);
-  color: var(--color-on-surface-variant);
-  font-size: var(--font-caption-size);
-  transition: color 0.2s;
-  min-width: 64px;
-  background: none;
+  justify-content: center;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-xs) var(--spacing-2xs);
   border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-caption);
+  font-weight: 400;
   cursor: pointer;
-  font-family: var(--font-family-base);
-  font-weight: var(--font-body-weight);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.bottom-nav-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .bottom-nav-item--active {
-  color: var(--color-primary);
+  color: var(--text-brand);
+  font-weight: 600;
 }
 
 .bottom-nav-item-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 32px;
+  width: 100%;
+  max-width: var(--spacing-5xl);
+  height: var(--spacing-2xl);
   border-radius: var(--radius-full);
-  transition: background-color 0.2s;
+  color: var(--icon-default);
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .bottom-nav-item--active .bottom-nav-item-icon {
-  background: var(--color-primary-container);
+  background: var(--background-brand-subtle);
+  color: var(--icon-brand);
 }
 
-.bottom-nav-logout {
-  color: var(--color-on-surface-variant);
+.bottom-nav-item-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Bottom Nav Popover (mobile Biblioteca submenu) */
 .bottom-nav-popover-wrapper {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
+.bottom-nav-popover-wrapper > .bottom-nav-item {
+  flex: 1 1 auto;
+}
+
+/* Right-aligned to its entry so it never runs off the right edge of a narrow screen */
 .bottom-nav-popover {
   position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--color-surface);
-  border: 1px solid var(--color-outline-variant);
+  bottom: calc(100% + var(--spacing-sm));
+  right: 0;
+  min-width: calc(var(--spacing-5xl) * 3);
+  padding: var(--spacing-xs);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  min-width: 140px;
-  overflow: hidden;
-  z-index: 20;
+  background: var(--background-surface);
+  box-shadow: var(--shadow-overlay);
+  z-index: var(--z-dropdown);
 }
 
 .bottom-nav-popover-item {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: 0.75rem 1rem;
-  color: var(--color-on-surface);
-  font-size: var(--font-body-small-size);
-  transition: background-color 0.2s, color 0.2s;
+  min-height: var(--size-control-touch);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--font-size-14);
+  line-height: var(--line-height-body);
   white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .bottom-nav-popover-item:hover {
-  background: var(--color-surface-container-high);
+  background: var(--background-surface-elevated);
 }
 
-.bottom-nav-popover-item--active {
-  color: var(--color-primary);
-  background: var(--color-primary-container);
+.bottom-nav-popover-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
+.bottom-nav-popover-item--active,
 .bottom-nav-popover-item--active:hover {
-  background: var(--color-primary-container);
+  color: var(--text-brand);
+  background: var(--background-brand-subtle);
+}
+
+/* ── Perfil sheet (mobile): DS Drawer listing the sidebar-only destinations ── */
+.profile-sheet__subtitle {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.profile-sheet__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+}
+
+.profile-sheet__logout {
+  width: 100%;
+  margin-top: var(--spacing-lg);
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
 }
 
 /* ============================================
@@ -3600,11 +3664,11 @@ button.auth-forgot-link:disabled {
 /* Profile form sticky actions (mobile) */
 .profile-form-actions {
   position: sticky;
-  bottom: calc(var(--spacing-lg) + 72px);
-  z-index: 10;
-  background: var(--color-surface);
+  bottom: var(--bottom-nav-offset);
+  z-index: var(--z-sticky);
+  background: var(--background-surface);
   padding: var(--spacing-lg) 0;
-  border-top: 1px solid var(--color-outline-variant);
+  border-top: 1px solid var(--border-default);
   margin-top: var(--spacing-lg);
 }
 
@@ -5365,7 +5429,9 @@ button.auth-forgot-link:disabled {
   border-radius: var(--radius-brand) var(--radius-brand) 0 0;
   width: 100%;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   animation: slide-up 0.25s ease-out;
   box-shadow: var(--shadow-brand-lg);
 }
@@ -5376,6 +5442,7 @@ button.auth-forgot-link:disabled {
     width: 100%;
     max-width: 480px;
     max-height: 80vh;
+    max-height: 80dvh;
     animation: modal-fade-in 0.2s ease-out;
   }
 }
@@ -5417,12 +5484,14 @@ button.auth-forgot-link:disabled {
 
 .bottom-sheet--large {
   max-height: 95vh;
+  max-height: 95dvh;
 }
 
 @media (min-width: 768px) {
   .bottom-sheet--large {
     max-width: 720px;
     max-height: 90vh;
+    max-height: 90dvh;
   }
 }
 
@@ -5642,6 +5711,7 @@ button.auth-forgot-link:disabled {
   top: var(--popover-top, 0);
   right: var(--popover-right, 0);
   max-height: calc(100vh - var(--spacing-xl) * 2);
+  max-height: calc(100dvh - var(--spacing-xl) * 2);
   overflow-y: auto;
   z-index: var(--z-popover-portal);
 }
@@ -6576,7 +6646,7 @@ button.auth-forgot-link:disabled {
 /* ── iArnold: composer ─────────────────────────────────────── */
 .ai-chat__composer-wrap {
   position: sticky;
-  bottom: calc(var(--spacing-5xl) + var(--spacing-sm));
+  bottom: var(--bottom-nav-offset);
   z-index: var(--z-sticky);
   margin-top: var(--spacing-lg);
   padding: var(--spacing-sm) 0;
@@ -6621,10 +6691,15 @@ button.auth-forgot-link:disabled {
   background: transparent;
   color: var(--text-primary);
   font-family: var(--font-family-brand);
-  font-size: var(--font-size-14);
+  /* 16px below 768 so focusing the composer does not trigger the iOS zoom */
+  font-size: var(--font-size-16);
   line-height: var(--line-height-body);
   resize: none;
   overflow-y: auto;
+}
+
+@media (min-width: 768px) {
+  .ai-chat__composer .ai-chat__input { font-size: var(--font-size-14); }
 }
 
 .ai-chat__composer .ai-chat__input:hover:not(:disabled),
@@ -6779,7 +6854,7 @@ button.auth-forgot-link:disabled {
 .ai-fab {
   position: fixed;
   right: var(--spacing-lg);
-  bottom: calc(var(--spacing-5xl) + var(--spacing-xl));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg));
   z-index: var(--z-sticky);
   display: flex;
   align-items: center;
@@ -6845,13 +6920,13 @@ button.auth-forgot-link:disabled {
 
 .iarnold-fab {
   position: sticky;
-  bottom: calc(var(--spacing-5xl) + var(--spacing-lg));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-sm));
   align-self: flex-end;
   z-index: var(--z-sticky);
 }
 
 .app-layout:has(.ai-fab) .iarnold-fab {
-  bottom: calc(var(--spacing-5xl) + var(--spacing-xl) + var(--spacing-4xl) + var(--spacing-sm));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + var(--spacing-4xl) + var(--spacing-sm));
 }
 
 @media (min-width: 768px) {
@@ -7366,10 +7441,10 @@ button.auth-forgot-link:disabled {
 /* ── Branding: Sticky footer ── */
 .branding-sticky-footer {
   position: sticky;
-  bottom: 0;
-  background: rgba(255, 255, 255, .92);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid var(--color-outline-variant);
+  bottom: var(--bottom-nav-offset);
+  z-index: var(--z-sticky);
+  background: var(--background-surface);
+  border-top: 1px solid var(--border-default);
   padding: var(--spacing-lg);
   display: flex;
   gap: var(--spacing-sm);
@@ -7389,7 +7464,6 @@ button.auth-forgot-link:disabled {
   .branding-sticky-footer {
     position: static;
     background: transparent;
-    backdrop-filter: none;
     border-top: none;
     padding: 0;
     justify-content: flex-end;
@@ -11615,18 +11689,19 @@ button.auth-forgot-link:disabled {
 
 .assign-footer {
   position: sticky;
-  bottom: 0;
+  bottom: var(--bottom-nav-offset);
   z-index: var(--z-sticky);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
-  padding-bottom: max(var(--spacing-lg), env(safe-area-inset-bottom));
+  padding-bottom: var(--spacing-lg);
 }
 
 .assign-footer__counter { color: var(--text-secondary); }
 
 @media (min-width: 768px) {
   .assign-footer {
+    bottom: 0;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -12050,10 +12125,9 @@ button.auth-forgot-link:disabled {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--bottom-nav-height);
+  bottom: var(--bottom-nav-offset);
   z-index: var(--z-sticky);
   padding: var(--spacing-sm) var(--spacing-lg);
-  padding-bottom: max(var(--spacing-sm), env(safe-area-inset-bottom));
   background: var(--md-surface);
   border-top: 1px solid var(--brand-divider);
 }
@@ -13015,7 +13089,8 @@ button.auth-forgot-link:disabled {
 
 .activity-period-bar {
   position: sticky;
-  top: 0;
+  /* Below the mobile top app bar; .main-content scrolls from 768px, where there is no top bar */
+  top: var(--top-app-bar-offset);
   z-index: var(--z-sticky);
   background: var(--md-surface);
   padding: var(--spacing-sm) 0;
@@ -13023,6 +13098,10 @@ button.auth-forgot-link:disabled {
   gap: var(--spacing-sm);
   align-items: center;
   border-bottom: 1px solid var(--brand-divider);
+}
+
+@media (min-width: 768px) {
+  .activity-period-bar { top: 0; }
 }
 
 .activity-content {
@@ -15910,13 +15989,14 @@ button.auth-forgot-link:disabled {
   background: var(--background-surface);
   color: var(--text-primary);
   font-family: var(--font-family-brand);
-  font-size: var(--font-size-14);
+  /* 16px below 768 so focusing a field does not trigger the iOS zoom; 14px from 768 */
+  font-size: var(--font-size-16);
   line-height: var(--line-height-body);
   transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
 @media (min-width: 768px) {
-  .input { min-height: var(--size-control); }
+  .input { min-height: var(--size-control); font-size: var(--font-size-14); }
 }
 
 textarea.input {
@@ -16413,7 +16493,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 .ds-modal__title { color: var(--text-primary); }
-.ds-modal__body { flex: 1; overflow-y: auto; padding: var(--spacing-md) var(--spacing-xl); }
+.ds-modal__body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-md) var(--spacing-xl); }
 
 .ds-modal__footer {
   display: flex;
@@ -16469,7 +16549,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 .ds-popover {
   position: fixed;
   right: 0;
-  bottom: var(--bottom-nav-height);
+  bottom: var(--bottom-nav-offset);
   left: 0;
   display: flex;
   flex-direction: column;
@@ -16491,7 +16571,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 .ds-popover__title { color: var(--text-primary); }
-.ds-popover__body { flex: 1; overflow-y: auto; padding: var(--spacing-sm) var(--spacing-xl); }
+.ds-popover__body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-sm) var(--spacing-xl); }
 
 .ds-popover__footer {
   display: flex;
@@ -16559,7 +16639,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 .feedback-widget {
   position: fixed;
   right: var(--spacing-lg);
-  bottom: calc(var(--bottom-nav-height) + var(--spacing-xl));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-xl));
   z-index: var(--z-sticky);
 }
 
@@ -16593,20 +16673,33 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 
 /* Stack above the AI FAB, and above the sticky iArnold FAB (which itself sits above the AI FAB) */
 .app-layout:has(.ai-fab) .feedback-widget {
-  bottom: calc(var(--spacing-5xl) + var(--spacing-xl) + var(--spacing-4xl) + var(--spacing-sm));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + var(--spacing-4xl) + var(--spacing-sm));
 }
 
 .app-layout:has(.iarnold-fab) .feedback-widget {
-  bottom: calc(var(--spacing-5xl) + var(--spacing-lg) + var(--spacing-4xl) + var(--spacing-sm));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-sm) + var(--spacing-4xl) + var(--spacing-sm));
 }
 
 .app-layout:has(.ai-fab):has(.iarnold-fab) .feedback-widget {
-  bottom: calc(var(--spacing-5xl) + var(--spacing-xl) + (var(--spacing-4xl) + var(--spacing-sm)) * 2);
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + (var(--spacing-4xl) + var(--spacing-sm)) * 2);
 }
 
-/* Reserve room under page content for the bubble */
+/* Reserve room under page content for the bubble and the iArnold FAB, so neither covers the last row */
 .app-layout:has(.feedback-widget) .main-content-inner {
-  padding-bottom: calc(var(--bottom-nav-height) + var(--spacing-xl) + var(--spacing-4xl) + var(--spacing-lg));
+  padding-bottom: calc(var(--bottom-nav-offset) + var(--spacing-xl) + var(--spacing-4xl) + var(--spacing-lg));
+}
+
+.app-layout:has(.ai-fab) .main-content-inner {
+  padding-bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + var(--spacing-4xl) + var(--spacing-lg));
+}
+
+.app-layout:has(.ai-fab):has(.feedback-widget) .main-content-inner {
+  padding-bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + (var(--spacing-4xl) + var(--spacing-sm)) * 2 + var(--spacing-lg));
+}
+
+/* The builder save FAB sits where the iArnold FAB would; on mobile the builder keeps its own FAB only */
+.app-layout:has(.builder-edit-fab) .ai-fab {
+  display: none;
 }
 
 /* Hide the bubble (unless its sheet is open) where a bottom action bar would sit under it */
@@ -16621,9 +16714,14 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 @media (min-width: 768px) {
-  .app-layout:has(.feedback-widget) .main-content-inner {
+  .app-layout:has(.feedback-widget) .main-content-inner,
+  .app-layout:has(.ai-fab) .main-content-inner {
     padding-bottom: calc(var(--spacing-2xl) + var(--spacing-4xl));
   }
+  .app-layout:has(.ai-fab):has(.feedback-widget) .main-content-inner {
+    padding-bottom: calc(var(--spacing-2xl) + (var(--spacing-4xl) + var(--spacing-sm)) * 2);
+  }
+  .app-layout:has(.builder-edit-fab) .ai-fab { display: flex; }
   .feedback-widget { bottom: var(--spacing-xl); }
   .app-layout:has(.ai-fab) .feedback-widget {
     bottom: calc(var(--spacing-2xl) + var(--spacing-4xl) + var(--spacing-sm));
@@ -16678,7 +16776,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 .ds-drawer__title { color: var(--text-primary); }
-.ds-drawer__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--spacing-md) var(--spacing-xl); }
+.ds-drawer__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-md) var(--spacing-xl); }
 
 .ds-drawer__footer {
   display: flex;
@@ -17343,7 +17441,7 @@ select.input { cursor: pointer; }
 .builder-save-hint--fab {
   position: fixed;
   right: var(--spacing-lg);
-  bottom: calc(var(--bottom-nav-height) + var(--spacing-lg) + var(--size-control-touch) + var(--spacing-sm));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + var(--size-control-touch) + var(--spacing-sm));
   z-index: var(--z-dropdown);
   max-width: calc(var(--spacing-5xl) * 3);
   padding: var(--spacing-xs) var(--spacing-sm);
@@ -17358,7 +17456,7 @@ select.input { cursor: pointer; }
 .btn.builder-edit-fab {
   position: fixed;
   right: var(--spacing-lg);
-  bottom: calc(var(--bottom-nav-height) + var(--spacing-lg));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg));
   z-index: var(--z-dropdown);
 }
 
@@ -17497,7 +17595,11 @@ select.input { cursor: pointer; }
   background: var(--background-surface);
   color: var(--text-primary);
   font-family: var(--font-family-brand);
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-16);
+}
+
+@media (min-width: 768px) {
+  .identity-chip-date-input { font-size: var(--font-size-14); }
 }
 
 .identity-chip-date-input:focus-visible { outline: none; border-color: var(--border-focus); box-shadow: var(--focus-ring); }
@@ -19184,8 +19286,6 @@ select.input { cursor: pointer; }
   border-radius: var(--radius-lg);
   background: var(--background-surface);
 }
-
-.charge-row:has(.row-menu-dropdown) { z-index: var(--z-dropdown); }
 
 .charge-row__identity { grid-area: identity; display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
 .charge-row__menu { grid-area: menu; }
@@ -21597,7 +21697,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 .prescription-footer {
   position: sticky;
-  bottom: calc(var(--bottom-nav-height) + var(--spacing-sm));
+  bottom: calc(var(--bottom-nav-offset) + var(--spacing-sm));
   z-index: var(--z-sticky);
   display: flex;
   flex-wrap: wrap;
@@ -21817,7 +21917,10 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .macro-table__compact { display: block; padding-left: calc(var(--spacing-sm) + var(--spacing-sm) + var(--spacing-2xs)); color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 400; }
 .macro-table__hint { color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 600; }
 .macro-table__fiber { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
-.goals-card .macro-table__input { width: calc(var(--spacing-5xl) + var(--spacing-lg)); min-height: var(--size-control-touch); padding: 0 var(--spacing-sm); font-size: var(--font-size-14); font-weight: 700; text-align: right; }
+.goals-card .macro-table__input { width: calc(var(--spacing-5xl) + var(--spacing-lg)); min-height: var(--size-control-touch); padding: 0 var(--spacing-sm); font-size: var(--font-size-16); font-weight: 700; text-align: right; }
+@media (min-width: 768px) {
+  .goals-card .macro-table__input { font-size: var(--font-size-14); }
+}
 .macro-table__remainder { display: inline-flex; flex-direction: column; align-items: flex-end; font-weight: 600; }
 .macro-table__remainder-tag { color: var(--text-brand); font-size: var(--font-size-12); font-weight: 700; letter-spacing: var(--tracking-wider); }
 .macro-dot { display: inline-block; width: calc(var(--spacing-sm) + var(--spacing-2xs)); height: calc(var(--spacing-sm) + var(--spacing-2xs)); margin-right: var(--spacing-sm); border-radius: var(--radius-sm); }
