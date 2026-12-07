@@ -148,6 +148,7 @@ const StudentsToolbar = ({ search, onSearch, statusFilter, onStatusFilter, sortB
       items={STATUS_FILTERS.map((filter) => ({ ...filter, count: counts[filter.id] }))}
       value={statusFilter}
       onChange={onStatusFilter}
+      wrap
     />
     <select
       className="input students-bar__sort"

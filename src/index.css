@@ -1872,8 +1872,10 @@ button.auth-forgot-link:disabled {
 }
 
 .card-title {
+  min-width: 0;
   font-size: var(--font-h2-size);
   font-weight: var(--font-h2-weight);
+  overflow-wrap: anywhere;
 }
 
 .card-subtitle {
@@ -2955,7 +2957,8 @@ button.auth-forgot-link:disabled {
 
 .info-value {
   margin-left: 0.5rem;
-  color: var(--color-on-surface);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .info-inline {
@@ -6304,7 +6307,9 @@ button.auth-forgot-link:disabled {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
-  color: var(--color-on-surface-variant, #49454f);
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 /* ── Import Platform Card ─────────────────────────────────────────── */
@@ -12756,24 +12761,34 @@ button.auth-forgot-link:disabled {
 }
 
 .admin-table th {
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-sm);
   text-align: left;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .admin-table td {
-  padding: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-sm);
   vertical-align: middle;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-subtle);
 }
 
+@media (min-width: 768px) {
+  .admin-table th { padding: var(--spacing-sm) var(--spacing-md); }
+  .admin-table td { padding: var(--spacing-md); }
+}
+
 .admin-table tbody tr:last-child td { border-bottom: 0; }
-.admin-table__sub { display: block; color: var(--text-secondary); }
+/* Long emails and names wrap inside the main cell instead of widening the row; the min width keeps it from collapsing to one letter when other columns force a scroll. */
+.admin-table td:first-child,
+.admin-table__email { overflow-wrap: anywhere; }
+.admin-table td:first-child:not(.admin-table__number) { min-width: calc(var(--spacing-5xl) * 1.5); }
+.admin-table__sub { display: block; color: var(--text-secondary); overflow-wrap: anywhere; }
 .admin-table__number { font-variant-numeric: tabular-nums; }
 .admin-table__actions { text-align: right; }
-.admin-table-wrap { padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); }
+/* Columns that still do not fit at 375px scroll inside the card instead of being clipped. */
+.admin-table-wrap { padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); overflow-x: auto; }
 .admin-table-wrap[aria-busy="true"] { opacity: var(--opacity-muted); }
 
 /* ============================================
@@ -12898,6 +12913,7 @@ button.auth-forgot-link:disabled {
 .manager-overview__meta {
   margin: 0;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .manager-overview__grid {
@@ -16292,7 +16308,8 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 .metric-card-support { margin-top: auto; }
 
 .metric-card-label { color: var(--text-primary); }
-.metric-card-value { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+/* Big totals (AiUsage, 10M+ tokens) break inside a 2-column phone card instead of spilling out of it. */
+.metric-card-value { min-width: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .metric-card-support { color: var(--text-secondary); }
 .metric-card--error .metric-card-value { color: var(--feedback-error-text); }
 .metric-card--warning .metric-card-value { color: var(--feedback-warning-text); }
@@ -16355,8 +16372,10 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 .column-chart__label {
+  display: flex;
+  justify-content: center;
+  min-height: calc(var(--font-size-12) * var(--line-height-caption));
   color: var(--text-secondary);
-  text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -16746,7 +16765,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 /* Admin feedback list: keep long messages readable without stretching the row */
-.admin-feedback__message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-feedback__message { min-width: calc(var(--spacing-5xl) * 2); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Drawer: right panel at >=1024px, bottom sheet below ── */
 .ds-drawer-overlay {
@@ -17095,12 +17114,14 @@ select.input { cursor: pointer; }
 
 .import-table tbody tr:last-child td,
 .invites-table tbody tr:last-child td { border-bottom: 0; }
+/* Long invite emails wrap inside the main cell so the row menu stays on screen. */
+.invites-table td:first-child { min-width: calc(var(--spacing-5xl) * 1.5); overflow-wrap: anywhere; }
 
 .import-table__check { width: var(--spacing-2xl); }
 .import-table__sub,
 .invites-table__sub { display: block; color: var(--text-secondary); }
 .invites-table__number { font-variant-numeric: tabular-nums; }
-.invites-table-wrap { padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); }
+.invites-table-wrap { padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); overflow-x: auto; }
 
 .pagination-bar {
   display: flex;
@@ -18257,16 +18278,22 @@ select.input { cursor: pointer; }
 .student-detail .metric-card { background: var(--background-surface); }
 .student-detail__metrics { margin-bottom: 0; }
 
+/* Header wraps on narrow cards so the action drops under the label instead of overflowing. */
 .metric-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-sm);
   min-width: 0;
 }
 
-.metric-card-header .row-menu-trigger,
-.metric-card-action { flex-shrink: 0; margin-right: calc(var(--spacing-sm) * -1); }
+.metric-card-header .row-menu-trigger { flex-shrink: 0; margin-right: calc(var(--spacing-sm) * -1); }
+.metric-card-action { flex-shrink: 0; }
+
+@media (min-width: 768px) {
+  .metric-card-action { margin-right: calc(var(--spacing-sm) * -1); }
+}
 
 .metric-skeleton { height: auto; min-height: calc(var(--spacing-5xl) + var(--spacing-2xl)); }
 
@@ -21161,7 +21188,7 @@ select.input { cursor: pointer; }
 .patients-list { overflow-x: auto; margin-top: var(--spacing-lg); }
 .patient-row__identity { display: flex; align-items: center; gap: var(--spacing-md); }
 .patient-row__text { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
-.patient-row__name { color: var(--text-primary); text-decoration: none; }
+.patient-row__name { color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; }
 a.patient-row__name:hover { color: var(--text-link); }
 .patient-row__meta { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); color: var(--text-secondary); }
 .patient-row__adherence { font-weight: 600; font-variant-numeric: tabular-nums; }

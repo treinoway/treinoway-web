@@ -65,6 +65,7 @@ const HistoryFilters = ({ counts, activeFilter, onChange }) => (
         .map(({ id, labelKey }) => ({ id, label: t(labelKey), count: counts[id] }))}
       value={activeFilter}
       onChange={onChange}
+      wrap
     />
   </div>
 );

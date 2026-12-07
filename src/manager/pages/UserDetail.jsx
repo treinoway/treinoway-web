@@ -111,7 +111,7 @@ const UserOverview = ({ overview, userId }) => {
           <MetricCard key={metric.key} label={metric.label} value={metric.value} />
         ))}
       </div>
-      <Segmented ariaLabel={t('manager.tabsLabel')} items={tabs} value={selected} onChange={setSelected} />
+      <Segmented ariaLabel={t('manager.tabsLabel')} items={tabs} value={selected} onChange={setSelected} wrap />
       <TabContent key={selected} tab={selected} userId={userId} />
     </div>
   );

@@ -49,6 +49,7 @@ const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, c
       items={FILTERS.map((item) => ({ ...item, count: counts[item.id] }))}
       value={filter}
       onChange={onFilterChange}
+      wrap
     />
   </div>
   );
