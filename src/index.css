@@ -16691,7 +16691,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 /* Hide the bubble (unless its sheet is open) where a bottom action bar would sit under it */
-.app-layout:has(.sticky-footer, .assign-footer, .branding-sticky-footer) .feedback-widget:not(:has(.ds-popover)) {
+.app-layout:has(.sticky-footer, .assign-footer, .branding-sticky-footer, .prescription-footer) .feedback-widget:not(:has(.ds-popover)) {
   display: none;
 }
 
@@ -21747,6 +21747,16 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .prescription-footer__actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); }
 .prescription-footer__button { flex: 1 1 auto; }
 .prescription-footer__published { flex: 1 1 auto; background: var(--background-brand-subtle); color: var(--text-brand); cursor: default; }
+.prescription-footer__status-icon--error { color: var(--feedback-error-text); }
+
+/* Compact phone bar: one row; the status shrinks to a truncated line, the actions keep their short labels */
+.prescription-footer--compact { flex-wrap: nowrap; gap: var(--spacing-sm); }
+.prescription-footer--compact .prescription-footer__status { flex: 1 1 auto; min-width: 0; padding-left: var(--spacing-xs); }
+.prescription-footer__status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prescription-footer--compact .prescription-footer__actions { flex: 0 0 auto; flex-wrap: nowrap; }
+.prescription-footer--compact .prescription-footer__button,
+.prescription-footer--compact .prescription-footer__published { flex: 0 0 auto; padding-inline: var(--spacing-md); }
+.prescription-footer__retry-icon { color: var(--text-link); }
 
 .goals-board,
 .guidance-board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--spacing-lg); }
@@ -21892,7 +21902,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .supplement-row__remove:hover { background: var(--background-surface-elevated); }
 .activity-item__remove:focus-visible,
 .supplement-row__remove:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.activity-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-md); padding: var(--spacing-md); border-radius: var(--radius-lg); background: var(--background-surface); }
+.activity-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); padding: var(--spacing-md); border-radius: var(--radius-lg); background: var(--background-surface); }
 .activity-form__name,
 .activity-form__actions { grid-column: 1 / -1; }
 .activity-form__actions { display: flex; justify-content: flex-end; gap: var(--spacing-sm); }
@@ -22041,6 +22051,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   .prescription-footer__actions { flex: 0 0 auto; }
   .prescription-footer__button,
   .prescription-footer__published { flex: 0 0 auto; }
+  .activity-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .goals-card,
   .guidance-card { padding: var(--spacing-xl); }
   .supplements-table__head {
@@ -22234,7 +22245,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   align-items: center;
   gap: var(--spacing-sm) var(--spacing-lg);
   width: 100%;
-  padding: var(--spacing-lg);
+  padding: var(--spacing-md);
   border: 0;
   background: transparent;
   color: var(--text-primary);
@@ -22245,7 +22256,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .nutri-meal__time { flex-shrink: 0; width: calc(var(--spacing-3xl) + var(--spacing-md)); font-size: var(--font-size-16); font-weight: 800; font-variant-numeric: tabular-nums; }
 .nutri-meal__text { display: flex; flex: 1 1 calc(var(--spacing-5xl) * 2); flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
 .nutri-meal__name { font-size: var(--font-body-large-size); font-weight: 700; }
-.nutri-meal__summary { overflow: hidden; color: var(--text-secondary); font-size: var(--font-size-14); text-overflow: ellipsis; white-space: nowrap; }
+.nutri-meal__summary { overflow: hidden; color: var(--text-secondary); font-size: var(--font-size-14); text-overflow: ellipsis; }
 .nutri-meal__counts { color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.06em; }
 .nutri-meal__kcal { min-width: calc(var(--spacing-5xl) + var(--spacing-md)); margin-left: auto; font-size: var(--font-size-16); font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
 .nutri-meal__chevron { flex-shrink: 0; color: var(--icon-default); transition: transform var(--duration-fast) var(--ease-standard); }
@@ -22270,7 +22281,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 }
 .nutri-add-meal:hover { background: var(--background-brand-subtle); }
 
-/* Items table of an expanded meal (stacked rows on mobile) */
+/* Items table of an expanded meal (stacked rows on phones, a real table from 768px) */
 .nutri-items { width: 100%; border-collapse: collapse; }
 .nutri-items th {
   padding: var(--spacing-sm) var(--spacing-xs);
@@ -22281,18 +22292,14 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   letter-spacing: 0.08em;
   text-align: left;
 }
-.nutri-items td { padding: var(--spacing-md) var(--spacing-xs); border-top: 1px solid var(--border-subtle); font-size: var(--font-size-16); font-variant-numeric: tabular-nums; vertical-align: middle; }
-.nutri-items th:first-child,
-.nutri-items td:first-child { padding-left: var(--spacing-lg); }
-.nutri-items th:last-child,
-.nutri-items td:last-child { padding-right: var(--spacing-lg); }
+.nutri-items td { font-variant-numeric: tabular-nums; vertical-align: middle; }
+.nutri-items th:first-child { padding-left: var(--spacing-lg); }
+.nutri-items th:last-child { padding-right: var(--spacing-lg); }
 .nutri-items__row--open td { background: var(--background-surface-elevated); }
-.nutri-items__editor > td { padding: 0 var(--spacing-lg) var(--spacing-lg); background: var(--background-surface-elevated); border-top: 0; }
+.nutri-items__editor > td { background: var(--background-surface-elevated); }
 .nutri-items__food { min-width: calc(var(--spacing-5xl) * 3); }
 .nutri-items__name { display: block; font-weight: 700; overflow-wrap: anywhere; }
 .nutri-items__measure { display: block; color: var(--text-secondary); font-size: var(--font-size-14); }
-.nutri-items__swaps { width: calc(var(--spacing-5xl) * 2 - var(--spacing-md)); }
-.nutri-items__menu { width: var(--size-control-touch); }
 .nutri-pill {
   width: 100%;
   min-height: calc(var(--size-control) - var(--spacing-xs));
@@ -22389,48 +22396,39 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .nutri-soon { text-align: center; padding: var(--spacing-3xl) var(--spacing-lg); }
 
 /* Meus Pacientes / Meus alimentos */
-.nutri-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing-5xl) * 2), 1fr)); gap: var(--spacing-md); }
+.nutri-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm); }
+.nutri-stats .nutri-kpi { justify-content: space-between; padding: var(--spacing-md) var(--spacing-sm); }
+.nutri-stats .nutri-eyebrow { overflow-wrap: anywhere; }
 .nutri-table { width: 100%; border-collapse: collapse; }
 .nutri-table th { padding: var(--spacing-md) var(--spacing-sm); background: var(--background-surface-elevated); color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.08em; text-align: left; }
-.nutri-table td { padding: var(--spacing-md) var(--spacing-sm); border-top: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; vertical-align: middle; }
-.nutri-table th:first-child,
-.nutri-table td:first-child { padding-left: var(--spacing-lg); }
-.nutri-table th:last-child,
-.nutri-table td:last-child { padding-right: var(--spacing-lg); }
+.nutri-table td { font-variant-numeric: tabular-nums; vertical-align: middle; }
+.nutri-table th:first-child { padding-left: var(--spacing-lg); }
+.nutri-table th:last-child { padding-right: var(--spacing-lg); }
 .nutri-table tbody tr:hover { background: var(--background-surface-elevated); }
 .patient-row__adherence { display: flex; flex-direction: column; }
 .patient-row__percent { color: var(--text-primary); font-size: var(--font-size-16); font-weight: 800; }
 
-@media (max-width: 767px) {
-  .nutri-items,
-  .nutri-items tbody,
-  .nutri-table,
-  .nutri-table tbody { display: block; }
-  .nutri-items thead,
-  .nutri-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .nutri-items tr,
-  .nutri-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm) var(--spacing-md); position: relative; padding: var(--spacing-md) var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
-  .nutri-items td,
-  .nutri-table td { display: block; padding: 0; border-top: 0; font-size: var(--font-size-14); }
-  .nutri-items th:first-child,
-  .nutri-items td:first-child,
-  .nutri-items td:last-child,
-  .nutri-table td:first-child,
-  .nutri-table td:last-child { padding: 0; }
-  .nutri-items td:first-child,
-  .nutri-table td:first-child { grid-column: 1 / -1; padding-right: var(--size-control-touch); }
-  .nutri-items td[data-label]::before,
-  .nutri-table td[data-label]::before { content: attr(data-label); display: block; color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.08em; }
-  .nutri-items td.nutri-items__swaps { grid-column: span 2; width: auto; }
-  .nutri-items td.nutri-items__menu,
-  .nutri-table td:last-child { position: absolute; top: var(--spacing-xs); right: var(--spacing-xs); width: auto; }
-  .nutri-items tr.nutri-items__editor { display: block; padding: 0; border-top: 0; }
-  .nutri-items__editor > td { padding: 0 var(--spacing-md) var(--spacing-md); }
-  .nutri-items td.nutri-items__food { padding-right: var(--size-control-touch); }
-  .nutri-table td[data-label="Plano"] { grid-column: span 2; }
-  .nutri-meal__toggle { padding: var(--spacing-md); }
-  .nutri-meal__summary { white-space: normal; }
-}
+/* Nutrition tables (meal items, patients, foods): stacked card rows on phones, real tables from 768px */
+.nutri-items,
+.nutri-items tbody,
+.nutri-table,
+.nutri-table tbody { display: block; }
+.nutri-items thead,
+.nutri-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nutri-items tr,
+.nutri-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm) var(--spacing-md); position: relative; padding: var(--spacing-md) var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
+.nutri-items td,
+.nutri-table td { display: block; padding: 0; border-top: 0; font-size: var(--font-size-14); }
+.nutri-items td:first-child,
+.nutri-table td:first-child { grid-column: 1 / -1; padding-right: var(--size-control-touch); }
+.nutri-items td[data-label]::before,
+.nutri-table td[data-label]::before { content: attr(data-label); display: block; color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 700; letter-spacing: 0.08em; }
+.nutri-items td.nutri-items__swaps { grid-column: span 2; }
+.nutri-items td.nutri-items__menu,
+.nutri-table td:last-child { position: absolute; top: var(--spacing-xs); right: var(--spacing-xs); }
+.nutri-items tr.nutri-items__editor { display: block; padding: 0; border-top: 0; }
+.nutri-items tr.nutri-items__editor > td { padding: 0 var(--spacing-md) var(--spacing-md); border-top: 0; }
+.nutri-table td[data-label="Plano"] { grid-column: span 2; }
 
 @media (min-width: 768px) {
   .nutri-hero { padding: var(--spacing-xl) var(--spacing-xl) 0; }
@@ -22440,6 +22438,33 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   .nutri-card { padding: var(--spacing-xl); }
   .nutri-card--table { padding: 0; }
   .nutri-meal__toggle { padding: var(--spacing-lg) var(--spacing-xl); }
+  .nutri-meal__summary { white-space: nowrap; }
+  .nutri-stats { gap: var(--spacing-md); }
+  .nutri-stats .nutri-kpi { padding: var(--spacing-md) var(--spacing-lg); }
+  .nutri-items,
+  .nutri-table { display: table; }
+  .nutri-items tbody,
+  .nutri-table tbody { display: table-row-group; }
+  .nutri-items thead,
+  .nutri-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .nutri-items tr,
+  .nutri-table tr { display: table-row; position: static; padding: 0; border-top: 0; }
+  .nutri-items td,
+  .nutri-table td { display: table-cell; border-top: 1px solid var(--border-subtle); }
+  .nutri-items td { padding: var(--spacing-md) var(--spacing-xs); font-size: var(--font-size-16); }
+  .nutri-table td { padding: var(--spacing-md) var(--spacing-sm); }
+  .nutri-items td:first-child { padding-right: var(--spacing-xs); padding-left: var(--spacing-lg); }
+  .nutri-table td:first-child { padding-right: var(--spacing-sm); padding-left: var(--spacing-lg); }
+  .nutri-items td:last-child,
+  .nutri-table td:last-child { padding-right: var(--spacing-lg); }
+  .nutri-items td.nutri-items__menu,
+  .nutri-table td:last-child { position: static; }
+  .nutri-items td[data-label]::before,
+  .nutri-table td[data-label]::before { content: none; }
+  .nutri-items__swaps { width: calc(var(--spacing-5xl) * 2 - var(--spacing-md)); }
+  .nutri-items__menu { width: var(--size-control-touch); }
+  .nutri-items tr.nutri-items__editor { display: table-row; }
+  .nutri-items tr.nutri-items__editor > td { padding: 0 var(--spacing-lg) var(--spacing-lg); }
   .nutri-meal__footer { padding: var(--spacing-sm) var(--spacing-xl) var(--spacing-md); }
   .nutri-swap__row {
     grid-template-columns: minmax(calc(var(--spacing-5xl) * 2), 1fr) var(--spacing-5xl) minmax(0, auto) var(--size-control-touch);

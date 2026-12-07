@@ -236,3 +236,35 @@ describe('FoodSearchCombobox (DS new component)', () => {
     });
   });
 });
+
+// Answers matchMedia as a mouse-driven (fine pointer) desktop: only pointer: fine and hover: hover match.
+const stubFinePointer = () => {
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({
+    matches: /pointer:\s*fine|hover:\s*hover/.test(query),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })));
+};
+
+describe('FoodSearchCombobox keyboard hint availability', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the shortcut hint on a fine pointer device', () => {
+    stubFinePointer();
+    render(<Host />);
+
+    expect(window.matchMedia).toHaveBeenCalledWith('(pointer: coarse)');
+    expect(screen.getByText('↑↓ navega · Enter adiciona com a porção · Esc fecha')).toBeInTheDocument();
+  });
+
+  it('shows the shortcut hint when matchMedia is unavailable', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    render(<Host />);
+
+    expect(screen.getByText('↑↓ navega · Enter adiciona com a porção · Esc fecha')).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+  });
+});
