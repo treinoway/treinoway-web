@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { Search } from 'lucide-react';
 import { getExerciseTypeLabel } from '../../constants/exerciseTypes';
 import useExerciseTemplateSearch from '../../hooks/useExerciseTemplateSearch';
+import { isCoarsePointer } from '../../utils/pointer';
 
 // Lowercases and strips accents so "elevacao" matches "Elevação".
 const normalize = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -55,7 +56,7 @@ const TemplateSearchCombobox = ({ templates, onPick }) => {
   );
 
   useEffect(() => {
-    inputRef.current?.focus();
+    if (!isCoarsePointer()) inputRef.current?.focus();
   }, []);
 
   const activeId = open && activeIndex >= 0 ? `${baseId}-opt-${activeIndex}` : undefined;

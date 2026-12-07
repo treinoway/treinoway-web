@@ -1,38 +1,30 @@
 import PropTypes from 'prop-types';
+import Modal from './ds/Modal';
 import ExerciseTemplateForm from './ExerciseTemplateForm';
 
+// DS Modal that creates or edits an exercise template; the form's Cancelar/Salvar sit in the fixed modal footer.
 const CreateExerciseTemplateModal = ({ open, onClose, onSuccess, exerciseTemplate, isAdmin = false }) => {
   if (!open) return null;
 
   const modalTitle = exerciseTemplate?.id ? 'Editar exercício' : 'Criar exercício';
 
+  const handleSuccess = (result) => {
+    onClose();
+    onSuccess?.(result);
+  };
+
   return (
-    <div className="overlay">
-      <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="bottom-sheet-header">
-          <h2 className="bottom-sheet-title">{modalTitle}</h2>
-          <button
-            className="bottom-sheet-close"
-            onClick={onClose}
-            aria-label="Fechar"
-            type="button"
-          >
-            ✕
-          </button>
-        </div>
-        <div className="bottom-sheet-body">
-          <ExerciseTemplateForm
-            exerciseTemplate={exerciseTemplate}
-            onSuccess={(result) => {
-              onClose();
-              onSuccess?.(result);
-            }}
-            onCancel={onClose}
-            isAdmin={isAdmin}
-          />
-        </div>
-      </div>
-    </div>
+    <ExerciseTemplateForm
+      exerciseTemplate={exerciseTemplate}
+      onSuccess={handleSuccess}
+      onCancel={onClose}
+      isAdmin={isAdmin}
+      renderFrame={({ form, actions }) => (
+        <Modal title={modalTitle} onClose={onClose} footer={actions}>
+          {form}
+        </Modal>
+      )}
+    />
   );
 };
 

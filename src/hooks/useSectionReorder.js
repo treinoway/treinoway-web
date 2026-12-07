@@ -4,6 +4,7 @@ import { translateError } from '../i18n';
 import { sortSections } from '../utils/anamnesisEditor';
 import api from '../api/axios';
 
+// Sections with `sourceId` moved to the position of `targetId`; null when either is missing.
 const moveSection = (sections, sourceId, targetId) => {
   const sourceIndex = sections.findIndex((s) => s.id === sourceId);
   const targetIndex = sections.findIndex((s) => s.id === targetId);
@@ -14,7 +15,7 @@ const moveSection = (sections, sourceId, targetId) => {
   return reordered;
 };
 
-/** Native drag & drop reorder of the outline sections (optimistic, rolls back on failure). */
+/** Reorders the outline sections by native drag & drop or one step up/down (optimistic, reloads on failure). */
 const useSectionReorder = ({ anamnesisId, anamnesis, setAnamnesis, refetch }) => {
   const { showToast } = useToast();
   const dragSourceRef = useRef(null);
@@ -49,7 +50,15 @@ const useSectionReorder = ({ anamnesisId, anamnesis, setAnamnesis, refetch }) =>
     onDragEnd: () => setDragOverId(null),
   });
 
-  return { dragOverId, getDragHandlers };
+  const moveSectionBy = async (sectionId, offset) => {
+    const sorted = sortSections(anamnesis.sections);
+    const target = sorted[sorted.findIndex((s) => s.id === sectionId) + offset];
+    if (!target || target.id === sectionId) return;
+    const reordered = moveSection(sorted, sectionId, target.id);
+    if (reordered) await persistOrder(reordered);
+  };
+
+  return { dragOverId, getDragHandlers, moveSectionBy };
 };
 
 export default useSectionReorder;

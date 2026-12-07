@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import {
   DndContext,
-  PointerSensor,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   closestCenter,
@@ -11,6 +13,7 @@ import {
 } from '@dnd-kit/core';
 import {
   SortableContext,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
@@ -48,7 +51,7 @@ import useBisetCreate from '../../hooks/useBisetCreate';
 import useExerciseReorder from '../../hooks/useExerciseReorder';
 import useDismissablePopover from '../../hooks/useDismissablePopover';
 import useAnchoredPopoverPosition, {
-  placeBelowStart,
+  placeBelowStartClamped,
   placeFlipEnd,
   placeFlipStart,
 } from '../../hooks/useAnchoredPopoverPosition';
@@ -114,7 +117,7 @@ const IdentityChipPopover = ({
 
   const handleDismiss = useCallback(() => setOpen(false), []);
   useDismissablePopover({ open, refs: [triggerRef, popoverRef], onDismiss: handleDismiss });
-  useAnchoredPopoverPosition({ open, triggerRef, popoverRef, place: placeBelowStart });
+  useAnchoredPopoverPosition({ open, triggerRef, popoverRef, place: placeBelowStartClamped });
 
   const handleSelect = (v) => {
     onChange(v || null);
@@ -228,7 +231,7 @@ const IdentityChipDate = ({ label, value, onChange, required, emptyLabel }) => {
 
   const handleDismiss = useCallback(() => setOpen(false), []);
   useDismissablePopover({ open, refs: [triggerRef, popoverRef], onDismiss: handleDismiss });
-  useAnchoredPopoverPosition({ open, triggerRef, popoverRef, place: placeBelowStart });
+  useAnchoredPopoverPosition({ open, triggerRef, popoverRef, place: placeBelowStartClamped });
 
   useEffect(() => {
     if (open && inputRef.current) {
@@ -752,7 +755,7 @@ const smoothScrollTo = (el, block = 'start') => {
  * itself is the edit affordance. The same builder serves bi-set members and
  * standalone rows.
  */
-const buildExerciseRowMenu = ({ ex, onAddSubstitute, onDelete }) => {
+const buildExerciseRowMenu = ({ ex, onAddSubstitute, onDelete, moveItems = [] }) => {
   const items = [];
   if (onAddSubstitute) {
     items.push({
@@ -760,8 +763,18 @@ const buildExerciseRowMenu = ({ ex, onAddSubstitute, onDelete }) => {
       onClick: () => onAddSubstitute(ex),
     });
   }
+  items.push(...moveItems);
   if (onDelete) items.push({ label: 'Remover', danger: true, onClick: () => onDelete(ex) });
   return items;
+};
+
+// "Mover para cima/baixo" row-menu items for the entry at `entryIndex` (touch/keyboard fallback to drag); none with a single entry.
+const buildMoveItems = ({ entryIndex, entryCount, onMove }) => {
+  if (!onMove || entryCount < 2) return [];
+  return [
+    { label: 'Mover para cima', disabled: entryIndex === 0, onClick: () => onMove(-1) },
+    { label: 'Mover para baixo', disabled: entryIndex === entryCount - 1, onClick: () => onMove(1) },
+  ];
 };
 
 // ─── SubstituteRow ────────────────────────────────────────────────────────────
@@ -839,6 +852,7 @@ const ExerciseRowWithSubstitutes = ({
   onDeleteSubstitute,
   onEditSubstitute,
   dragHandle,
+  moveItems,
 }) => {
   const substitutes = Array.isArray(ex.substitutes) ? ex.substitutes : [];
   const supportsSubstitutes = mode === 'protocol';
@@ -846,7 +860,7 @@ const ExerciseRowWithSubstitutes = ({
 
   const menuItems = readOnly || selectionMode
     ? null
-    : buildExerciseRowMenu({ ex, onAddSubstitute, onDelete });
+    : buildExerciseRowMenu({ ex, onAddSubstitute, onDelete, moveItems });
 
   const selectionDisabled =
     selectionMode && !selected && (atSelectionLimit || !!ex.supersetGroupId);
@@ -914,6 +928,7 @@ ExerciseRowWithSubstitutes.propTypes = {
   onDeleteSubstitute: PropTypes.func,
   onEditSubstitute: PropTypes.func,
   dragHandle: PropTypes.node,
+  moveItems: PropTypes.arrayOf(PropTypes.object),
 };
 
 ExerciseRowWithSubstitutes.defaultProps = {
@@ -930,6 +945,7 @@ ExerciseRowWithSubstitutes.defaultProps = {
   onDeleteSubstitute: null,
   onEditSubstitute: null,
   dragHandle: null,
+  moveItems: [],
 };
 
 // Template-context bi-set transport; module-level so the hook identity is stable.
@@ -1030,6 +1046,7 @@ const BisetGroupBlock = ({
   onDeleteSubstitute,
   onEditSubstitute,
   dragHandle,
+  moveItems,
 }) => {
   const roundRest = members[0]?.supersetRestInterval ?? members[members.length - 1]?.restInterval ?? null;
   const canEditGroup = !readOnly && !selectionMode;
@@ -1064,7 +1081,7 @@ const BisetGroupBlock = ({
         const expanded = expandedSubstituteIds?.has(member.id);
         const menuItems = readOnly || selectionMode
           ? null
-          : buildExerciseRowMenu({ ex: member, onAddSubstitute, onDelete });
+          : buildExerciseRowMenu({ ex: member, onAddSubstitute, onDelete, moveItems });
 
         const selected = selectedIds?.includes(member.id) || false;
         // Members already in a group are disabled in selection mode unless
@@ -1147,6 +1164,7 @@ BisetGroupBlock.propTypes = {
   onEditSubstitute: PropTypes.func,
   onToggleSubstitutes: PropTypes.func,
   dragHandle: PropTypes.node,
+  moveItems: PropTypes.arrayOf(PropTypes.object),
 };
 
 BisetGroupBlock.defaultProps = {
@@ -1165,11 +1183,16 @@ BisetGroupBlock.defaultProps = {
   onDeleteSubstitute: null,
   onEditSubstitute: null,
   dragHandle: null,
+  moveItems: [],
 };
 
 // ─── TrainingItem ─────────────────────────────────────────────────────────────
 
 const MAX_BISET_MEMBERS = 6;
+
+// Drag activation: a mouse drag starts after 4px so a click still opens the row; a touch needs a 250ms long press (5px tolerance) so swiping still scrolls.
+const MOUSE_ACTIVATION = { distance: 4 };
+const TOUCH_ACTIVATION = { delay: 250, tolerance: 5 };
 
 // ─── SortableExerciseEntry ────────────────────────────────────────────────────
 
@@ -1184,7 +1207,7 @@ const MAX_BISET_MEMBERS = 6;
  * The handle ReactNode is injected into children as the `dragHandle` prop so
  * the row/block can place it at the leading edge.
  */
-const SortableExerciseEntry = ({ id, disabled, children }) => {
+const SortableExerciseEntry = ({ id, disabled, hideHandle, children }) => {
   const {
     attributes,
     listeners,
@@ -1213,16 +1236,15 @@ const SortableExerciseEntry = ({ id, disabled, children }) => {
     .filter(Boolean)
     .join(' ');
 
-  // The handle is the sole drag-activation target. When disabled it renders
-  // as a non-interactive visual indicator (aria-hidden).
-  const dragHandle = disabled ? (
+  const disabledHandle = hideHandle ? null : (
     <span
       className="exercise-drag-handle exercise-drag-handle--disabled"
       aria-hidden="true"
     >
       <GripVertical size={16} strokeWidth={2} />
     </span>
-  ) : (
+  );
+  const dragHandle = disabled ? disabledHandle : (
     <span
       ref={setActivatorNodeRef}
       className={`exercise-drag-handle${isDragging ? ' exercise-drag-handle--grabbing' : ''}`}
@@ -1250,11 +1272,13 @@ const SortableExerciseEntry = ({ id, disabled, children }) => {
 SortableExerciseEntry.propTypes = {
   id: PropTypes.string.isRequired,
   disabled: PropTypes.bool,
+  hideHandle: PropTypes.bool,
   children: PropTypes.node.isRequired,
 };
 
 SortableExerciseEntry.defaultProps = {
   disabled: false,
+  hideHandle: false,
 };
 
 // Status of a training card: empty / partial (< 3 exercises) / ready. Shown as a Tag badge.
@@ -1309,6 +1333,7 @@ const TrainingItem = ({
     handleDragStart,
     handleDragEnd,
     handleDragCancel,
+    moveEntry,
   } = useExerciseReorder({
     trainingId: training.id,
     exercises: canonicalExercises,
@@ -1317,19 +1342,10 @@ const TrainingItem = ({
     onRefetchTraining,
   });
 
-  // dnd-kit sensors:
-  //   Desktop (mouse) — pointer with a tiny 4px distance tolerance so a
-  //   normal click does NOT activate drag. The row's onClick fires if the
-  //   pointer moves less than 4px before release.
-  //   Mobile (touch) — pointer with a 250 ms delay + 6px tolerance. The
-  //   delay creates the "long-press" feel; moving >6px before the timer
-  //   fires cancels the drag so normal scroll is unaffected.
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 4,
-      },
-    })
+    useSensor(MouseSensor, { activationConstraint: MOUSE_ACTIVATION }),
+    useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   const letter = TRAINING_LETTERS[index] || String(index + 1);
@@ -1676,9 +1692,13 @@ const TrainingItem = ({
                   <div className="exercise-list-wide" role="list" aria-label="Exercícios">
                     {(() => {
                       let runningIndex = 0;
-                      return renderEntries.map((entry) => {
+                      return renderEntries.map((entry, entryIndex) => {
                         // Drag is disabled while selectionMode is active or readOnly.
                         const dragDisabled = readOnly || selectionMode;
+                        const entryId = entry.kind === 'single' ? entry.ex.id : entry.members[0].id;
+                        const moveItems = dragDisabled
+                          ? []
+                          : buildMoveItems({ entryIndex, entryCount: renderEntries.length, onMove: (offset) => moveEntry(entryId, offset) });
 
                         if (entry.kind === 'single') {
                           const ex = entry.ex;
@@ -1689,6 +1709,7 @@ const TrainingItem = ({
                               key={ex.id}
                               id={ex.id}
                               disabled={dragDisabled}
+                              hideHandle={readOnly}
                             >
                               <ExerciseRowWithSubstitutes
                                 ex={ex}
@@ -1710,6 +1731,7 @@ const TrainingItem = ({
                                   supportsSubstitutes ? handleDeleteSubstitute : null
                                 }
                                 onEditSubstitute={supportsSubstitutes ? handleEditSubstitute : null}
+                                moveItems={moveItems}
                               />
                             </SortableExerciseEntry>
                           );
@@ -1724,6 +1746,7 @@ const TrainingItem = ({
                             key={entry.groupId}
                             id={groupSortableId}
                             disabled={dragDisabled}
+                            hideHandle={readOnly}
                           >
                             <BisetGroupBlock
                               groupId={entry.groupId}
@@ -1748,6 +1771,7 @@ const TrainingItem = ({
                                 supportsSubstitutes ? handleDeleteSubstitute : null
                               }
                               onEditSubstitute={supportsSubstitutes ? handleEditSubstitute : null}
+                              moveItems={moveItems}
                             />
                           </SortableExerciseEntry>
                         );
@@ -1920,6 +1944,8 @@ const BuilderTopbar = ({
     return editProtocolId ? 'Concluir' : 'Salvar rotina';
   })();
   const statusTone = saveStatusLabel.startsWith('Rascunho salvo') ? 'success' : 'neutral';
+  const saveStatusBadge = <Badge variant="tag" tone={statusTone}>{saveStatusLabel}</Badge>;
+  const showMobileSaveStatus = !readOnly && !isDesktop;
 
   return (
     <div className={`builder-topbar${scrolled ? ' builder-topbar--scrolled' : ''}`} aria-hidden={behindModal || undefined}>
@@ -1974,6 +2000,7 @@ const BuilderTopbar = ({
             )}
           </div>
         )}
+        {showMobileSaveStatus && <div className="builder-save-status-mobile">{saveStatusBadge}</div>}
       </div>
 
       {/* Mobile-only: import shortcut (protocol create and edit mode) */}
@@ -2024,7 +2051,7 @@ const BuilderTopbar = ({
           </>
         ) : (
           <>
-            <Badge variant="tag" tone={statusTone}>{saveStatusLabel}</Badge>
+            {isDesktop && saveStatusBadge}
             {isProtocol && onImportTemplate && (
               <button
                 type="button"

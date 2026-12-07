@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '../../test/test-utils';
 import userEvent from '@testing-library/user-event';
 import TemplateSearchCombobox from './TemplateSearchCombobox';
@@ -140,5 +140,51 @@ describe('TemplateSearchCombobox — server search and a11y', () => {
     await user.keyboard('{ArrowDown}');
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+});
+
+// Answers matchMedia with `coarse` for the pointer query and false for everything else.
+const stubPointer = (coarse) => {
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({
+    matches: /pointer:\s*coarse/.test(query) ? coarse : false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })));
+};
+
+describe('TemplateSearchCombobox — focus on open by pointer type', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.get.mockResolvedValue({ data: { data: [], total: 0 } });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('does not focus the search on a touch (coarse pointer) device, so the keyboard stays down', () => {
+    stubPointer(true);
+    render(<TemplateSearchCombobox templates={TEMPLATES} onPick={vi.fn()} />);
+
+    expect(getCombobox()).not.toHaveFocus();
+  });
+
+  it('focuses the search with a mouse (fine pointer)', () => {
+    stubPointer(false);
+    render(<TemplateSearchCombobox templates={TEMPLATES} onPick={vi.fn()} />);
+
+    expect(getCombobox()).toHaveFocus();
+  });
+
+  it('still opens the list when a touch user taps the search and types', async () => {
+    stubPointer(true);
+    const user = userEvent.setup();
+    render(<TemplateSearchCombobox templates={TEMPLATES} onPick={vi.fn()} />);
+
+    await user.click(getCombobox());
+    await user.keyboard('prancha');
+
+    expect(await screen.findByRole('option', { name: /Prancha/ })).toBeInTheDocument();
   });
 });

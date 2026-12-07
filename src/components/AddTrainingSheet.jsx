@@ -7,6 +7,7 @@ import useDiscardGuard from '../hooks/useDiscardGuard';
 import WeekDayPicker from './routineBuilder/WeekDayPicker';
 import Segmented from './ds/Segmented';
 import { TRAINING_CATEGORY_OPTIONS, TRAINING_CATEGORY_LABEL } from '../constants/trainingCategories';
+import { isCoarsePointer } from '../utils/pointer';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -149,7 +150,7 @@ const AddTrainingSheet = ({
 
   // Focus the first field on open (Escape / focus trap come from <Drawer>)
   useEffect(() => {
-    if (!open) return;
+    if (!open || isCoarsePointer()) return;
     const raf = requestAnimationFrame(() => {
       if (firstFieldRef.current) firstFieldRef.current.focus();
     });
