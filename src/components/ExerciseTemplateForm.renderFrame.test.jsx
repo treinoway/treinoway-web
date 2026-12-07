@@ -148,3 +148,64 @@ describe('ExerciseTemplateForm — name autofocus by pointer type', () => {
     expect(screen.getByLabelText(/nome/i)).not.toHaveFocus();
   });
 });
+
+// Creates a promise plus its resolve/reject handles, to hold a request pending.
+const deferred = () => {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+};
+
+// Frame that also exposes the `saving` flag it receives as a status line.
+const renderSavingFrame = ({ form, actions, saving }) => (
+  <>
+    {form}
+    {actions}
+    <p role="status" aria-label="Estado do envio">{saving ? 'enviando' : 'parado'}</p>
+  </>
+);
+
+// The status line rendered from the frame's `saving` argument.
+const savingStatus = () => screen.getByRole('status', { name: 'Estado do envio' });
+
+// Types a name and clicks Salvar, leaving the request held by `request`.
+const submitWith = async (user, request) => {
+  api.post.mockReturnValue(request.promise);
+  render(<ExerciseTemplateForm onCancel={vi.fn()} onSuccess={vi.fn()} renderFrame={renderSavingFrame} />);
+  await user.type(screen.getByLabelText(/nome/i), 'Agachamento livre');
+  await user.click(screen.getByRole('button', { name: 'Salvar' }));
+};
+
+describe('ExerciseTemplateForm — renderFrame saving flag', () => {
+  it('passes saving false before any submit', () => {
+    render(<ExerciseTemplateForm onCancel={vi.fn()} renderFrame={renderSavingFrame} />);
+
+    expect(savingStatus()).toHaveTextContent('parado');
+  });
+
+  it('passes saving true while the request is pending and false after it succeeds', async () => {
+    const user = userEvent.setup();
+    const request = deferred();
+    await submitWith(user, request);
+
+    await waitFor(() => expect(savingStatus()).toHaveTextContent('enviando'));
+    expect(api.post).toHaveBeenCalledTimes(1);
+
+    await act(async () => { request.resolve({ data: { id: 'tpl-1', name: 'Agachamento livre' } }); });
+
+    await waitFor(() => expect(savingStatus()).toHaveTextContent('parado'));
+  });
+
+  it('passes saving false again after the request fails', async () => {
+    const user = userEvent.setup();
+    const request = deferred();
+    await submitWith(user, request);
+    await waitFor(() => expect(savingStatus()).toHaveTextContent('enviando'));
+
+    await act(async () => { request.reject(Object.assign(new Error('fail'), { userMessage: 'Não foi possível salvar.' })); });
+
+    await waitFor(() => expect(savingStatus()).toHaveTextContent('parado'));
+    expect(mockShowToast).toHaveBeenCalledWith('Não foi possível salvar.', 'error');
+  });
+});
