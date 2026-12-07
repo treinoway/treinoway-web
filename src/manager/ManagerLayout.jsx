@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, BarChart3, LayoutDashboard, Mail, Megaphone, MessageSquare, Users, UsersRound, Video } from 'lucide-react';
 import Badge from '../components/ds/Badge';
 import useManagerPendingCounts from '../hooks/useManagerPendingCounts';
+import useMediaQuery from '../hooks/useMediaQuery';
 import { SIDEBAR_BADGE_MAX } from '../constants/finance';
 import { t } from '../i18n';
 
@@ -32,14 +34,22 @@ const isCurrent = (item, pathname) => {
 // Count shown on a nav item pill, capped like the app sidebar badges.
 const pillText = (count) => (count > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(count));
 
-// One side-nav entry: icon, label and, when there is something pending, a count pill.
-const ManagerNavItem = ({ item, current, count }) => (
-  <Link to={item.path} className="nav-item" aria-current={current ? 'page' : undefined}>
-    <item.Icon className="nav-item__icon" size={20} strokeWidth={2} aria-hidden="true" />
-    <span className="nav-item__label">{t(`manager.nav.${item.id}`)}</span>
-    {count > 0 && <Badge tone="brand" variant="tag" className="nav-item__count">{pillText(count)}</Badge>}
-  </Link>
-);
+// One side-nav entry: icon, label and a pending-count pill; on the mobile strip the current entry scrolls into view.
+const ManagerNavItem = ({ item, current, count, inStrip }) => {
+  const linkRef = useRef(null);
+
+  useEffect(() => {
+    if (inStrip && current) linkRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [inStrip, current]);
+
+  return (
+    <Link ref={linkRef} to={item.path} className="nav-item" aria-current={current ? 'page' : undefined}>
+      <item.Icon className="nav-item__icon" size={20} strokeWidth={2} aria-hidden="true" />
+      <span className="nav-item__label">{t(`manager.nav.${item.id}`)}</span>
+      {count > 0 && <Badge tone="brand" variant="tag" className="nav-item__count">{pillText(count)}</Badge>}
+    </Link>
+  );
+};
 
 ManagerNavItem.propTypes = {
   item: PropTypes.shape({
@@ -49,12 +59,14 @@ ManagerNavItem.propTypes = {
   }).isRequired,
   current: PropTypes.bool.isRequired,
   count: PropTypes.number.isRequired,
+  inStrip: PropTypes.bool.isRequired,
 };
 
 // Backoffice shell: top bar with the title and a link back to the app, side nav of the sections and the page.
 const ManagerLayout = ({ children }) => {
   const { pathname } = useLocation();
   const pending = useManagerPendingCounts(true, pathname);
+  const inStrip = !useMediaQuery('(min-width: 1024px)');
   return (
     <div className="manager-shell">
       <header className="manager-topbar">
@@ -69,7 +81,12 @@ const ManagerLayout = ({ children }) => {
           <ul className="manager-nav__list">
             {NAV_ITEMS.map((item) => (
               <li key={item.id}>
-                <ManagerNavItem item={item} current={isCurrent(item, pathname)} count={item.countKey ? pending[item.countKey] : 0} />
+                <ManagerNavItem
+                  item={item}
+                  current={isCurrent(item, pathname)}
+                  count={item.countKey ? pending[item.countKey] : 0}
+                  inStrip={inStrip}
+                />
               </li>
             ))}
           </ul>

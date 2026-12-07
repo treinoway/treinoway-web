@@ -451,6 +451,12 @@ button {
   cursor: pointer;
 }
 
+/* Keeps iOS from inflating text after a rotation to landscape */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   font-family: var(--font-family-brand);
   font-size: var(--font-size-14);
@@ -1536,6 +1542,12 @@ button.auth-forgot-link:disabled {
   justify-content: center;
 }
 
+/* Inside the app shell the top bar and bottom nav already take space: a full viewport would add a scroll */
+.main-content-inner .loading-screen:not(.loading-screen--inline) {
+  min-height: auto;
+  padding-block: var(--spacing-5xl);
+}
+
 .loading-text {
   font-size: 1.25rem;
   color: var(--color-on-surface-variant);
@@ -1844,9 +1856,11 @@ button.auth-forgot-link:disabled {
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-lg);
 }
 
 .card-title-group {
@@ -2415,18 +2429,21 @@ button.auth-forgot-link:disabled {
 .btn-back {
   background: none;
   border: none;
-  color: var(--color-primary);
+  color: var(--text-brand);
   cursor: pointer;
   padding: 0;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
+  min-height: var(--size-control-touch);
+  margin-bottom: var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-14);
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
 }
 
-.btn-back:hover {
-  color: var(--color-primary);
+.btn-back:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* ============================================
@@ -5466,18 +5483,25 @@ button.auth-forgot-link:disabled {
 .bottom-sheet-close {
   background: none;
   border: none;
-  color: var(--color-on-surface-variant);
+  color: var(--icon-default);
   cursor: pointer;
   padding: var(--spacing-xs);
+  min-width: var(--size-control-touch);
+  min-height: var(--size-control-touch);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .bottom-sheet-close:hover {
-  background: var(--color-surface-container);
+  background: var(--background-surface-elevated);
+}
+
+.bottom-sheet-close:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .bottom-sheet-body {
@@ -7128,15 +7152,17 @@ button.auth-forgot-link:disabled {
 .branding-onboarding-banner-close {
   background: transparent;
   border: none;
-  color: var(--color-on-primary-container);
+  color: var(--text-brand);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
-  border-radius: var(--radius-xs);
+  padding: var(--spacing-2xs);
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
+
+.branding-onboarding-banner-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ── Branding: Color picker ── */
 .branding-color-picker-row {
@@ -7248,20 +7274,23 @@ button.auth-forgot-link:disabled {
 
 .branding-asset-change-btn {
   position: absolute;
-  bottom: 6px;
-  right: 6px;
-  background: rgba(0, 0, 0, .6);
-  color: #fff;
+  bottom: var(--spacing-xs);
+  right: var(--spacing-xs);
+  background: var(--background-inverse);
+  color: var(--text-inverse);
   border: none;
-  border-radius: var(--radius-xs);
-  padding: 4px 8px;
-  font-size: 11px;
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-caption);
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-xs);
 }
+
+.branding-asset-change-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ── Branding: Preview card ── */
 .branding-preview-card {
@@ -7502,16 +7531,28 @@ button.auth-forgot-link:disabled {
 
 /* ── Branding: Info button ── */
 .branding-info-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-full);
-  border: 1.5px solid var(--color-outline-variant);
+  width: var(--size-control-touch);
+  height: var(--size-control-touch);
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 0;
   background: transparent;
-  color: var(--color-on-surface-variant);
+  color: var(--icon-default);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.branding-info-btn:hover { background: var(--background-surface-elevated); }
+.branding-info-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+@media (min-width: 768px) {
+  .branding-info-btn {
+    width: var(--size-control);
+    height: var(--size-control);
+  }
 }
 
 /* ── Branding: Configured badge ── */
@@ -16941,6 +16982,15 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
   .ds-page-header__actions .btn { flex: 0 0 auto; }
 }
 
+/* Anamnesis editor: the two buttons shrink (labels wrap) so the ⋮ menu stays on their row */
+.anamnesis-editor__header .ds-page-header__actions { flex-wrap: nowrap; }
+
+.anamnesis-editor__header .ds-page-header__actions .btn {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+}
+
 .students-tabs { margin-bottom: var(--spacing-xl); }
 
 .students-metrics-card { margin-bottom: var(--spacing-xl); }
@@ -17995,7 +18045,7 @@ select.input { cursor: pointer; }
 .unit-toggle { display: inline-flex; gap: var(--spacing-2xs); padding: var(--spacing-2xs); border-radius: var(--radius-md); background: var(--background-surface-elevated); }
 
 .unit-toggle__option {
-  min-width: var(--spacing-2xl);
+  min-width: var(--size-control-touch);
   padding: var(--spacing-2xs) var(--spacing-sm);
   border: 0;
   border-radius: var(--radius-sm);
@@ -18978,6 +19028,14 @@ select.input { cursor: pointer; }
 .sets-table__rpe-inline {
   margin-left: var(--spacing-xs);
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* "RPE n" sits on the reps line on phones (the generic mobile-only cell content is a block) */
+.sets-table__rpe-inline.table-col-mobile-only { display: inline; }
+
+@media (min-width: 768px) {
+  .sets-table__rpe-inline.table-col-mobile-only { display: none; }
 }
 
 .sets-table__status {
@@ -21232,8 +21290,6 @@ a.patient-row__name:hover { color: var(--text-link); }
 .plan-summary { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 .plan-summary__facts { display: flex; flex-wrap: wrap; gap: var(--spacing-xs) var(--spacing-lg); color: var(--text-secondary); }
 .metric-grid--three { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-.trainer-card { display: flex; align-items: center; gap: var(--spacing-md); }
-.trainer-card .type-overline { color: var(--text-secondary); }
 .summary-meals { display: flex; flex-direction: column; gap: var(--spacing-sm); list-style: none; margin: 0; padding: 0; }
 .summary-meal { border-radius: var(--radius-lg); background: var(--background-surface-elevated); }
 .summary-meal__toggle {
@@ -22960,4 +23016,88 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 @media (min-width: 768px) {
   .finance-type-filter { width: auto; flex-shrink: 0; }
   .finance-type-filter .custom-select { flex: none; width: calc(var(--spacing-5xl) * 2.5); }
+}
+
+/* ============================================================
+   Mobile polish — touch hit areas and scroll-strip edge fades
+   ============================================================ */
+
+/* Compact controls keep their visual size; an invisible ::after grows the tappable box to at least 44×44 */
+.one-time-banner__dismiss,
+.branding-onboarding-banner-close,
+.summary-strip__day--active,
+.weekday-chip,
+.unit-toggle__option {
+  position: relative;
+}
+
+.one-time-banner__dismiss::after,
+.branding-onboarding-banner-close::after,
+.branding-asset-change-btn::after,
+.summary-strip__day--active::after,
+.weekday-chip::after,
+.unit-toggle__option::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: var(--size-control-touch);
+  min-height: var(--size-control-touch);
+  transform: translate(-50%, -50%);
+}
+
+/* Horizontally scrolling strips fade at the edge that still hides content. The fade widths are driven by a
+   scroll timeline, so a strip that fits (or a browser without scroll timelines) shows no fade at all. */
+@property --edge-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --edge-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes edge-fade-scroll {
+  from { --edge-fade-start: 0px; --edge-fade-end: var(--spacing-xl); }
+  15%, 85% { --edge-fade-start: var(--spacing-xl); --edge-fade-end: var(--spacing-xl); }
+  to { --edge-fade-start: var(--spacing-xl); --edge-fade-end: 0px; }
+}
+
+.segmented,
+.ds-tabs,
+.builder-identity-strip,
+.dossier-stepper,
+.manager-nav {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--edge-fade-start),
+    black calc(100% - var(--edge-fade-end)),
+    transparent
+  );
+}
+
+@supports (animation-timeline: scroll()) {
+  .segmented,
+  .ds-tabs,
+  .builder-identity-strip,
+  .dossier-stepper,
+  .manager-nav {
+    animation: edge-fade-scroll linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  .segmented.segmented--wrap { animation: none; }
+}
+
+/* A wrapping Segmented never scrolls, so it never fades */
+.segmented.segmented--wrap { mask-image: none; }
+
+@media (min-width: 1024px) {
+  .manager-nav { mask-image: none; }
 }
