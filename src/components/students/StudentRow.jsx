@@ -13,8 +13,9 @@ import {
 } from '../../utils/studentRow';
 import { StudentStatus, getStudentStatus } from '../../utils/studentStatus';
 import { STUDENT_COLUMN, STUDENT_COLUMN_LABEL } from '../../constants/student';
+import { PLAN_BLOCKER } from '../../constants/platformPlan';
 
-export const PLATFORM_BLOCKER = 'blocked_on_plan';
+export const PLATFORM_BLOCKER = PLAN_BLOCKER;
 
 const STATUS_BADGE = {
   [StudentStatus.ACTIVE]: { tone: 'success', label: 'Ativo' },

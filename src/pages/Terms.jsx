@@ -23,7 +23,7 @@ const Terms = () => {
             <div className="legal-hero-text">
               <p className="legal-eyebrow">Termos e Condições de Uso</p>
               <h1 className="legal-title">Termos e Condições de Uso da TeuFit</h1>
-              <p className="legal-last-updated">Última atualização: 1.º de setembro de 2026</p>
+              <p className="legal-last-updated">Última atualização: 6 de dezembro de 2026</p>
             </div>
           </div>
 
@@ -100,7 +100,7 @@ const Terms = () => {
                 cadastro e por manter a confidencialidade das suas credenciais de acesso. Todas as
                 atividades realizadas na sua conta são de sua responsabilidade. Caso identifique uso não
                 autorizado da sua conta, você deve notificar a TeuFit imediatamente pelo e-mail indicado
-                na Seção 19.
+                na Seção 20.
               </p>
               <p>
                 O cadastro na Plataforma é <strong>aberto</strong>: qualquer pessoa que atenda aos
@@ -277,10 +277,10 @@ const Terms = () => {
               </p>
               <p>
                 O pagamento das Assinaturas da Plataforma é processado por meio do nosso parceiro de
-                pagamentos <strong>Asaas</strong>, nas modalidades PIX, cartão de crédito ou boleto
-                bancário, em ciclo mensal ou anual conforme escolhido pelo personal trainer. A renovação é{' '}
+                pagamentos <strong>Asaas</strong>, nas modalidades PIX ou cartão de crédito, em ciclo
+                mensal ou anual conforme escolhido pelo personal trainer. A renovação é{' '}
                 <strong>automática</strong> ao final de cada ciclo, salvo cancelamento prévio conforme
-                Seção 10.
+                Seção 19.
               </p>
               <p>
                 Em caso de falha ou atraso no pagamento, a Plataforma concede um{' '}
@@ -304,17 +304,8 @@ const Terms = () => {
             <section className="legal-section">
               <h2 className="legal-section-title">10. Cancelamento e reembolso</h2>
               <p>
-                O personal trainer pode cancelar sua Assinatura da Plataforma a qualquer momento pela
-                própria Plataforma. Em conformidade com o art. 49 do Código de Defesa do Consumidor, o
-                usuário que contratar uma Assinatura da Plataforma pela internet tem direito de{' '}
-                <strong>arrependimento no prazo de 7 (sete) dias corridos</strong> a contar da contratação,
-                com direito a reembolso integral do valor pago, sem necessidade de justificativa.
-              </p>
-              <p>
-                Após esse prazo de 7 dias, o cancelamento passa a produzir efeitos apenas{' '}
-                <strong>ao final do ciclo de cobrança em curso</strong> — mensal ou anual, conforme o plano
-                contratado —, sem reembolso proporcional pelo período já pago e não utilizado. O acesso aos
-                recursos do plano permanece ativo até o fim desse ciclo.
+                As regras de cancelamento da Assinatura da Plataforma, da garantia de 7 (sete) dias e de
+                reembolso estão na Seção 19.
               </p>
               <p>
                 Cancelamentos e eventuais reembolsos relativos à cobrança do aluno pelo personal trainer
@@ -452,7 +443,44 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">19. Contato</h2>
+              <h2 className="legal-section-title">19. Assinatura, cancelamento e reembolso</h2>
+              <p>
+                Os planos pagos da Assinatura da Plataforma são renovados automaticamente a cada ciclo,
+                mensal ou anual, e podem ser cancelados a qualquer momento pelo personal trainer na tela
+                Assinatura da Plataforma.
+              </p>
+              <p>
+                A TeuFit oferece uma <strong>garantia de 7 (sete) dias</strong>, válida apenas para o{' '}
+                <strong>primeiro pagamento</strong> da Assinatura da Plataforma. Renovações e demais
+                pagamentos não são cobertos pela garantia. A garantia também não se aplica se a conta já
+                tiver outro pagamento: uma renovação, uma mudança de plano (upgrade) ou uma assinatura
+                anterior. Para usar a garantia, o personal trainer deve:
+              </p>
+              <ul className="legal-list">
+                <li>
+                  Cancelar na tela Assinatura da versão web da Plataforma, em app.teufit.com.br, em até 7
+                  (sete) dias a contar do primeiro pagamento;
+                </li>
+                <li>
+                  Ter usado no máximo 20 (vinte) ações do iArnold, o assistente de inteligência
+                  artificial da Plataforma, desde esse pagamento;
+                </li>
+                <li>Ter enviado no máximo 50 (cinquenta) mensagens ao iArnold desde esse pagamento.</li>
+              </ul>
+              <p>
+                <strong>Dentro da garantia</strong>, o cancelamento feito na tela Assinatura gera o
+                reembolso do valor pago, devolvido pelo mesmo meio de pagamento usado na contratação, e
+                encerra o plano contratado imediatamente.
+              </p>
+              <p>
+                <strong>Fora da garantia</strong>, o cancelamento interrompe a renovação automática:
+                nenhuma nova cobrança é feita, o valor já pago não é devolvido e o acesso ao plano é
+                mantido até o fim do período pago.
+              </p>
+            </section>
+
+            <section className="legal-section">
+              <h2 className="legal-section-title">20. Contato</h2>
               <p>
                 Para dúvidas sobre estes Termos, entre em contato conosco:
               </p>
@@ -481,7 +509,7 @@ const Terms = () => {
           <span className="legal-footer-brand">TeuFit</span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <span className="legal-footer-copy">
-            Termos e Condições de Uso — Última atualização: 1.º de setembro de 2026
+            Termos e Condições de Uso — Última atualização: 6 de dezembro de 2026
           </span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <Link to="/privacy-policy" className="legal-contact-link">Política de Privacidade</Link>

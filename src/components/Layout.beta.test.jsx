@@ -45,11 +45,12 @@ describe('Layout platform plan badge - BETA tier', () => {
     expect(screen.getByText('Beta')).toBeInTheDocument();
   });
 
-  it('gives the BETA badge the same class as DIAMOND', () => {
+  it('gives the BETA badge the DS brand Badge classes, like DIAMOND, and no legacy orange class', () => {
     setupTrainerWithTier('BETA');
 
     renderWithRouter(<Layout><span>Content</span></Layout>);
 
-    expect(screen.getByText('Beta')).toHaveClass('badge', 'badge-accent', 'sidebar-plan-badge');
+    expect(screen.getByText('Beta')).toHaveClass('badge', 'badge--brand');
+    expect(screen.getByText('Beta')).not.toHaveClass('badge-accent');
   });
 });

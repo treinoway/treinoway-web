@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad, Wallet } from 'lucide-react';
+import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad, Wallet, CreditCard } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAiChat } from '../contexts/AiChatContext';
 import Badge from './ds/Badge';
@@ -10,6 +10,8 @@ import EmailVerificationModal from './EmailVerificationModal';
 import FeedbackWidget from './FeedbackWidget';
 import FinanceSidebarLink from './FinanceSidebarLink';
 import ProfileMenuSheet from './ProfileMenuSheet';
+import BillingBanner from './billing/BillingBanner';
+import TierBadge from './admin/TierBadge';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
 import useConsistencyRankingAccess from '../hooks/useConsistencyRankingAccess';
@@ -20,6 +22,8 @@ import useManagerPendingCounts from '../hooks/useManagerPendingCounts';
 import useDismissablePopover from '../hooks/useDismissablePopover';
 import { SIDEBAR_BADGE_MAX } from '../constants/finance';
 import { STUDENT_FEEDBACK_PATH } from '../constants/studentFeedback';
+import { BILLING_PATH } from '../constants/platformPlan';
+import { isBillingEnabled } from '../utils/platformPlan';
 import { t, tCount, tf } from '../i18n';
 
 const NUTRITIONIST_LINKS = [
@@ -48,10 +52,11 @@ const financeAriaLabel = (overdueCount) => (overdueCount > 0
   : t('finance.sidebar.label'));
 
 // Destinations of the mobile Perfil sheet, gated by the same role and access checks as the sidebar.
-const buildProfileMenuEntries = ({ isTrainer, isNutritionist, isAdmin, showStudentFeedback, counts, isActive }) => {
+const buildProfileMenuEntries = ({ isTrainer, isNutritionist, isAdmin, showStudentFeedback, showBilling, counts, isActive }) => {
   const badgeFor = (count) => (count > 0 ? countBadgeText(count) : undefined);
   return [
     { path: '/profile', label: 'Meu Perfil', Icon: User },
+    showBilling && { path: BILLING_PATH, label: t('billing.navLabel'), Icon: CreditCard },
     isTrainer && { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
     (isTrainer || isNutritionist) && { path: '/financeiro', label: t('finance.sidebar.label'), Icon: Wallet, ariaLabel: financeAriaLabel(counts.financeOverdue), badge: badgeFor(counts.financeOverdue) },
     showStudentFeedback && { path: STUDENT_FEEDBACK_PATH, label: t('studentFeedback.sidebar.label'), Icon: MessagesSquare, ariaLabel: studentFeedbackAriaLabel(counts.feedbackUnread), badge: badgeFor(counts.feedbackUnread) },
@@ -116,6 +121,7 @@ const Layout = ({ children, noPadding = false }) => {
   const showStudentFeedback = useStudentFeedbackAccess() && hasRole('TRAINER');
   const studentFeedbackUnreadCount = useStudentFeedbackUnreadCount(showStudentFeedback);
   const isAdmin = hasRole('ADMIN');
+  const showBilling = hasRole('TRAINER') && isBillingEnabled(user?.platformPlan);
   const { pendingInvites, newFeedbacks } = useManagerPendingCounts(isAdmin);
   const location = useLocation();
   const navigate = useNavigate();
@@ -174,17 +180,12 @@ const Layout = ({ children, noPadding = false }) => {
     isNutritionist,
     isAdmin,
     showStudentFeedback,
+    showBilling,
     counts: { financeOverdue: financeOverdueCount, feedbackUnread: studentFeedbackUnreadCount, managerPending: pendingInvites + newFeedbacks },
     isActive,
   });
   const isProfileMenuActive = profileMenuEntries.some((entry) => entry.active);
   const profileSheetTitle = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Perfil';
-
-  const getPlanBadgeClass = (tier) => {
-    if (tier === 'PRO') return 'badge badge-blue';
-    if (tier === 'PLATINUM' || tier === 'DIAMOND' || tier === 'BETA') return 'badge badge-accent';
-    return 'badge badge-gray';
-  };
 
   const navLinks = [
     { path: '/', label: 'Painel', Icon: Home },
@@ -366,6 +367,19 @@ const Layout = ({ children, noPadding = false }) => {
                 </span>
                 <span className="sidebar-link-label">{t('tutorials.navLabel')}</span>
               </Link>
+
+              {showBilling && (
+                <Link
+                  to={BILLING_PATH}
+                  className={`sidebar-link ${isActive(BILLING_PATH) ? 'sidebar-link--active' : ''}`}
+                  aria-label={t('billing.navLabel')}
+                >
+                  <span className="sidebar-link-icon" aria-hidden="true">
+                    <CreditCard size={20} strokeWidth={2} />
+                  </span>
+                  <span className="sidebar-link-label">{t('billing.navLabel')}</span>
+                </Link>
+              )}
             </>
           )}
 
@@ -401,8 +415,8 @@ const Layout = ({ children, noPadding = false }) => {
               <div className="sidebar-user-name">{user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : ''}</div>
               <div className="sidebar-user-email">{user?.email}</div>
               {user?.platformPlan?.tier && (
-                <span className={`${getPlanBadgeClass(user.platformPlan.tier)} sidebar-plan-badge`}>
-                  {t(`platformPlan.tier.${user.platformPlan.tier}`) || user.platformPlan.tier}
+                <span className="sidebar-plan-badge">
+                  <TierBadge tier={user.platformPlan.tier} />
                 </span>
               )}
             </div>
@@ -418,6 +432,7 @@ const Layout = ({ children, noPadding = false }) => {
         {noPadding ? children : (
           <div className="main-content-inner">
             <EmailVerificationBanner />
+            <BillingBanner />
             {children}
           </div>
         )}

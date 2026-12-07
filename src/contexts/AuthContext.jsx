@@ -96,6 +96,28 @@ function extractAuthData(data) {
   return { token, refresh, userData };
 }
 
+// Re-reads `/me` once on load when a session is stored, so the cached user (and its plan) is not stale; a failure keeps the cache.
+const useStoredUserReload = (setUser) => {
+  useEffect(() => {
+    if (!loadStoredToken()) return undefined;
+    let active = true;
+    const reloadUser = async () => {
+      try {
+        const response = await api.get('/me?include=address,socials');
+        if (!active || !response?.data || !loadStoredToken()) return;
+        setUser(response.data);
+        localStorage.setItem('user', JSON.stringify(response.data));
+      } catch (error) {
+        console.error('Failed to refresh user on load:', error);
+      }
+    };
+    reloadUser();
+    return () => {
+      active = false;
+    };
+  }, [setUser]);
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(loadStoredUser);
   const [accessToken, setAccessToken] = useState(loadStoredToken);
@@ -320,6 +342,8 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     setSentryUser(user?.id ?? null);
   }, [user]);
+
+  useStoredUserReload(setUser);
 
   // Keep React state in sync when axios interceptor refreshes the token
   useEffect(() => {

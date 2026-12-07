@@ -6,6 +6,7 @@ import { openChatStream, readChatEvents } from '../api/aiChatStream';
 import { t, translateError } from '../i18n';
 import { EMAIL_VERIFICATION_REQUIRED_CODE } from '../constants/emailVerification';
 import { isEmailVerificationRequired } from '../lib/emailVerificationGate';
+import { AI_PLAN_ERROR_CODES } from '../constants/platformPlan';
 
 const AiChatContext = createContext(null);
 
@@ -48,15 +49,20 @@ const toUiMessages = (storedMessages) => {
   return uiMessages;
 };
 
-// Builds the error state of the single error surface; an e-mail confirmation refusal keeps the retry but carries no message (the app shell opens the modal).
+// True when the refusal is a limit of the plan (by its `error` field): resending cannot work, a plan change can.
+const isPlanRefusal = (error) => AI_PLAN_ERROR_CODES.includes(error.response?.data?.error);
+
+// Builds the error state of the single error surface; an e-mail confirmation refusal keeps the retry but carries no message (the app shell opens the modal), and a plan refusal swaps the retry for the plans.
 const buildChatError = (error, retryText) => {
   if (isEmailVerificationRequired(error)) {
     return retryText ? { message: null, code: EMAIL_VERIFICATION_REQUIRED_CODE, retryText } : null;
   }
+  const needsPlan = isPlanRefusal(error);
   return {
     message: error.userMessage || translateError(error),
     code: error.response?.data?.messageCode ?? null,
-    retryText,
+    retryText: needsPlan ? null : retryText,
+    needsPlan,
   };
 };
 
@@ -266,6 +272,7 @@ export const AiChatProvider = ({ children }) => {
     errorRetry: isOwner ? (chatError?.retryText ?? null) : null,
     errorCode: isOwner ? (chatError?.code ?? null) : null,
     errorMessage: isOwner ? (chatError?.message ?? null) : null,
+    errorNeedsPlan: isOwner ? chatError?.needsPlan === true : false,
     sendMessage,
     startConversation,
     startNewConversation,

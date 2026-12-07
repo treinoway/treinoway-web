@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Plus, CloudUpload, ArrowRight, Search, SearchX, ArrowUp, CircleAlert, Users } from 'lucide-react';
+import { Plus, CloudUpload, ArrowRight, Search, SearchX, CircleAlert, Users } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { t, translateError, extractErrorInfo } from '../../i18n';
@@ -15,13 +15,15 @@ import { getStudentDisplayName } from '../../utils/studentRow';
 import { STUDENT_STATUSES, StudentStatus, countStudentsByStatus, getStudentStatus } from '../../utils/studentStatus';
 import { markOnboardingStepOptimistic } from '../../hooks/useOnboardingStatus';
 import useStudentImport from '../../hooks/useStudentImport';
+import useStudentCapUpgrade from '../../hooks/useStudentCapUpgrade';
+import { BILLING_PATH } from '../../constants/platformPlan';
 import Segmented from '../../components/ds/Segmented';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
-import { PLATFORM_BLOCKER } from '../../components/students/StudentRow';
 import StudentsTable from '../../components/students/StudentsTable';
 import LinkStudentModal from '../../components/students/LinkStudentModal';
 import ImportStudentsModal from '../../components/students/ImportStudentsModal';
+import UpgradeModal from '../../components/billing/UpgradeModal';
 
 const STUDENTS_TAB = 'students';
 const INVITES_TAB = 'invites';
@@ -60,35 +62,6 @@ const getLinkErrorMessage = (error) => {
     return t('studentInvites.dailyLimit').replace('{duration}', formatRetryAfterDuration(details.retryAfterSeconds));
   }
   return error.userMessage || translateError(error);
-};
-
-/* ─── Quota banner ──────────────────────────────────────────────────────── */
-/* Surfaces the platform seat-quota problem once, at list level, with a single
-   upgrade CTA — never per row. Shown only when ≥1 student is blocked_on_plan. */
-
-const QuotaBanner = ({ count, onUpgrade }) => {
-  const bodyKey = count === 1 ? 'students.quotaBanner.bodyOne' : 'students.quotaBanner.bodyOther';
-  const body = (t(bodyKey) || '').replace('{count}', String(count));
-
-  return (
-    <div className="ds-banner" role="status">
-      <span className="ds-banner__icon" aria-hidden="true">
-        <ArrowUp size={20} strokeWidth={2} />
-      </span>
-      <div className="ds-banner__text">
-        <strong className="type-body-strong">{t('students.quotaBanner.title')}</strong>
-        <span className="type-body">{body}</span>
-      </div>
-      <button type="button" className="btn btn--primary" onClick={onUpgrade}>
-        {t('students.quotaBanner.cta')}
-      </button>
-    </div>
-  );
-};
-
-QuotaBanner.propTypes = {
-  count: PropTypes.number.isRequired,
-  onUpgrade: PropTypes.func.isRequired,
 };
 
 /* ─── Metrics ───────────────────────────────────────────────────────────── */
@@ -296,6 +269,7 @@ const Students = () => {
   const [invitesRefreshKey, setInvitesRefreshKey] = useState(0);
 
   const studentImport = useStudentImport(showToast);
+  const capUpgrade = useStudentCapUpgrade();
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
@@ -320,11 +294,6 @@ const Students = () => {
     all: students.length,
     ...countStudentsByStatus(students),
   }), [students]);
-
-  const blockedByQuotaCount = useMemo(
-    () => students.filter((s) => Array.isArray(s.blockers) && s.blockers.includes(PLATFORM_BLOCKER)).length,
-    [students]
-  );
 
   const filtered = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -380,9 +349,14 @@ const Students = () => {
     showInvitesTab();
   };
 
-  const handleLinkError = (error) => {
+  const handleLinkError = async (error) => {
     // why: the app shell opens the e-mail confirmation modal for this refusal, so a toast would repeat it
     if (isEmailVerificationRequired(error)) return;
+    // why: at the student cap the upgrade modal replaces both the link modal and the error toast
+    if (await capUpgrade.offerUpgradeFor(error)) {
+      setShowLinkModal(false);
+      return;
+    }
     showToast(getLinkErrorMessage(error), 'error');
     if (extractErrorInfo(error).messageCode !== StudentInviteMessageCode.ALREADY_PENDING) return;
     setShowLinkModal(false);
@@ -401,7 +375,7 @@ const Students = () => {
         handleStudentLinked(result.student, wasFirstStudent);
       }
     } catch (error) {
-      handleLinkError(error);
+      await handleLinkError(error);
     } finally {
       setLinking(false);
     }
@@ -484,9 +458,6 @@ const Students = () => {
       ) : (
         <div id={`students-tabpanel-${STUDENTS_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${STUDENTS_TAB}`}>
           {students.length > 0 && <StudentsMetrics counts={counts} />}
-          {blockedByQuotaCount > 0 && (
-            <QuotaBanner count={blockedByQuotaCount} onUpgrade={() => navigate('/profile')} />
-          )}
           <StudentsBody
             students={students}
             filtered={filtered}
@@ -516,6 +487,15 @@ const Students = () => {
           onClose={() => setShowLinkModal(false)}
           onSubmit={handleLinkSubmit}
           linking={linking}
+        />
+      )}
+
+      {capUpgrade.offer && (
+        <UpgradeModal
+          plan={capUpgrade.offer.plan}
+          cap={capUpgrade.offer.cap}
+          onClose={capUpgrade.closeOffer}
+          onUpgrade={() => navigate(BILLING_PATH)}
         />
       )}
 

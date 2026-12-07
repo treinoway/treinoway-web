@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AiChatProvider } from './contexts/AiChatContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ResendCooldownProvider } from './contexts/ResendCooldownContext';
@@ -23,6 +23,7 @@ import AccountDeletion from './pages/AccountDeletion';
 // Protected pages
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
+import Assinatura from './pages/Assinatura';
 import Trainers from './pages/Trainers';
 
 // Trainer pages
@@ -118,6 +119,17 @@ StudentFeedbackRoute.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
+// Renders a trainer-only route (the platform subscription); any other user is sent home.
+const TrainerRoute = ({ children }) => {
+  const { hasRole } = useAuth();
+  if (!hasRole('TRAINER')) return <Navigate to="/" replace />;
+  return children;
+};
+
+TrainerRoute.propTypes = {
+  children: PropTypes.node.isRequired,
+};
+
 // Old /trainer/financeiro URL: keeps the query string (?status=overdue from the dashboard link).
 const RedirectFinanceiro = () => {
   const { search } = useLocation();
@@ -172,6 +184,19 @@ function App() {
                 <Layout>
                   <Profile />
                 </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/assinatura"
+            element={
+              <ProtectedRoute>
+                <TrainerRoute>
+                  <Layout>
+                    <Assinatura />
+                  </Layout>
+                </TrainerRoute>
               </ProtectedRoute>
             }
           />

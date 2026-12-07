@@ -9,10 +9,11 @@ import { captureAnomaly } from '../lib/sentry';
  * on `/me`, and only for users that carry the TRAINER role AND have a trainer
  * row. Wire values (see treinoway-service/src/constants/platform-plan.js):
  *
- *   FREE              → 0        (no AI at all)
- *   PRO / PLATINUM    → 3
- *   DIAMOND           → null     (Infinity, not JSON-serialisable)
- *   missing/undefined → anomaly  (stale cached user, partial /me, non-trainer)
+ *   FREE                     → 0        (no AI at all)
+ *   STARTER / PRO / PLATINUM → 3
+ *   free trial (TRIALING)    → 3        (limits of the trial, for the whole trial)
+ *   DIAMOND (paid) / BETA    → null     (Infinity, not JSON-serialisable)
+ *   missing/undefined        → anomaly  (stale cached user, partial /me, non-trainer)
  *
  * Semantics — deliberately fail-open:
  *   • explicit `0` (or any number <= 0) → hidden. This is a real FREE plan.
@@ -45,7 +46,7 @@ export function resolveAiAccess(user) {
 
   const aiCap = user.platformPlan?.limits?.aiActionsPerStudent;
 
-  // DIAMOND: Infinity is serialised as null over the wire.
+  // Unlimited plan (paid DIAMOND, BETA): Infinity is serialised as null over the wire.
   if (aiCap === null) return { canUseAi: true, planDataMissing: false };
 
   // Any real number decides on its own: 0 (FREE) hides, > 0 shows.
