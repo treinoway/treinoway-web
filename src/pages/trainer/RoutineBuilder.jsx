@@ -1655,7 +1655,7 @@ const TrainingItem = ({
                 )}
                 <button
                   type="button"
-                  className="btn btn--secondary training-item-toolbar__add"
+                  className="btn btn--secondary"
                   onClick={() => onOpenAddExercise(training.id)}
                 >
                   <Plus size={16} strokeWidth={2} aria-hidden="true" />
@@ -3099,12 +3099,21 @@ const RoutineBuilderCore = ({ routine, mode, studentId, readOnly, editProtocolId
         </button>
       )}
 
-      {/* Edit/create: save FAB — mobile only (desktop hidden via CSS) */}
+      {/* Edit/create: save bar (hint + Salvar), sticky above the bottom nav — mobile only */}
       {!readOnly && (
-        <>
+        <div className="builder-save-bar">
+          {saveHintText && (
+            <span
+              id="builder-save-hint-mobile"
+              className="builder-save-hint builder-save-bar__hint type-caption"
+              role="note"
+            >
+              {saveHintText}
+            </span>
+          )}
           <button
             type="button"
-            className="btn btn--primary builder-edit-fab"
+            className="btn btn--primary builder-save-bar__button"
             onClick={handleSave}
             disabled={!canSave || routine.saving}
             aria-disabled={!canSave}
@@ -3114,16 +3123,7 @@ const RoutineBuilderCore = ({ routine, mode, studentId, readOnly, editProtocolId
             <Save size={16} strokeWidth={2} aria-hidden="true" />
             {routine.saving ? 'Salvando…' : editProtocolId ? 'Concluir' : 'Salvar'}
           </button>
-          {saveHintText && (
-            <span
-              id="builder-save-hint-mobile"
-              className="builder-save-hint builder-save-hint--fab type-caption"
-              role="note"
-            >
-              {saveHintText}
-            </span>
-          )}
-        </>
+        </div>
       )}
 
       {/* Routine Summary Sheet */}

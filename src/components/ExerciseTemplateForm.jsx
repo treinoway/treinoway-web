@@ -55,7 +55,7 @@ const buildInitialForm = (template) => {
  * Create/edit form of an exercise template (one component for both).
  * `variant="page"` renders each section as a `section-card` (editor page); the default
  * `"sheet"` renders them flat inside a dialog. `onDirtyChange(bool)` reports unsaved edits.
- * `renderFrame({ form, actions })` places the Cancelar/Salvar actions outside the form (e.g. a modal footer).
+ * `renderFrame({ form, actions, saving })` places the Cancelar/Salvar actions outside the form (e.g. a modal footer).
  */
 const ExerciseTemplateForm = ({ exerciseTemplate, onSuccess, onCancel, onNameChange, onDirtyChange, variant = 'sheet', isAdmin = false, renderFrame }) => {
   const { showToast } = useToast();
@@ -208,7 +208,7 @@ const ExerciseTemplateForm = ({ exerciseTemplate, onSuccess, onCancel, onNameCha
 
   return (
     <>
-      {renderFrame ? renderFrame({ form, actions }) : form}
+      {renderFrame ? renderFrame({ form, actions, saving }) : form}
       {confirmDialog && (
         <ConfirmDialog
           message={confirmDialog.message}

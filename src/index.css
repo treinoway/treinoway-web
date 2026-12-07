@@ -16726,8 +16726,8 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
   padding-bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + (var(--spacing-4xl) + var(--spacing-sm)) * 2 + var(--spacing-lg));
 }
 
-/* The builder save FAB sits where the iArnold FAB would; on mobile the builder keeps its own FAB only */
-.app-layout:has(.builder-edit-fab) .ai-fab {
+/* The builder save bar / edit FAB sit where the iArnold FAB would; on mobile the builder keeps its own actions only */
+.app-layout:has(.builder-edit-fab, .builder-save-bar) .ai-fab {
   display: none;
 }
 
@@ -16737,7 +16737,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
 }
 
 @media (max-width: 767px) {
-  .app-layout:has(.profile-form-actions, .anamnesis-wizard-actions, .builder-edit-fab) .feedback-widget:not(:has(.ds-popover)) {
+  .app-layout:has(.profile-form-actions, .anamnesis-wizard-actions, .builder-edit-fab, .builder-save-bar) .feedback-widget:not(:has(.ds-popover)) {
     display: none;
   }
 }
@@ -16750,7 +16750,7 @@ select.input:not([multiple]):not([size]):disabled { --select-chevron-color: var(
   .app-layout:has(.ai-fab):has(.feedback-widget) .main-content-inner {
     padding-bottom: calc(var(--spacing-2xl) + (var(--spacing-4xl) + var(--spacing-sm)) * 2);
   }
-  .app-layout:has(.builder-edit-fab) .ai-fab { display: flex; }
+  .app-layout:has(.builder-edit-fab, .builder-save-bar) .ai-fab { display: flex; }
   .feedback-widget { bottom: var(--spacing-xl); }
   .app-layout:has(.ai-fab) .feedback-widget {
     bottom: calc(var(--spacing-2xl) + var(--spacing-4xl) + var(--spacing-sm));
@@ -17492,19 +17492,31 @@ select.input { cursor: pointer; }
 
 .builder-save-hint { max-width: calc(var(--spacing-5xl) * 4); color: var(--feedback-error-text); text-align: right; }
 
-.builder-save-hint--fab {
-  position: fixed;
-  right: var(--spacing-lg);
-  bottom: calc(var(--bottom-nav-offset) + var(--spacing-lg) + var(--size-control-touch) + var(--spacing-sm));
-  z-index: var(--z-dropdown);
-  max-width: calc(var(--spacing-5xl) * 3);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--radius-md);
-  background: var(--feedback-error-bg);
+/* Phone save bar: last child of the scrolling .builder-shell, sticky at its bottom (the shell already ends above
+   the bottom nav and its safe-area inset), so the hint and Salvar sit in flow and never cover the last training. */
+.builder-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: var(--spacing-sm) var(--builder-gutter);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--background-surface);
 }
 
+.builder-save-bar__hint { flex: 1 1 auto; min-width: 0; max-width: none; text-align: left; }
+.builder-save-bar__button { flex-shrink: 0; margin-inline-start: auto; }
+
+/* The bar is in flow, so the canvas only needs its normal bottom gap above it */
+.builder-shell:has(.builder-save-bar) .training-canvas { padding-bottom: var(--spacing-lg); }
+
 @media (min-width: 768px) {
-  .builder-save-hint--fab { display: none; }
+  .builder-save-bar { display: none; }
+  .builder-shell:has(.builder-save-bar) .training-canvas { padding-bottom: calc(var(--bottom-nav-height) + var(--spacing-5xl)); }
 }
 
 .btn.builder-edit-fab {
@@ -17756,8 +17768,13 @@ select.input { cursor: pointer; }
 .summary-strip__day--active:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .builder-add-action { margin-left: auto; }
-.training-item-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-sm); padding-bottom: var(--spacing-sm); }
-.training-item-toolbar__add { margin-inline-start: auto; }
+/* One compact, left-aligned actions row (Criar bi-set, Adicionar exercício); wraps rather than overflowing */
+.training-item-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); padding-bottom: var(--spacing-sm); }
+.training-item-toolbar .btn { padding-inline: var(--spacing-md); }
+
+@media (min-width: 768px) {
+  .training-item-toolbar .btn { padding-inline: var(--spacing-lg); }
+}
 
 .training-list { display: flex; flex-direction: column; gap: var(--spacing-sm); }
 
@@ -17775,12 +17792,26 @@ select.input { cursor: pointer; }
 
 .accordion-header { cursor: pointer; }
 
-.training-item-title-row { display: flex; }
-.training-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-sm); }
+/* Head as a grid: index chip, title and ⋮/chevron share the first row; the meta line runs under the title */
+.training-item-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "index title actions"
+    ".     meta  meta";
+  align-items: center;
+  column-gap: var(--spacing-md);
+  row-gap: var(--spacing-2xs);
+}
+
+.training-item-head > .accordion-index { grid-area: index; }
+.training-item-main { display: contents; }
+.training-item-title-row { grid-area: title; display: flex; min-width: 0; }
+.training-item-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2xs) var(--spacing-sm); }
 .training-item-meta-sep { color: var(--text-tertiary); }
 .training-item-meta-stat { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .training-item-meta-duration { color: var(--text-secondary); }
-.training-item-actions { display: flex; align-items: center; gap: var(--spacing-2xs); flex-shrink: 0; }
+.training-item-actions { grid-area: actions; display: flex; align-items: center; gap: var(--spacing-2xs); flex-shrink: 0; }
 .training-item-menu-wrap { position: relative; }
 
 .weekday-chip {
