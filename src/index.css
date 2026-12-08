@@ -17210,17 +17210,19 @@ select.input { cursor: pointer; }
 }
 
 /* ── AppBanner: manager-configured dashboard banner (ds/AppBanner) ──
-   375px: image on top, then text + close, CTA full width. >=768px: image | text | close in one row.
-   Tone via bg + text pair (promo = brand bg, feature = bordered surface); no stripe, no shadow. */
+   375px: image on top (or icon tile), text + close in one row, CTA full width below.
+   >=768px: media | text | CTA | close in one row. Surface card for feature/info, bg + text pair for
+   warning/danger, brand bg for promo; radius like the dashboard hero; no stripe, no shadow. */
 .ds-app-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--spacing-md);
+  gap: var(--spacing-lg);
   padding: var(--spacing-lg);
-  border-radius: var(--radius-lg);
-  background: var(--feedback-info-bg);
-  color: var(--feedback-info-text);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--background-surface);
+  color: var(--text-primary);
 }
 
 .ds-app-banner__image {
@@ -17233,38 +17235,55 @@ select.input { cursor: pointer; }
   background: var(--background-surface-elevated);
 }
 
+.ds-app-banner__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 calc(var(--spacing-2xl) + var(--spacing-lg));
+  width: calc(var(--spacing-2xl) + var(--spacing-lg));
+  height: calc(var(--spacing-2xl) + var(--spacing-lg));
+  border-radius: var(--radius-lg);
+  background: var(--background-brand-subtle);
+  color: var(--icon-brand);
+}
+
 .ds-app-banner__body {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--spacing-xs);
 }
 
+.ds-app-banner__heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .ds-app-banner__title { margin: 0; color: inherit; overflow-wrap: anywhere; }
-.ds-app-banner__description { margin: 0; color: inherit; overflow-wrap: anywhere; }
-.ds-app-banner__cta { width: 100%; margin-top: var(--spacing-sm); }
-.ds-app-banner__dismiss { margin: calc(var(--spacing-sm) * -1) calc(var(--spacing-sm) * -1) 0 0; color: inherit; }
+.ds-app-banner__description { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.ds-app-banner .ds-app-banner__cta { order: 1; flex: 0 0 100%; white-space: normal; text-align: center; }
+.ds-app-banner__dismiss { color: inherit; }
 
-.ds-app-banner--warning { background: var(--feedback-warning-bg); color: var(--feedback-warning-text); }
-.ds-app-banner--danger { background: var(--feedback-error-bg); color: var(--feedback-error-text); }
+.ds-app-banner--warning {
+  background: var(--feedback-warning-bg);
+  border-color: var(--feedback-warning);
+  color: var(--feedback-warning-text);
+}
+.ds-app-banner--danger {
+  background: var(--feedback-error-bg);
+  border-color: var(--border-error);
+  color: var(--feedback-error-text);
+}
+.ds-app-banner:is(.ds-app-banner--warning, .ds-app-banner--danger, .ds-app-banner--promo) .ds-app-banner__description { color: inherit; }
+.ds-app-banner:is(.ds-app-banner--warning, .ds-app-banner--danger) .ds-app-banner__icon { background: var(--background-surface); color: inherit; }
 
-.ds-app-banner--promo { background: var(--background-brand); color: var(--text-inverse); }
+.ds-app-banner--promo { background: var(--background-brand); border-color: transparent; color: var(--text-inverse); }
+.ds-app-banner--promo .ds-app-banner__icon { background: var(--action-primary-hover); color: var(--icon-inverse); }
 .ds-app-banner--promo .ds-app-banner__dismiss { color: var(--icon-inverse); }
 .ds-app-banner--promo .ds-app-banner__dismiss:hover:not(:disabled) { background: var(--action-primary-hover); }
 
-.ds-app-banner--feature {
-  background: var(--background-surface);
-  border: 1px solid var(--border-default);
-  color: var(--text-primary);
-}
-.ds-app-banner--feature .ds-app-banner__description { color: var(--text-secondary); }
-
 @media (min-width: 768px) {
-  .ds-app-banner { flex-wrap: nowrap; }
+  .ds-app-banner { flex-wrap: nowrap; align-items: center; padding: var(--spacing-lg) var(--spacing-xl); }
   .ds-app-banner__image { flex: 0 0 calc(var(--spacing-5xl) * 3); width: calc(var(--spacing-5xl) * 3); }
-  .ds-app-banner__cta { width: auto; }
+  .ds-app-banner .ds-app-banner__cta { order: 0; flex: 0 0 auto; white-space: nowrap; }
+  .ds-app-banner__dismiss { align-self: flex-start; }
 }
 
 /* Dashboard carousel of AppBanners: one at a time, prev / "1 de N" / next under it */
@@ -17277,7 +17296,7 @@ select.input { cursor: pointer; }
 
 /* Focus target after a dismiss leaves no close button; ring only for keyboard users */
 .dashboard-banners:focus { outline: none; }
-.dashboard-banners:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--radius-lg); }
+.dashboard-banners:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--radius-xl); }
 
 .dashboard-banners__nav {
   display: flex;
@@ -17323,9 +17342,6 @@ select.input { cursor: pointer; }
 .banner-row__moves { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
 .banner-row__title { display: block; margin-bottom: var(--spacing-xs); overflow-wrap: anywhere; }
 .banner-row__badges { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); }
-
-/* ghost CTA hover is brand-subtle, the same tone as the info background: lift it to the surface there */
-.ds-app-banner--info .ds-app-banner__cta:hover { background: var(--background-surface); }
 
 @media (min-width: 768px) {
   .banner-form__dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }

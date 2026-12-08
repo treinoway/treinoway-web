@@ -6,6 +6,24 @@ import AppBanner from './AppBanner';
 
 const TYPES = ['info', 'warning', 'danger', 'promo', 'feature'];
 
+const ICON_CLASS_BY_TYPE = [
+  ['feature', 'lucide-sparkles'],
+  ['info', 'lucide-info'],
+  ['warning', 'lucide-triangle-alert'],
+  ['danger', 'lucide-circle-alert'],
+  ['promo', 'lucide-gift'],
+];
+
+const CTA_VARIANT_BY_TYPE = [
+  ['feature', 'btn--primary'],
+  ['info', 'btn--secondary'],
+  ['warning', 'btn--secondary'],
+  ['danger', 'btn--danger'],
+  ['promo', 'btn--secondary'],
+];
+
+const CTA_VARIANTS = ['btn--primary', 'btn--secondary', 'btn--danger', 'btn--ghost'];
+
 const BASE = {
   type: 'info',
   title: 'Nova área de avaliações',
@@ -25,6 +43,9 @@ const renderBanner = (props = {}) =>
 
 // Root element of the rendered banner (DS class required by the design-system gate).
 const bannerRoot = (title = BASE.title) => screen.getByText(title).closest('.ds-app-banner');
+
+// Decorative icon tile of the rendered banner (DS class required by the design-system gate).
+const iconTile = () => bannerRoot().querySelector('.ds-app-banner__icon');
 
 describe('AppBanner', () => {
   it('renders the title and the description', () => {
@@ -50,6 +71,16 @@ describe('AppBanner', () => {
     expect(bannerRoot()).toContainElement(badge);
   });
 
+  it('places the "Novo" Badge in the same heading row as the title', () => {
+    renderBanner({ type: 'feature' });
+
+    const badge = screen.getByText('Novo');
+    const title = screen.getByRole('heading', { name: BASE.title });
+    expect(badge.parentElement).toBe(title.parentElement);
+    expect(title.parentElement).toHaveClass('ds-app-banner__heading');
+    expect(bannerRoot()).toContainElement(title.parentElement);
+  });
+
   it.each(['info', 'warning', 'danger', 'promo'])('shows no "Novo" badge for the %s type', (type) => {
     renderBanner({ type });
 
@@ -70,25 +101,69 @@ describe('AppBanner', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
+  it.each(TYPES)('renders a decorative icon tile with an aria-hidden svg on the %s type without imageUrl', (type) => {
+    renderBanner({ type });
+
+    const tile = iconTile();
+    expect(tile).not.toBeNull();
+    const svg = tile.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it.each(ICON_CLASS_BY_TYPE)('uses a fixed icon per type: %s shows %s', (type, iconClass) => {
+    renderBanner({ type });
+
+    const tile = iconTile();
+    expect(tile).not.toBeNull();
+    const svg = tile.querySelector('svg');
+    expect(svg).toHaveClass('lucide', iconClass);
+    ICON_CLASS_BY_TYPE
+      .filter(([, otherClass]) => otherClass !== iconClass)
+      .forEach(([, otherClass]) => expect(svg).not.toHaveClass(otherClass));
+  });
+
+  it('keeps the icon tile out of the accessibility tree', () => {
+    renderBanner({ type: 'feature' });
+
+    const tile = iconTile();
+    expect(tile).not.toBeNull();
+    expect(tile).not.toHaveAttribute('role');
+    expect(tile).not.toHaveAttribute('aria-label');
+    expect(tile.textContent).toBe('');
+    expect(screen.queryAllByRole('img')).toHaveLength(0);
+  });
+
+  it('renders the image instead of the icon tile when imageUrl is given', () => {
+    renderBanner({ type: 'warning', imageUrl: 'https://cdn.example/banners/a.png' });
+
+    const image = bannerRoot().querySelector('img');
+    expect(image).toHaveAttribute('src', 'https://cdn.example/banners/a.png');
+    expect(iconTile()).toBeNull();
+    expect(bannerRoot().querySelector('svg.lucide-triangle-alert')).toBeNull();
+  });
+
   it('renders no CTA when there is no link', () => {
     renderBanner({ ctaLabel: 'Ver agora' });
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it.each(['info', 'warning', 'danger', 'feature'])('styles the CTA as btn--ghost on the %s type', (type) => {
+  it.each(CTA_VARIANT_BY_TYPE)('styles the in-app CTA of the %s type as btn %s', (type, variant) => {
     renderBanner({ type, linkUrl: '/trainer/students', ctaLabel: 'Ver alunos' });
 
     const cta = screen.getByRole('link', { name: 'Ver alunos' });
-    expect(cta).toHaveClass('btn', 'btn--ghost');
-    expect(cta).not.toHaveClass('btn--secondary');
+    expect(cta).toHaveClass('btn', variant);
+    CTA_VARIANTS
+      .filter((otherVariant) => otherVariant !== variant)
+      .forEach((otherVariant) => expect(cta).not.toHaveClass(otherVariant));
   });
 
-  it('styles the CTA as btn--secondary on the promo type', () => {
-    renderBanner({ type: 'promo', linkUrl: '/trainer/students', ctaLabel: 'Ver planos' });
+  it.each(CTA_VARIANT_BY_TYPE)('styles the external CTA of the %s type as btn %s', (type, variant) => {
+    renderBanner({ type, linkUrl: 'https://teufit.com.br/novidades', ctaLabel: 'Saiba mais' });
 
-    const cta = screen.getByRole('link', { name: 'Ver planos' });
-    expect(cta).toHaveClass('btn', 'btn--secondary');
+    const cta = screen.getByRole('link', { name: 'Saiba mais' });
+    expect(cta).toHaveClass('btn', variant);
     expect(cta).not.toHaveClass('btn--ghost');
   });
 
