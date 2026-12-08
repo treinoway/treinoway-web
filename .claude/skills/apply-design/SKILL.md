@@ -580,6 +580,27 @@ Photo tile in a fixed 3:4 frame, so the layout does not move while the image loa
 - No `src` → `emptyLabel` (Body/Default Strong, `--text-secondary`) inside a 1px dashed `--border-strong` frame. `failed` → `ImageOff` 20px + "Não foi possível carregar a foto" (Caption) instead of the image and the button. The caller decides when a load error (`onError`) becomes `failed`.
 - No shadow, no hover transform.
 
+### 4.24 Plan picker (PlanCard, PriceTag, FeatureList)
+
+Pieces of a screen where someone compares and picks a plan (platform subscription). Presentation only: no state, no API.
+
+- `ds/PriceTag` (`src/components/ds/PriceTag.jsx`: `amount` required, `period` required, `listAmount`, `note`) → `.price-tag`: amount in BRL (H2, `tabular-nums`) followed by the period ("por mês", Body/Default `--text-secondary`). `listAmount` higher than `amount` renders before it as `<del class="price-tag__old">` (`--text-tertiary`, line-through); equal or missing renders nothing. `note` → `.price-tag__note` (Caption, `--text-secondary`) under the price.
+- `ds/FeatureList` (`src/components/ds/FeatureList.jsx`: `items` string[]) → `ul.feature-list`: one row per item with a decorative lucide `Check` 16px in `--feedback-success` (icon, never text colour) and the text in Body/Default. Renders nothing without items.
+- `ds/PlanCard` (`src/components/ds/PlanCard.jsx`: `title`, `price` `{ amount, listAmount?, period, note? }`, `features`, `badge`, `action`, `current`) → `article.plan-card` named by its `h3` title (H4): title + optional `badge` (a `ds/Badge`, Tag style), `PriceTag`, `FeatureList`, then the `action` the caller passes (a `.btn`).
+  - Surface: `--background-surface-elevated`, `--radius-lg`, padding `--spacing-lg`, 1px transparent border. **No shadow, no hover transform.**
+  - `current` → `.plan-card--current`: `--background-surface` + 1px `--action-primary-default` border (the plan in use). It is an outline of the whole card, not a status stripe; the state itself is still said in words (disabled "Seu plano" button).
+  - One `btn--primary` in the whole grid (the recommended plan); the other cards use `btn--secondary`. Grid is the caller's: 1 column at 375px, 2 from 768px, 4 from 1280px.
+
+```jsx
+<PlanCard
+  title="Platinum"
+  price={{ amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Cobrado todo mês' }}
+  features={['Até 100 alunos ativos', 'Financeiro e cobrança dos alunos']}
+  badge={<Badge tone="brand" variant="tag">Recomendado</Badge>}
+  action={<button type="button" className="btn btn--primary">Assinar Platinum</button>}
+/>
+```
+
 ---
 
 ## 5. Iconografia

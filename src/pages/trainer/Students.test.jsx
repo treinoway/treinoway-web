@@ -1238,7 +1238,7 @@ describe('Students', () => {
     expect(screen.getByText('Pagamento em atraso')).toBeInTheDocument();
   });
 
-  it('shows the platform chip and the list-level quota banner for blocked_on_plan', async () => {
+  it('shows the platform chip without a list-level quota banner for blocked_on_plan', async () => {
     mockStudentsWithReadiness([
       { id: 'r4', firstName: 'Camila', lastName: 'Nunes', email: 'camila@example.com', billingStatus: 'ok', ready: false, blockers: ['blocked_on_plan'], blockersLabel: ['Bloqueado pela sua cota'] },
     ]);
@@ -1246,21 +1246,9 @@ describe('Students', () => {
 
     await screen.findByRole('button', { name: 'Camila Nunes — Bloqueado pela sua cota. Ver perfil.' });
     expect(screen.getByText('Bloqueado pela sua cota')).toBeInTheDocument();
-    // Quota banner surfaces once with the upgrade CTA
-    expect(screen.getByText('Você atingiu o limite de alunos da sua cota')).toBeInTheDocument();
-    expect(screen.getByText(/1 aluno está bloqueado pela sua cota/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Fazer upgrade' })).toBeInTheDocument();
-  });
-
-  it('pluralizes the quota banner body when multiple students are blocked by quota', async () => {
-    mockStudentsWithReadiness([
-      { id: 'r5', firstName: 'Camila', lastName: 'Nunes', email: 'camila@example.com', billingStatus: 'ok', ready: false, blockers: ['blocked_on_plan'], blockersLabel: ['Bloqueado pela sua cota'] },
-      { id: 'r6', firstName: 'Lucas', lastName: 'Pereira', email: 'lucas@example.com', billingStatus: 'due_soon', ready: false, blockers: ['no_active_protocol', 'blocked_on_plan'], blockersLabel: ['Sem rotina ativa', 'Bloqueado pela sua cota'] },
-    ]);
-    renderWithRouter(<Students />);
-
-    await screen.findByText('Você atingiu o limite de alunos da sua cota');
-    expect(screen.getByText(/2 alunos estão bloqueados pela sua cota/i)).toBeInTheDocument();
+    expect(screen.queryByText('Você atingiu o limite de alunos da sua cota')).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 aluno está bloqueado pela sua cota/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fazer upgrade' })).not.toBeInTheDocument();
   });
 
   it('renders both chips for a combined student + platform block', async () => {

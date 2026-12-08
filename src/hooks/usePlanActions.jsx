@@ -1,0 +1,200 @@
+import { useRef, useState } from 'react';
+import useConfirmDialog from './useConfirmDialog';
+import Banner from '../components/ds/Banner';
+import { useToast } from '../contexts/ToastContext';
+import { cancelPlan, changePlan, getChangePreview } from '../api/platformPlan';
+import { FOUNDER_GRACE_DAYS, isTierDowngrade } from '../constants/platformPlan';
+import {
+  formatPlanDate,
+  getBoughtPlanStart,
+  getTierLabel,
+  hasBoughtPlanDuringBeta,
+  isCheckoutDiscardable,
+  isInGuarantee,
+  isPlanChangedConflict,
+} from '../utils/platformPlan';
+import { formatCurrencyBRL } from '../utils/currencyFormat';
+import { t, tf, translateError } from '../i18n';
+
+const NO_REFUND_REASONS = ['OTHER_PAYMENT', 'WINDOW_ENDED', 'AI_ACTIONS_EXCEEDED', 'AI_MESSAGES_EXCEEDED'];
+
+// Question for a plan bought during the beta, outside the guarantee: when it starts (when the service says so) and that nothing is refunded.
+const buildBoughtCancelMessage = (plan) => {
+  const planName = getTierLabel(plan.pendingTier);
+  const start = getBoughtPlanStart(plan);
+  if (!start) return tf('billing.cancel.boughtMessageNoDate', { plan: planName });
+  return tf('billing.cancel.boughtMessage', { plan: planName, date: start });
+};
+
+// Question for a subscriber outside the guarantee: until when the plan lasts, when the service says so.
+const buildPaidCancelMessage = (plan) => {
+  const planName = getTierLabel(plan.tier);
+  if (!plan.currentPeriodEnd) return tf('billing.cancel.messageNoDate', { plan: planName });
+  return tf('billing.cancel.message', { plan: planName, date: formatPlanDate(plan.currentPeriodEnd) });
+};
+
+// Question of the cancel dialog: the refund inside the 7-day guarantee, otherwise what happens to the plan already paid.
+const buildCancelMessage = (plan) => {
+  const bought = hasBoughtPlanDuringBeta(plan);
+  if (isInGuarantee(plan)) return t(bought ? 'billing.cancel.guaranteeBetaMessage' : 'billing.cancel.guaranteeMessage');
+  return bought ? buildBoughtCancelMessage(plan) : buildPaidCancelMessage(plan);
+};
+
+// Success toast of a cancel: the refund when the service made one, the no-refund notice when the dialog promised one, the plain message otherwise.
+const describeCancel = (result, { successMessage, promisedRefund }) => {
+  if (result?.refunded === true) return t('billing.cancel.refundSuccess');
+  return promisedRefund ? t('billing.cancel.noRefundSuccess') : successMessage;
+};
+
+// True when cancelling loses the founder price: a plan bought during the beta inside the guarantee keeps the beta, so it does not.
+const losesFounderPrice = (plan) =>
+  plan.founder?.active === true && !(hasBoughtPlanDuringBeta(plan) && isInGuarantee(plan));
+
+// Founder-loss warning of the cancel dialog, when cancelling loses the founder price.
+const buildFounderWarning = (plan) => (losesFounderPrice(plan)
+  ? <Banner tone="warning">{tf('billing.cancel.founderRule', { days: FOUNDER_GRACE_DAYS })}</Banner>
+  : undefined);
+
+// Why a cancel outside the guarantee is not refunded, from the `guaranteeReason` of the plan; null inside the guarantee or without a known reason.
+const getNoRefundText = (plan) => {
+  if (isInGuarantee(plan) || !NO_REFUND_REASONS.includes(plan.guaranteeReason)) return null;
+  return t(`billing.cancel.noRefund.${plan.guaranteeReason}`);
+};
+
+// Body of the cancel dialog under its question: the no-refund reason (left out when the bought-during-beta question already says nothing is refunded) and the founder-loss warning, each when it applies.
+const buildCancelBody = (plan) => {
+  const noRefundText = hasBoughtPlanDuringBeta(plan) ? null : getNoRefundText(plan);
+  const founderWarning = buildFounderWarning(plan);
+  if (!noRefundText) return founderWarning;
+  return (
+    <>
+      <p className="type-body">{noRefundText}</p>
+      {founderWarning}
+    </>
+  );
+};
+
+// Texts of the cancel dialog: discarding an unpaid pending checkout, or cancelling a paid subscription (with the no-refund reason and the founder rule).
+const buildCancelDialog = (plan) => {
+  if (isCheckoutDiscardable(plan)) {
+    return {
+      message: t('billing.discard.message'),
+      confirmLabel: t('billing.discard.confirm'),
+      cancelLabel: t('billing.discard.keep'),
+      outcome: { successMessage: t('billing.discard.success'), promisedRefund: false, refreshesOnConflict: false },
+    };
+  }
+  return {
+    message: buildCancelMessage(plan),
+    confirmLabel: t('billing.cancel.confirm'),
+    cancelLabel: t('billing.cancel.keep'),
+    outcome: { successMessage: t('billing.cancel.success'), promisedRefund: isInGuarantee(plan), refreshesOnConflict: true },
+    children: buildCancelBody(plan),
+  };
+};
+
+// True when the answer of a plan change carries a charge to pay now (prorated upgrade).
+const hasCharge = (result) => Boolean(result.checkoutUrl || result.pixCopyPaste || result.qrCode);
+
+// Question of the change dialog: what the preview says the change costs or when it applies, the generic question while it loads or when it is unusable.
+const buildChangeMessage = (plan, tier, preview) => {
+  const planName = getTierLabel(tier);
+  const effectiveAt = preview?.effectiveAt ? formatPlanDate(preview.effectiveAt) : '-';
+  if (preview?.kind === 'DOWNGRADE' && effectiveAt !== '-') return tf('billing.change.previewDowngrade', { plan: planName, date: effectiveAt });
+  if (preview?.kind === 'UPGRADE' && preview.amount === 0) return tf('billing.change.previewNoCharge', { plan: planName });
+  if (preview?.kind === 'UPGRADE' && preview.amount > 0) {
+    return tf('billing.change.previewCharge', { plan: planName, amount: formatCurrencyBRL(preview.amount) });
+  }
+  const genericKey = isTierDowngrade(plan.tier, tier) ? 'billing.change.confirmDowngrade' : 'billing.change.confirmUpgrade';
+  return tf(genericKey, { plan: planName });
+};
+
+// Props the change dialog takes from its preview: the question, and the confirm button held as "Carregando..." until the preview answers.
+const describeChangeDialog = (plan, { tier, loading, preview }) => ({
+  message: buildChangeMessage(plan, tier, preview),
+  confirmLabel: loading ? t('billing.loading') : t('billing.change.confirm'),
+  confirmDisabled: loading,
+});
+
+// Toast text for a plan change with nothing to pay: applied at once, or scheduled for the renewal.
+const describeChange = (result, planName) => {
+  if (!result.pendingTier) return tf('billing.change.applied', { plan: planName });
+  if (!result.effectiveAt) return tf('billing.change.scheduledNoDate', { plan: planName });
+  return tf('billing.change.scheduled', { plan: planName, date: formatPlanDate(result.effectiveAt) });
+};
+
+// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade that returns a charge leaves it in `changePayment` for the payment modal; everything else ends in a toast. `onDone` runs after every successful request.
+const usePlanActions = ({ plan, onDone }) => {
+  const { showToast } = useToast();
+  const { dialogProps, requestConfirm } = useConfirmDialog();
+  const [changePayment, setChangePayment] = useState(null);
+  const [keeping, setKeeping] = useState(false);
+  const [changeRequest, setChangeRequest] = useState(null);
+  const changeSequenceRef = useRef(0);
+
+  const applyCancel = async (outcome) => {
+    try {
+      const result = await cancelPlan();
+      showToast(describeCancel(result, outcome), 'success');
+    } catch (error) {
+      if (!outcome.refreshesOnConflict || !isPlanChangedConflict(error)) throw error;
+      showToast(t('billing.cancel.conflict'), 'error');
+    }
+    await onDone();
+  };
+
+  const requestCancel = () => {
+    setChangeRequest(null);
+    const { outcome, ...dialog } = buildCancelDialog(plan);
+    requestConfirm({ ...dialog, busyLabel: t('billing.loading'), onConfirm: () => applyCancel(outcome) });
+  };
+
+  const applyChange = async (tier) => {
+    const result = await changePlan(tier);
+    if (hasCharge(result)) setChangePayment(result);
+    else showToast(describeChange(result, getTierLabel(tier)), 'success');
+    await onDone();
+  };
+
+  const loadChangePreview = async (tier, sequence) => {
+    let preview = null;
+    try {
+      preview = await getChangePreview(tier);
+    } catch {
+      preview = null;
+    }
+    if (changeSequenceRef.current === sequence) setChangeRequest({ tier, loading: false, preview });
+  };
+
+  const requestChange = (tier) => {
+    changeSequenceRef.current += 1;
+    setChangeRequest({ tier, loading: true, preview: null });
+    requestConfirm({
+      message: buildChangeMessage(plan, tier, null),
+      confirmTone: 'primary',
+      busyLabel: t('billing.loading'),
+      onConfirm: () => applyChange(tier),
+    });
+    loadChangePreview(tier, changeSequenceRef.current);
+  };
+
+  const shownDialogProps = dialogProps && changeRequest ? { ...dialogProps, ...describeChangeDialog(plan, changeRequest) } : dialogProps;
+
+  // why: asking for the tier already in use is how the service undoes a pending change; nothing is lost, so no dialog.
+  const keepPlan = async () => {
+    setKeeping(true);
+    try {
+      await changePlan(plan.tier);
+      showToast(t('billing.change.kept'), 'success');
+      await onDone();
+    } catch (error) {
+      showToast(error.userMessage || translateError(error), 'error');
+    } finally {
+      setKeeping(false);
+    }
+  };
+
+  return { dialogProps: shownDialogProps, requestCancel, requestChange, keepPlan, keeping, changePayment, closeChangePayment: () => setChangePayment(null) };
+};
+
+export default usePlanActions;

@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { History, Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAiChat } from '../../contexts/AiChatContext';
 import { t } from '../../i18n';
 import { EMAIL_VERIFICATION_REQUIRED_CODE } from '../../constants/emailVerification';
+import { BILLING_PATH } from '../../constants/platformPlan';
+import { isNative } from '../../platform';
 import { findPlaceholders, hasPlaceholders } from '../../utils/promptPlaceholders';
 import useTrainerBriefing from '../../hooks/useTrainerBriefing';
 import useStickToBottom from '../../hooks/useStickToBottom';
@@ -78,6 +81,7 @@ const AiAssistant = () => {
     errorRetry,
     errorCode,
     errorMessage,
+    errorNeedsPlan,
     sendMessage,
     startNewConversation,
     loadConversation,
@@ -158,6 +162,10 @@ const AiAssistant = () => {
       {t('iArnold.chat.retry')}
     </button>
   ) : null;
+  // why: store rules forbid purchase controls in the native Coach build, so a plan refusal there shows only its message
+  const plansLink = errorNeedsPlan && !isNative() ? (
+    <Link to={BILLING_PATH} className="btn btn--secondary">{t('iArnold.chat.seePlans')}</Link>
+  ) : null;
 
   return (
     <div className="ai-chat">
@@ -196,7 +204,7 @@ const AiAssistant = () => {
 
       {showError && (
         <div className="ai-chat__error">
-          <Banner tone="error" action={retryButton}>{errorMessage || t('iArnold.chat.genericError')}</Banner>
+          <Banner tone="error" action={plansLink ?? retryButton}>{errorMessage || t('iArnold.chat.genericError')}</Banner>
         </div>
       )}
 

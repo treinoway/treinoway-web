@@ -1240,6 +1240,7 @@ button.auth-forgot-link:disabled {
 }
 
 .sidebar-plan-badge {
+  display: block;
   margin-top: var(--spacing-xs);
 }
 
@@ -19465,10 +19466,10 @@ select.input { cursor: pointer; }
   .plan-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.plan-card { display: flex; flex-direction: column; gap: var(--spacing-sm); min-width: 0; }
-.plan-card__header { display: flex; align-items: flex-start; gap: var(--spacing-sm); }
+.finance-plan-card { display: flex; flex-direction: column; gap: var(--spacing-sm); min-width: 0; }
+.finance-plan-card__header { display: flex; align-items: flex-start; gap: var(--spacing-sm); }
 
-.plan-card__title {
+.finance-plan-card__title {
   flex: 1;
   min-width: 0;
   color: var(--text-primary);
@@ -19479,9 +19480,9 @@ select.input { cursor: pointer; }
   overflow: hidden;
 }
 
-.plan-card__meta { color: var(--text-secondary); }
-.plan-card--archived .plan-card__title,
-.plan-card--archived .plan-price__value { color: var(--text-secondary); }
+.finance-plan-card__meta { color: var(--text-secondary); }
+.finance-plan-card--archived .finance-plan-card__title,
+.finance-plan-card--archived .plan-price__value { color: var(--text-secondary); }
 
 .finance-archived-toggle { margin: var(--spacing-lg) 0; }
 
@@ -23131,4 +23132,149 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 @media (min-width: 1024px) {
   .manager-nav { mask-image: none; }
+}
+
+/* ── PriceTag (ds/PriceTag): price of a plan with its period, the struck list price and a note ── */
+.price-tag { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.price-tag__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing-xs); }
+.price-tag__amount { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.price-tag__old { color: var(--text-tertiary); text-decoration: line-through; font-variant-numeric: tabular-nums; }
+.price-tag__period,
+.price-tag__note { color: var(--text-secondary); }
+
+/* ── FeatureList (ds/FeatureList): check rows of what a plan includes ── */
+.feature-list { display: flex; flex-direction: column; gap: var(--spacing-sm); margin: 0; padding: 0; list-style: none; }
+.feature-list__item { display: flex; align-items: flex-start; gap: var(--spacing-sm); color: var(--text-primary); }
+.feature-list__icon { display: inline-flex; flex-shrink: 0; padding-top: var(--spacing-2xs); color: var(--feedback-success); }
+
+/* ── PlanCard (ds/PlanCard): tier column with price, features and its action. No shadow; the current plan is outlined. ── */
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-lg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--background-surface-elevated);
+}
+.plan-card--current { border-color: var(--action-primary-default); background: var(--background-surface); }
+.plan-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm); }
+.plan-card__title { margin: 0; color: var(--text-primary); }
+.plan-card .feature-list { flex: 1; }
+
+/* ── Assinatura (platform subscription of the trainer) ─────── */
+.billing-banner { margin-bottom: var(--spacing-lg); }
+
+.billing-page { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.billing-page .ds-page-header { margin-bottom: 0; }
+.billing-section { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.billing-section__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.billing-section__intro { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
+.billing-section__title { margin: 0; color: var(--text-primary); }
+.billing-section__text { margin: 0; color: var(--text-secondary); }
+.billing-section__footnote { margin: 0; color: var(--text-secondary); text-align: center; }
+.billing-section .segmented { align-self: flex-start; }
+
+.billing-summary__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.billing-summary__plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.billing-summary__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); margin: 0; }
+.billing-summary__fact { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.billing-summary__label { color: var(--text-secondary); }
+.billing-summary__value { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.billing-usage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); }
+.billing-usage .metric-card-pill { display: block; }
+/* Label row takes the action trigger's height only when a card has an action, so the values stay aligned. */
+.billing-usage:has(.metric-card-header) .metric-card > .metric-card-label { display: flex; align-items: center; min-height: var(--size-control-touch); }
+.billing-usage .metric-card-header { flex-wrap: wrap; justify-content: space-between; gap: var(--spacing-sm); }
+
+.billing-plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); }
+.billing-plans .btn { width: 100%; }
+
+.billing-form { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.billing-form .segmented { align-self: flex-start; }
+.billing-form__text { margin: 0; color: var(--text-secondary); }
+.billing-form__lead { margin: 0; color: var(--text-primary); }
+
+.billing-options { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.billing-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  min-height: var(--size-control-touch);
+  padding: var(--spacing-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--background-surface);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.billing-option:hover { border-color: var(--border-strong); }
+.billing-option:has(input:checked) { border-color: var(--action-primary-default); background: var(--background-brand-subtle); }
+.billing-option:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.billing-option:has(input:disabled) { cursor: default; }
+.billing-option__input { flex-shrink: 0; margin: var(--spacing-2xs) 0 0; accent-color: var(--action-primary-default); }
+.billing-option__input:focus-visible { outline: none; }
+.billing-option__text { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.billing-option__title { color: var(--text-primary); }
+.billing-option__hint { color: var(--text-secondary); }
+
+.billing-offer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-lg);
+  background: var(--background-surface-elevated);
+}
+.billing-offer__title { margin: 0; color: var(--text-primary); }
+
+.billing-pix { display: flex; flex-direction: column; gap: var(--spacing-lg); }
+.billing-pix__qr {
+  align-self: center;
+  width: calc(var(--spacing-5xl) * 3);
+  max-width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--background-surface);
+}
+.billing-pix__code { display: flex; gap: var(--spacing-sm); }
+.billing-pix__code .input { flex: 1; min-width: 0; color: var(--text-secondary); }
+.billing-pix__link { align-self: flex-start; text-decoration: none; }
+
+.billing-students { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.billing-students__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: var(--size-control-touch);
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+.billing-students__item:last-child .billing-students__row { border-bottom: 0; }
+.billing-students__name { flex: 1; min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.billing-students__box { flex-shrink: 0; width: var(--spacing-xl); height: var(--spacing-xl); accent-color: var(--action-primary-default); }
+.billing-students__box:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.billing-students__count { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.billing-charges__amount { font-variant-numeric: tabular-nums; }
+
+@media (min-width: 768px) {
+  .billing-section__head { flex-direction: row; align-items: flex-start; justify-content: space-between; }
+  .billing-section .segmented { align-self: auto; flex-shrink: 0; }
+  .billing-summary__head { flex-direction: row; align-items: center; justify-content: space-between; }
+  .billing-summary__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .billing-usage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .billing-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .billing-page { gap: var(--spacing-2xl); }
+}
+
+@media (min-width: 1280px) {
+  .billing-plans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

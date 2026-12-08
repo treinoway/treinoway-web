@@ -2276,7 +2276,7 @@
   },
   "src/pages/trainer/Students.jsx": {
     "local/function-header-comment": {
-      "count": 10
+      "count": 9
     },
     "local/no-comments-in-function": {
       "count": 5
@@ -2287,7 +2287,7 @@
       "count": 2
     },
     "local/no-comments-in-function": {
-      "count": 30
+      "count": 29
     }
   },
   "src/pages/trainer/SubscriptionHistory.jsx": {
