@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
+import { Navigate } from 'react-router-dom';
 import { CircleAlert, CreditCard } from 'lucide-react';
 import ConfirmDialog from '../components/ds/ConfirmDialog';
 import EmptyBlock from '../components/ds/EmptyBlock';
@@ -62,7 +63,7 @@ const BillingContent = ({ data, purchasesHidden }) => {
         onChooseActive={chooser.open}
         choosing={chooser.opening}
       />
-      {data.billingOn && !purchasesHidden && (
+      {!purchasesHidden && (
         <BillingPlans
           plan={plan}
           catalog={data.catalog}
@@ -108,24 +109,24 @@ BillingContent.propTypes = {
     plan: PropTypes.shape({ data: PropTypes.object }).isRequired,
     catalog: PropTypes.object.isRequired,
     payments: PropTypes.array.isRequired,
-    billingOn: PropTypes.bool.isRequired,
     refresh: PropTypes.func.isRequired,
   }).isRequired,
   purchasesHidden: PropTypes.bool.isRequired,
 };
 
-// Subscription page: loads the plan, then shows it. The Teufit Coach build hides every purchase control.
+// Full-page loading state shown while the plan is read.
+const BillingLoading = () => (
+  <div className="loading-screen">
+    <span className="loading-text type-body">{t('billing.loading')}</span>
+  </div>
+);
+
+// Subscription page: loads the plan, then shows it, or sends the trainer home when billing is off for them. The Teufit Coach build hides every purchase control.
 const Assinatura = () => {
   const purchasesHidden = isNative();
   const data = useBillingData({ withCatalog: !purchasesHidden });
 
-  if (data.plan.loading) {
-    return (
-      <div className="loading-screen">
-        <span className="loading-text type-body">{t('billing.loading')}</span>
-      </div>
-    );
-  }
+  if (data.plan.loading) return <BillingLoading />;
 
   if (data.plan.error) {
     return (
@@ -139,6 +140,8 @@ const Assinatura = () => {
       />
     );
   }
+
+  if (!data.billingOn) return <Navigate to="/" replace />;
 
   return <BillingContent data={data} purchasesHidden={purchasesHidden} />;
 };

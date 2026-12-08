@@ -410,34 +410,6 @@ describe('Assinatura extras', () => {
     });
   });
 
-  describe('billing off', () => {
-    it('shows only the plan summary and the usage, and reads neither the catalog nor the charges', async () => {
-      const { summary, container } = await renderPage({ plan: makeBetaPlan({ billingEnabled: false, betaEndsAt: null }) });
-
-      expect(within(summary).getByRole('heading', { name: 'Beta' })).toBeInTheDocument();
-      expect(summary).toHaveTextContent('Alunos ativos');
-      expect(summary).toHaveTextContent('Ações do iArnold neste mês');
-      expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('region', { name: 'Cobranças' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('article')).not.toBeInTheDocument();
-      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^(Assinar|Mudar para) / })).not.toBeInTheDocument();
-      expect(container.querySelectorAll('.btn--primary')).toHaveLength(0);
-      expect(getCount(PLAN_URL)).toBe(1);
-      expect(getCount(CATALOG_URL)).toBe(0);
-      expect(getCount(PAYMENTS_URL)).toBe(0);
-    });
-
-    it('treats a plan that does not say whether billing is on as off', async () => {
-      const { billingEnabled: _omitted, ...legacyPlan } = makeBetaPlan({ betaEndsAt: null });
-      await renderPage({ plan: legacyPlan });
-
-      expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
-      expect(getCount(CATALOG_URL)).toBe(0);
-      expect(getCount(PAYMENTS_URL)).toBe(0);
-    });
-  });
-
   describe('catalog', () => {
     it('shows "Carregando..." in the plans section while the catalog is being read, with the summary already on screen', async () => {
       const { summary } = await renderPage({ catalog: new Promise(() => {}) });
