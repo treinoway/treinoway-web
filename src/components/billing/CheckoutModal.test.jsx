@@ -26,19 +26,19 @@ const makeCheckoutResponse = (overrides = {}) => ({
   checkoutUrl: CARD_PAGE,
   qrCode: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   pixCopyPaste: PIX_CODE,
-  amount: 59.9,
+  amount: 47.9,
   dueDate: '2026-12-04',
   billingCycle: 'MONTHLY',
   firstChargeDate: '2026-12-04',
   ...overrides,
 });
 
-// Renders the checkout of the founder-priced PLATINUM plan unless another plan is given.
+// Renders the checkout of the founder-priced PRO plan unless another plan is given.
 const renderCheckout = (props = {}) => {
   const onClose = vi.fn();
   render(
     <CheckoutModal
-      plan={makeCatalogPlan('PLATINUM', { founder: true })}
+      plan={makeCatalogPlan('PRO', { founder: true })}
       initialCycle="MONTHLY"
       onClose={onClose}
       {...props}
@@ -64,7 +64,7 @@ describe('CheckoutModal', () => {
     it('is a dialog named after the plan, with cycle, payment method and tax id', () => {
       const { dialog } = renderCheckout();
 
-      expect(dialog()).toHaveAccessibleName('Assinar Platinum');
+      expect(dialog()).toHaveAccessibleName('Assinar Pro');
       expect(dialog()).toHaveClass(DS.Modal);
       expect(dialog()).toHaveAttribute('aria-modal', 'true');
       const cycles = within(dialog()).getByRole('tablist', { name: 'Ciclo de cobrança' });
@@ -97,20 +97,20 @@ describe('CheckoutModal', () => {
       const user = userEvent.setup();
       const { dialog } = renderCheckout();
 
-      expect(dialog()).toHaveTextContent('R$ 59,90');
-      expect(dialog()).not.toHaveTextContent('R$ 599,00');
+      expect(dialog()).toHaveTextContent('R$ 47,90');
+      expect(dialog()).not.toHaveTextContent('R$ 479,00');
 
       await user.click(within(dialog()).getByRole('tab', { name: /^Anual/ }));
 
       expect(within(dialog()).getByRole('tab', { name: /^Anual/ })).toHaveAttribute('aria-selected', 'true');
-      expect(dialog()).toHaveTextContent('R$ 599,00');
+      expect(dialog()).toHaveTextContent('R$ 479,00');
     });
 
     it('starts on the yearly cycle when the page was on it', () => {
       const { dialog } = renderCheckout({ initialCycle: 'YEARLY' });
 
       expect(within(dialog()).getByRole('tab', { name: /^Anual/ })).toHaveAttribute('aria-selected', 'true');
-      expect(dialog()).toHaveTextContent('R$ 599,00');
+      expect(dialog()).toHaveTextContent('R$ 479,00');
     });
 
     it('has one primary button, "Continuar", and a secondary "Agora não" that closes without a request', async () => {
@@ -147,7 +147,7 @@ describe('CheckoutModal', () => {
 
       expect(await within(dialog()).findByRole('alert')).toHaveTextContent('Informe um CPF ou CNPJ válido.');
       expect(api.post).not.toHaveBeenCalled();
-      expect(dialog()).toHaveAccessibleName('Assinar Platinum');
+      expect(dialog()).toHaveAccessibleName('Assinar Pro');
     });
 
     it('sends no cpfCnpj when the field is left empty (the service may have one stored)', async () => {
@@ -159,7 +159,7 @@ describe('CheckoutModal', () => {
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
       const [url, body] = api.post.mock.calls[0];
       expect(url).toBe(CHECKOUT_URL);
-      expect(body).toEqual({ tier: 'PLATINUM', billingCycle: 'MONTHLY', billingType: 'PIX' });
+      expect(body).toEqual({ tier: 'PRO', billingCycle: 'MONTHLY', billingType: 'PIX' });
     });
   });
 
@@ -172,7 +172,7 @@ describe('CheckoutModal', () => {
 
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, {
-          tier: 'PLATINUM',
+          tier: 'PRO',
           billingCycle: 'MONTHLY',
           billingType: 'PIX',
           cpfCnpj: VALID_CPF_DIGITS,
@@ -183,7 +183,7 @@ describe('CheckoutModal', () => {
 
     it('posts the yearly cycle and the credit card when those are picked', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: makeCheckoutResponse({ qrCode: null, pixCopyPaste: null, billingCycle: 'YEARLY', amount: 599 }) });
+      api.post.mockResolvedValue({ data: makeCheckoutResponse({ qrCode: null, pixCopyPaste: null, billingCycle: 'YEARLY', amount: 479 }) });
       const { dialog } = renderCheckout();
 
       await user.click(within(dialog()).getByRole('tab', { name: /^Anual/ }));
@@ -192,7 +192,7 @@ describe('CheckoutModal', () => {
 
       await waitFor(() => {
         expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, {
-          tier: 'PLATINUM',
+          tier: 'PRO',
           billingCycle: 'YEARLY',
           billingType: 'CREDIT_CARD',
           cpfCnpj: '11222333000181',

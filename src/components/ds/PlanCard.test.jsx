@@ -8,18 +8,18 @@ const PRICE = { amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Cobra
 
 describe('PlanCard', () => {
   it('is an article named by the plan title, with the block class and an h3 title', () => {
-    render(<PlanCard title="Platinum" price={PRICE} features={FEATURES} />);
+    render(<PlanCard title="Pro" price={PRICE} features={FEATURES} />);
 
-    const card = screen.getByRole('article', { name: 'Platinum' });
+    const card = screen.getByRole('article', { name: 'Pro' });
     expect(card).toHaveClass('plan-card');
     expect(card).not.toHaveClass('plan-card--current');
-    expect(within(card).getByRole('heading', { level: 3, name: 'Platinum' })).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { level: 3, name: 'Pro' })).toBeInTheDocument();
   });
 
   it('shows the price through a PriceTag, with the struck list price and the note', () => {
-    render(<PlanCard title="Platinum" price={PRICE} features={FEATURES} />);
+    render(<PlanCard title="Pro" price={PRICE} features={FEATURES} />);
 
-    const tag = screen.getByRole('article', { name: 'Platinum' }).querySelector('.price-tag');
+    const tag = screen.getByRole('article', { name: 'Pro' }).querySelector('.price-tag');
     expect(tag).toBeInTheDocument();
     expect(tag).toHaveTextContent('R$ 59,90');
     expect(tag).toHaveTextContent('por mês');
@@ -28,9 +28,9 @@ describe('PlanCard', () => {
   });
 
   it('lists the features through a FeatureList', () => {
-    render(<PlanCard title="Platinum" price={PRICE} features={FEATURES} />);
+    render(<PlanCard title="Pro" price={PRICE} features={FEATURES} />);
 
-    const list = within(screen.getByRole('article', { name: 'Platinum' })).getByRole('list');
+    const list = within(screen.getByRole('article', { name: 'Pro' })).getByRole('list');
     expect(list).toHaveClass('feature-list');
     expect(within(list).getAllByRole('listitem').map((row) => row.textContent)).toEqual(FEATURES);
   });
@@ -55,9 +55,9 @@ describe('PlanCard', () => {
   });
 
   it('marks the current plan with the modifier', () => {
-    render(<PlanCard title="Platinum" price={PRICE} features={FEATURES} current />);
+    render(<PlanCard title="Pro" price={PRICE} features={FEATURES} current />);
 
-    expect(screen.getByRole('article', { name: 'Platinum' })).toHaveClass('plan-card', 'plan-card--current');
+    expect(screen.getByRole('article', { name: 'Pro' })).toHaveClass('plan-card', 'plan-card--current');
   });
 
   it('renders no button and no badge when none is given', () => {

@@ -20,7 +20,7 @@ const BROKEN_VALUE = /Invalid Date|undefined|null|NaN/;
 const makeEarlyPaidBetaPlan = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',
@@ -185,13 +185,13 @@ describe('BillingBanner: BETA trainer who already paid a plan', () => {
     });
 
     it('stays hidden for a paying subscriber with a scheduled downgrade', () => {
-      signIn(makePlan({ tier: 'PLATINUM', pendingTier: 'PRO' }));
+      signIn(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO' }));
 
       expect(renderBanners()).toHaveLength(0);
     });
 
     it('stays hidden for that subscriber even when the service sends currentPeriodStart', () => {
-      signIn(makePlan({ tier: 'PLATINUM', pendingTier: 'PRO', currentPeriodStart: '2026-12-04T15:00:00.000Z' }));
+      signIn(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', currentPeriodStart: '2026-12-04T15:00:00.000Z' }));
 
       expect(renderBanners()).toHaveLength(0);
     });

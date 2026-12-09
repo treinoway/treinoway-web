@@ -90,7 +90,7 @@ describe('BillingCharges', () => {
   ])('names the %s method "%s"', (billingType, label) => {
     renderCharges([makePlanPayment({ billingType })]);
 
-    expect(within(rowOf('Platinum, mensal')).getByText(label)).toBeInTheDocument();
+    expect(within(rowOf('Pro, mensal')).getByText(label)).toBeInTheDocument();
   });
 
   it('shows "-" for a charge without a description and never "Invalid Date" without a due date', () => {
@@ -106,7 +106,7 @@ describe('BillingCharges', () => {
     it('links a charge that has an invoice to it, in a new tab', () => {
       renderCharges([makePlanPayment({ invoiceUrl: 'https://asaas.example/i/pp-1' })]);
 
-      const link = within(rowOf('Platinum, mensal')).getByRole('link', { name: 'Abrir cobrança' });
+      const link = within(rowOf('Pro, mensal')).getByRole('link', { name: 'Abrir cobrança' });
       expect(link).toHaveAttribute('href', 'https://asaas.example/i/pp-1');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
@@ -115,8 +115,8 @@ describe('BillingCharges', () => {
     it('shows no link on a charge without an invoice (what the service returns today)', () => {
       renderCharges([makePlanPayment({ invoiceUrl: null })]);
 
-      expect(within(rowOf('Platinum, mensal')).queryByRole('link')).not.toBeInTheDocument();
-      expect(rowOf('Platinum, mensal')).not.toHaveTextContent('Abrir cobrança');
+      expect(within(rowOf('Pro, mensal')).queryByRole('link')).not.toBeInTheDocument();
+      expect(rowOf('Pro, mensal')).not.toHaveTextContent('Abrir cobrança');
     });
 
     it('links only the rows that have an invoice', () => {
@@ -134,7 +134,7 @@ describe('BillingCharges', () => {
       renderCharges([makePlanPayment({ invoiceUrl: 'https://asaas.example/i/pp-1' })], { showLinks: false });
 
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
-      expect(rowOf('Platinum, mensal')).toHaveTextContent('Paga');
+      expect(rowOf('Pro, mensal')).toHaveTextContent('Paga');
     });
   });
 

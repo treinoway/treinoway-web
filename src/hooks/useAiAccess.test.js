@@ -43,8 +43,11 @@ describe('resolveAiAccess', () => {
     });
   });
 
-  it('shows AI for a positive quota (PRO/PLATINUM = 3)', () => {
-    expect(resolveAiAccess(buildUser({ aiActionsPerStudent: 3 }))).toEqual({
+  it.each([
+    ['STARTER', 3],
+    ['PRO', 5],
+  ])('shows AI for a positive quota (%s = %i)', (_tier, aiActionsPerStudent) => {
+    expect(resolveAiAccess(buildUser({ aiActionsPerStudent }))).toEqual({
       canUseAi: true,
       planDataMissing: false,
     });

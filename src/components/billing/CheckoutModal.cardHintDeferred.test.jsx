@@ -19,10 +19,10 @@ const CARD_HINT = 'Pagamento na página segura do Asaas.';
 const CARD_HINT_DEFERRED = 'Cobrado na hora do pagamento, na página segura do Asaas. O plano começa a valer depois do beta.';
 const PIX_HINT = 'Pague com QR Code ou Pix copia e cola.';
 
-// Renders the checkout of the founder-priced PLATINUM plan with the given extra props.
+// Renders the checkout of the founder-priced PRO plan with the given extra props.
 const renderCheckout = (props = {}) => {
   const onClose = vi.fn();
-  render(<CheckoutModal plan={makeCatalogPlan('PLATINUM', { founder: true })} initialCycle="MONTHLY" onClose={onClose} {...props} />);
+  render(<CheckoutModal plan={makeCatalogPlan('PRO', { founder: true })} initialCycle="MONTHLY" onClose={onClose} {...props} />);
   return { onClose, dialog: screen.getByRole('dialog') };
 };
 
@@ -34,7 +34,7 @@ describe('CheckoutModal: card hint before "Continuar"', () => {
     vi.clearAllMocks();
     vi.mocked(useToast).mockReturnValue({ showToast: vi.fn() });
     api.post.mockResolvedValue({
-      data: { subscriptionId: 'sub-1', checkoutUrl: CARD_PAGE, qrCode: null, pixCopyPaste: null, amount: 59.9, dueDate: '2027-03-30', billingCycle: 'MONTHLY', firstChargeDate: '2027-03-30' },
+      data: { subscriptionId: 'sub-1', checkoutUrl: CARD_PAGE, qrCode: null, pixCopyPaste: null, amount: 47.9, dueDate: '2027-03-30', billingCycle: 'MONTHLY', firstChargeDate: '2027-03-30' },
     });
   });
 
@@ -85,7 +85,7 @@ describe('CheckoutModal: card hint before "Continuar"', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Continuar' }));
 
       await waitFor(() => expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, {
-        tier: 'PLATINUM',
+        tier: 'PRO',
         billingCycle: 'MONTHLY',
         billingType: 'CREDIT_CARD',
         cpfCnpj: '52998224725',

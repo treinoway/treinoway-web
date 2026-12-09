@@ -6,7 +6,7 @@ import { listTrainers } from '../../api/admin';
 vi.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('../../api/admin', () => ({ listTrainers: vi.fn(), changeTrainerPlan: vi.fn() }));
 
-const base = { tier: 'PRO', hasAsaasSubscription: false, activeStudents: 1, studentCap: 20 };
+const base = { tier: 'PRO', hasAsaasSubscription: false, activeStudents: 1, studentCap: 50 };
 // Builds a paginated list response.
 const page = (items, total = items.length) => ({ items, total, page: 1, pageSize: 20 });
 

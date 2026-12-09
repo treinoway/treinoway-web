@@ -102,7 +102,7 @@ describe('BillingSummary', () => {
     it('does not show the old trial date as the price of a paying trainer', () => {
       renderSummary(makePlan({ trialEndsAt: '2026-06-01T15:00:00.000Z' }));
 
-      expect(factOf('Valor')).toHaveTextContent(/R\$\s59,90 por mês/);
+      expect(factOf('Valor')).toHaveTextContent(/R\$\s47,90 por mês/);
       expect(factOf('Valor')).not.toHaveTextContent('01/06/2026');
     });
 
@@ -256,8 +256,8 @@ describe('BillingSummary', () => {
 
       const students = metricOf('Alunos ativos');
       expect(students).toHaveTextContent('0');
-      expect(students).toHaveTextContent('/ 100');
-      expect(within(students).getByRole('img', { name: '0 de 100' })).toHaveClass('meter--neutral');
+      expect(students).toHaveTextContent('/ 50');
+      expect(within(students).getByRole('img', { name: '0 de 50' })).toHaveClass('meter--neutral');
       expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('sem limite');
     });
   });

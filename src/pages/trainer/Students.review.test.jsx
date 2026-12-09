@@ -72,7 +72,7 @@ describe('Students: student cap reached (review fixes)', () => {
       if (url === CATALOG_URL) return Promise.resolve({ data: makeCatalog() });
       return Promise.resolve({ data: [] });
     });
-    api.post.mockRejectedValue(capError(30));
+    api.post.mockRejectedValue(capError(10));
   });
 
   describe('Teufit Coach build', () => {
@@ -101,13 +101,13 @@ describe('Students: student cap reached (review fixes)', () => {
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(CAP_MESSAGE, 'error'));
       expect(screen.queryByRole('button', { name: /^Mudar para / })).not.toBeInTheDocument();
       expect(document.body).not.toHaveTextContent(/por mês/);
-      expect(document.body).not.toHaveTextContent('Platinum');
+      expect(document.body).not.toHaveTextContent('Até 50 alunos ativos');
       expect(screen.getByRole('dialog', { name: /vincular aluno/i })).toBeInTheDocument();
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/students');
     });
 
-    it.each([3, 10, 100])('falls back to the toast for a cap of %i too', async (cap) => {
+    it.each([3, 10, 50])('falls back to the toast for a cap of %i too', async (cap) => {
       const user = userEvent.setup();
       api.post.mockRejectedValue(capError(cap));
       await renderStudents();
@@ -126,10 +126,10 @@ describe('Students: student cap reached (review fixes)', () => {
 
       await submitLinkForm(user);
 
-      const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
+      const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
       expect(dialog).toHaveClass('ds-modal');
-      expect(dialog).toHaveTextContent(/R\$ 99,90\s*por mês/);
-      expect(within(dialog).getByRole('button', { name: 'Mudar para Platinum' })).toHaveClass('btn', 'btn--primary');
+      expect(dialog).toHaveTextContent(/R\$ 79,90\s*por mês/);
+      expect(within(dialog).getByRole('button', { name: 'Mudar para Pro' })).toHaveClass('btn', 'btn--primary');
       expect(showToast).not.toHaveBeenCalledWith(expect.anything(), 'error');
     });
   });

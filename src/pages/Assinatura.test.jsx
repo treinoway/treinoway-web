@@ -44,7 +44,7 @@ const DS = {
   FeatureList: 'feature-list',
 };
 
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 
 const ROSTER = [
   { id: 's1', firstName: 'Ana', lastName: 'Lima', email: 'ana@exemplo.com', blockers: [] },
@@ -56,7 +56,7 @@ const ROSTER = [
 
 const DECEMBER_CHARGE = makePlanPayment({
   id: 'pp-dec',
-  description: 'Platinum mensal, dezembro',
+  description: 'Pro mensal, dezembro',
   status: 'OVERDUE',
   billingType: 'CREDIT_CARD',
   dueDate: '2026-12-04',
@@ -65,7 +65,7 @@ const DECEMBER_CHARGE = makePlanPayment({
 });
 const NOVEMBER_CHARGE = makePlanPayment({
   id: 'pp-nov',
-  description: 'Platinum mensal, novembro',
+  description: 'Pro mensal, novembro',
   status: 'CONFIRMED',
   billingType: 'PIX',
   dueDate: '2026-11-04',
@@ -73,7 +73,7 @@ const NOVEMBER_CHARGE = makePlanPayment({
 });
 const OCTOBER_CHARGE = makePlanPayment({
   id: 'pp-oct',
-  description: 'Platinum mensal, outubro',
+  description: 'Pro mensal, outubro',
   status: 'PENDING',
   billingType: 'PIX',
   dueDate: '2026-10-04',
@@ -224,10 +224,10 @@ describe('Assinatura', () => {
     it('shows plan, status, price, next charge and payment method of a paying trainer', async () => {
       const { summary } = await renderPage();
 
-      expect(within(summary).getByRole('heading', { name: 'Platinum' })).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
       expect(within(summary).getByText('Ativo')).toHaveClass('badge', 'badge--status', 'badge--success');
       expect(summary).toHaveTextContent('Valor');
-      expect(summary).toHaveTextContent(/R\$ 59,90\s*por mês/);
+      expect(summary).toHaveTextContent(/R\$ 47,90\s*por mês/);
       expect(summary).toHaveTextContent('Próxima cobrança');
       expect(summary).toHaveTextContent('04/01/2027');
       expect(summary).toHaveTextContent('Forma de pagamento');
@@ -242,16 +242,16 @@ describe('Assinatura', () => {
 
     it('shows no founder tag when the founder price is not in use', async () => {
       const founder = { eligible: false, active: false, discountPercent: 40, expiresAt: null };
-      const { summary } = await renderPage({ plan: makePlan({ founder, priceAmount: 99.9 }) });
+      const { summary } = await renderPage({ plan: makePlan({ founder, priceAmount: 79.9 }) });
 
       expect(within(summary).queryByText('Fundador')).not.toBeInTheDocument();
-      expect(summary).toHaveTextContent(/R\$ 99,90\s*por mês/);
+      expect(summary).toHaveTextContent(/R\$ 79,90\s*por mês/);
     });
 
     it('shows the yearly price per year', async () => {
-      const { summary } = await renderPage({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 599 }) });
+      const { summary } = await renderPage({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 479 }) });
 
-      expect(summary).toHaveTextContent(/R\$ 599,00\s*por ano/);
+      expect(summary).toHaveTextContent(/R\$ 479,00\s*por ano/);
     });
 
     it.each([
@@ -305,8 +305,8 @@ describe('Assinatura', () => {
 
       expect(summary.querySelectorAll(`.${DS.MetricCard}`)).toHaveLength(2);
       const students = metricOf('Alunos ativos');
-      expect(students).toHaveTextContent('42');
-      expect(students).toHaveTextContent('/ 100');
+      expect(students).toHaveTextContent('30');
+      expect(students).toHaveTextContent('/ 50');
       const actions = metricOf('Ações do iArnold neste mês');
       expect(actions).toHaveTextContent('17');
     });
@@ -314,22 +314,22 @@ describe('Assinatura', () => {
     it('draws the students meter against the cap, neutral below 80%', async () => {
       await renderPage();
 
-      const meter = within(metricOf('Alunos ativos')).getByRole('img', { name: '42 de 100' });
+      const meter = within(metricOf('Alunos ativos')).getByRole('img', { name: '30 de 50' });
       expect(meter).toHaveClass(DS.Meter, 'meter--neutral');
-      expect(meter.querySelector('.meter__fill')).toHaveStyle({ width: '42%' });
+      expect(meter.querySelector('.meter__fill')).toHaveStyle({ width: '60%' });
     });
 
     it.each([
-      [79, 'meter--neutral'],
-      [80, 'meter--warning'],
-      [99, 'meter--warning'],
-      [100, 'meter--danger'],
-      [120, 'meter--danger'],
-    ])('tones the students meter at %i of 100 as %s', async (active, toneClass) => {
-      const usage = { students: { active, blocked: 0, cap: 100 }, aiActions: { total: 17, byStudent: [] } };
+      [39, 'meter--neutral'],
+      [40, 'meter--warning'],
+      [49, 'meter--warning'],
+      [50, 'meter--danger'],
+      [60, 'meter--danger'],
+    ])('tones the students meter at %i of 50 as %s', async (active, toneClass) => {
+      const usage = { students: { active, blocked: 0, cap: 50 }, aiActions: { total: 17, byStudent: [] } };
       await renderPage({ plan: makePlan({ usage }) });
 
-      const meter = within(metricOf('Alunos ativos')).getByRole('img', { name: `${active} de 100` });
+      const meter = within(metricOf('Alunos ativos')).getByRole('img', { name: `${active} de 50` });
       expect(meter).toHaveClass(DS.Meter, toneClass);
     });
 
@@ -370,7 +370,7 @@ describe('Assinatura', () => {
   });
 
   describe('plans', () => {
-    it('lists the four paid plans in catalog order as plan cards with price tag and feature list', async () => {
+    it('lists the three paid plans in catalog order as plan cards with price tag and feature list', async () => {
       await renderPage();
 
       const plans = screen.getByRole('region', { name: 'Planos' });
@@ -388,8 +388,7 @@ describe('Assinatura', () => {
       await screen.findByRole('article', { name: 'Starter' });
 
       expect(cardOf('Starter')).toHaveTextContent('Até 10 alunos ativos');
-      expect(cardOf('Pro')).toHaveTextContent('Até 30 alunos ativos');
-      expect(cardOf('Platinum')).toHaveTextContent('Até 100 alunos ativos');
+      expect(cardOf('Pro')).toHaveTextContent('Até 50 alunos ativos');
       expect(cardOf('Diamond')).toHaveTextContent('Alunos ativos ilimitados');
     });
 
@@ -407,15 +406,13 @@ describe('Assinatura', () => {
       await screen.findByRole('article', { name: 'Starter' });
 
       expect(cardOf('Starter')).toHaveTextContent('R$ 19,90');
-      expect(cardOf('Pro')).toHaveTextContent('R$ 49,90');
-      expect(cardOf('Platinum')).toHaveTextContent('R$ 99,90');
+      expect(cardOf('Pro')).toHaveTextContent('R$ 79,90');
       expect(cardOf('Diamond')).toHaveTextContent('R$ 149,90');
       expect(container.querySelector('.price-tag__old')).not.toBeInTheDocument();
     });
 
     it.each([
-      ['Pro', 'R$ 49,90', 'R$ 29,90'],
-      ['Platinum', 'R$ 99,90', 'R$ 59,90'],
+      ['Pro', 'R$ 79,90', 'R$ 47,90'],
       ['Diamond', 'R$ 149,90', 'R$ 89,90'],
     ])('strikes the list price of %s and shows the founder price from the catalog', async (name, listPrice, founderPrice) => {
       await renderPage({ plan: makeBetaPlan(), payments: [] });
@@ -446,11 +443,10 @@ describe('Assinatura', () => {
 
       expect(screen.getByRole('tab', { name: /^Anual/ })).toHaveAttribute('aria-selected', 'true');
       expect(cardOf('Starter')).toHaveTextContent(/R\$ 199,00\s*por ano/);
-      expect(cardOf('Pro')).toHaveTextContent(/R\$ 299,00\s*por ano/);
-      expect(cardOf('Platinum')).toHaveTextContent(/R\$ 599,00\s*por ano/);
+      expect(cardOf('Pro')).toHaveTextContent(/R\$ 479,00\s*por ano/);
       expect(cardOf('Diamond')).toHaveTextContent(/R\$ 899,00\s*por ano/);
-      expect(cardOf('Platinum')).not.toHaveTextContent('R$ 59,90');
-      expect(cardOf('Platinum').querySelector('.price-tag__old')).toBeInTheDocument();
+      expect(cardOf('Pro')).not.toHaveTextContent('R$ 47,90');
+      expect(cardOf('Pro').querySelector('.price-tag__old')).toBeInTheDocument();
       expect(cardOf('Starter').querySelector('.price-tag__old')).not.toBeInTheDocument();
     });
 
@@ -458,9 +454,8 @@ describe('Assinatura', () => {
       const { container } = await renderPage({ plan: makeBetaPlan(), payments: [] });
       await screen.findByRole('article', { name: 'Starter' });
 
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Assinar Platinum' })).toHaveClass('btn', 'btn--primary');
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Assinar Pro' })).toHaveClass('btn', 'btn--primary');
       expect(within(cardOf('Starter')).getByRole('button', { name: 'Assinar Starter' })).toHaveClass('btn', 'btn--secondary');
-      expect(within(cardOf('Pro')).getByRole('button', { name: 'Assinar Pro' })).toHaveClass('btn', 'btn--secondary');
       expect(within(cardOf('Diamond')).getByRole('button', { name: 'Assinar Diamond' })).toHaveClass('btn', 'btn--secondary');
       expect(container.querySelectorAll('.btn--primary')).toHaveLength(1);
       expect(container.querySelector('.ds-banner .btn--primary')).not.toBeInTheDocument();
@@ -472,17 +467,17 @@ describe('Assinatura', () => {
       await screen.findByRole('article', { name: 'Diamond' });
 
       expect(within(cardOf('Diamond')).getByRole('button', { name: 'Assinar Diamond' })).toHaveClass('btn--primary');
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Assinar Platinum' })).toHaveClass('btn--secondary');
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Assinar Pro' })).toHaveClass('btn--secondary');
       expect(container.querySelectorAll('.btn--primary')).toHaveLength(1);
     });
 
     it('marks the plan of a subscriber as current and offers to change to the others', async () => {
       const { container } = await renderPage();
-      await screen.findByRole('article', { name: 'Platinum' });
+      await screen.findByRole('article', { name: 'Pro' });
 
-      expect(cardOf('Platinum')).toHaveClass('plan-card--current');
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
-      ['Starter', 'Pro', 'Diamond'].forEach((name) => {
+      expect(cardOf('Pro')).toHaveClass('plan-card--current');
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      ['Starter', 'Diamond'].forEach((name) => {
         expect(cardOf(name)).not.toHaveClass('plan-card--current');
         expect(within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` })).toHaveClass('btn', 'btn--secondary');
       });
@@ -496,9 +491,9 @@ describe('Assinatura', () => {
       const user = userEvent.setup();
       await renderPage({ plan: makeBetaPlan(), payments: [] });
 
-      await user.click(await screen.findByRole('button', { name: 'Assinar Platinum' }));
+      await user.click(await screen.findByRole('button', { name: 'Assinar Diamond' }));
 
-      const dialog = screen.getByRole('dialog', { name: 'Assinar Platinum' });
+      const dialog = screen.getByRole('dialog', { name: 'Assinar Diamond' });
       expect(dialog).toHaveClass(DS.Modal);
       expect(within(dialog).getByRole('tab', { name: /^Mensal/ })).toHaveAttribute('aria-selected', 'true');
       expect(within(dialog).getByLabelText('CPF ou CNPJ')).toBeInTheDocument();
@@ -519,7 +514,7 @@ describe('Assinatura', () => {
 
       const dialog = screen.getByRole('dialog', { name: 'Assinar Pro' });
       expect(within(dialog).getByRole('tab', { name: /^Anual/ })).toHaveAttribute('aria-selected', 'true');
-      expect(dialog).toHaveTextContent('R$ 299,00');
+      expect(dialog).toHaveTextContent('R$ 479,00');
     });
   });
 
@@ -534,9 +529,9 @@ describe('Assinatura', () => {
       expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL);
       const bodyRows = within(table).getAllByRole('row').filter((row) => row.closest('tbody'));
       expect(bodyRows).toHaveLength(3);
-      expect(bodyRows[0]).toHaveTextContent('Platinum mensal, dezembro');
-      expect(bodyRows[1]).toHaveTextContent('Platinum mensal, novembro');
-      expect(bodyRows[2]).toHaveTextContent('Platinum mensal, outubro');
+      expect(bodyRows[0]).toHaveTextContent('Pro mensal, dezembro');
+      expect(bodyRows[1]).toHaveTextContent('Pro mensal, novembro');
+      expect(bodyRows[2]).toHaveTextContent('Pro mensal, outubro');
     });
 
     it('shows due date, amount, payment method and a status Badge on each charge', async () => {
@@ -545,7 +540,7 @@ describe('Assinatura', () => {
 
       const december = within(charges).getByRole('row', { name: /dezembro/ });
       expect(december).toHaveTextContent('04/12/2026');
-      expect(december).toHaveTextContent('R$ 59,90');
+      expect(december).toHaveTextContent('R$ 47,90');
       expect(december).toHaveTextContent('Cartão de crédito');
       expect(within(december).getByText('Vencida')).toHaveClass('badge', 'badge--status', 'badge--error');
       const november = within(charges).getByRole('row', { name: /novembro/ });
@@ -595,7 +590,7 @@ describe('Assinatura', () => {
     it('does not mention the founder price to a subscriber who does not have it', async () => {
       const user = userEvent.setup();
       const founder = { eligible: false, active: false, discountPercent: 40, expiresAt: null };
-      await renderPage({ plan: makePlan({ founder, priceAmount: 99.9 }), catalog: makeCatalog() });
+      await renderPage({ plan: makePlan({ founder, priceAmount: 79.9 }), catalog: makeCatalog() });
 
       const dialog = await openCancel(user);
 
@@ -742,9 +737,9 @@ describe('Assinatura', () => {
     it('still shows plan, status and the usage meters', async () => {
       const { summary } = await renderPage();
 
-      expect(within(summary).getByRole('heading', { name: 'Platinum' })).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
       expect(within(summary).getByText('Ativo')).toHaveClass('badge', 'badge--success');
-      expect(within(metricOf('Alunos ativos')).getByRole('img', { name: '42 de 100' })).toHaveClass('meter');
+      expect(within(metricOf('Alunos ativos')).getByRole('img', { name: '30 de 50' })).toHaveClass('meter');
       expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('17');
     });
 
