@@ -32,7 +32,7 @@ let server;
 const makeBoughtDuringBeta = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: BETA_END_LAST_SECOND,
@@ -152,36 +152,36 @@ describe('Assinatura: loose ends of the beta', () => {
 
   describe('cycle of a plan bought during the beta', () => {
     it('opens on the yearly tab, with the yearly price on the bought card, for a yearly plan', async () => {
-      const { plans } = await renderPage(makeBoughtDuringBeta({ billingCycle: 'YEARLY', priceAmount: 299 }));
+      const { plans } = await renderPage(makeBoughtDuringBeta({ billingCycle: 'YEARLY', priceAmount: 479 }));
 
       expect(cycleTab(plans, 'Anual')).toHaveAttribute('aria-selected', 'true');
       expect(cycleTab(plans, 'Anual')).toHaveClass('segmented-item--active');
       expect(cycleTab(plans, 'Mensal')).toHaveAttribute('aria-selected', 'false');
       expect(cardOf('Pro')).toHaveClass(DS.CurrentPlanCard);
-      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s299,00\s*por ano/);
+      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s479,00\s*por ano/);
       expect(within(cardOf('Pro')).getByRole('button', { name: 'Plano contratado' })).toBeDisabled();
     });
 
     it('still lets the trainer look at the monthly prices from the yearly tab', async () => {
       const user = userEvent.setup();
-      const { plans } = await renderPage(makeBoughtDuringBeta({ billingCycle: 'YEARLY', priceAmount: 299 }));
+      const { plans } = await renderPage(makeBoughtDuringBeta({ billingCycle: 'YEARLY', priceAmount: 479 }));
       expect(cycleTab(plans, 'Anual')).toHaveAttribute('aria-selected', 'true');
 
       await user.click(cycleTab(plans, 'Mensal'));
 
       expect(cycleTab(plans, 'Mensal')).toHaveAttribute('aria-selected', 'true');
-      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s29,90\s*por mês/);
+      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s47,90\s*por mês/);
     });
 
     it.each([
-      ['monthly', 'MONTHLY', 29.9],
+      ['monthly', 'MONTHLY', 47.9],
       ['without a cycle', null, null],
     ])('opens on the monthly tab for a plan bought %s (regression guard)', async (_label, billingCycle, priceAmount) => {
       const { plans } = await renderPage(makeBoughtDuringBeta({ billingCycle, priceAmount }));
 
       expect(cycleTab(plans, 'Mensal')).toHaveAttribute('aria-selected', 'true');
       expect(cycleTab(plans, 'Anual')).toHaveAttribute('aria-selected', 'false');
-      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s29,90\s*por mês/);
+      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$\s47,90\s*por mês/);
     });
   });
 

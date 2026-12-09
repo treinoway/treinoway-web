@@ -11,7 +11,7 @@ const BROKEN_VALUE = /Invalid Date|undefined|null|NaN/;
 const makeEarlyPaidBetaPlan = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',
@@ -61,7 +61,7 @@ describe('BillingSummary: BETA trainer who already paid a plan', () => {
       const summary = renderSummary(makeEarlyPaidBetaPlan());
 
       expect(within(summary).getByText(STARTS_ON)).toBeInTheDocument();
-      expect(factOf('Valor')).toHaveTextContent(/R\$\s29,90 por mês/);
+      expect(factOf('Valor')).toHaveTextContent(/R\$\s47,90 por mês/);
       expect(summary).not.toHaveTextContent(/Grátis/);
       expect(factOf('Forma de pagamento')).toHaveTextContent('Cartão de crédito');
     });
@@ -102,15 +102,15 @@ describe('BillingSummary: BETA trainer who already paid a plan', () => {
     });
 
     it('keeps the pending-change sentence of a paying subscriber with a scheduled downgrade', () => {
-      const summary = renderSummary(makePlan({ tier: 'PLATINUM', pendingTier: 'PRO' }));
+      const summary = renderSummary(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', priceAmount: 89.9 }));
 
       expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
       expect(summary).not.toHaveTextContent(/contratado|começa/);
-      expect(factOf('Valor')).toHaveTextContent(/R\$\s59,90 por mês/);
+      expect(factOf('Valor')).toHaveTextContent(/R\$\s89,90 por mês/);
     });
 
     it('keeps that sentence for a subscriber even when the service sends currentPeriodStart', () => {
-      const summary = renderSummary(makePlan({ tier: 'PLATINUM', pendingTier: 'PRO', currentPeriodStart: '2026-12-04T15:00:00.000Z' }));
+      const summary = renderSummary(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', currentPeriodStart: '2026-12-04T15:00:00.000Z' }));
 
       expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
       expect(summary).not.toHaveTextContent(/contratado|começa/);

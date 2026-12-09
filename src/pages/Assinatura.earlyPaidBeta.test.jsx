@@ -22,7 +22,7 @@ const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const CHANGE_URL = '/trainer/platform-plan/change';
 
 const DS = { PlanCard: 'plan-card', CurrentPlanCard: 'plan-card--current', Badge: 'badge' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 const PURCHASE_ACTION = /^(Assinar|Mudar para|Manter) /;
 const SUMMARY_STARTS_ON = 'Plano Pro contratado: começa em 30/03/2027.';
 const SUMMARY_STARTS_AFTER_BETA = 'Plano Pro contratado: começa depois do beta.';
@@ -39,7 +39,7 @@ let showToast;
 const makeEarlyPaidBetaPlan = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',
@@ -92,7 +92,7 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
     server = {
       plan: makeEarlyPaidBetaPlan(),
       catalog: makeCatalog({ founder: true }),
-      payments: [makePlanPayment({ description: 'Pro, mensal', amount: 29.9, billingType: 'CREDIT_CARD' })],
+      payments: [makePlanPayment({ description: 'Pro, mensal', amount: 47.9, billingType: 'CREDIT_CARD' })],
     };
     routeApi();
     api.post.mockResolvedValue({ data: {} });
@@ -107,7 +107,7 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
       const { summary } = await renderPage();
 
       expect(within(summary).getByText(SUMMARY_STARTS_ON)).toBeInTheDocument();
-      expect(within(summary).getByText('Valor').nextElementSibling).toHaveTextContent(/R\$\s29,90 por mês/);
+      expect(within(summary).getByText('Valor').nextElementSibling).toHaveTextContent(/R\$\s47,90 por mês/);
       expect(summary).not.toHaveTextContent('Mudança para o Pro pendente.');
       expect(summary).not.toHaveTextContent(/Grátis/);
     });
@@ -185,19 +185,19 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
       expect(within(plans).queryByText(/Você poderá mudar de plano/)).not.toBeInTheDocument();
     });
 
-    it('keeps the pending change of a subscriber with a scheduled downgrade, and undoes it with "Manter Platinum"', async () => {
+    it('keeps the pending change of a subscriber with a scheduled downgrade, and undoes it with "Manter Diamond"', async () => {
       const user = userEvent.setup();
-      const { summary, plans } = await renderPage({ plan: makePlan({ tier: 'PLATINUM', pendingTier: 'PRO' }) });
+      const { summary, plans } = await renderPage({ plan: makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', priceAmount: 89.9 }) });
 
       expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
       expect(summary).not.toHaveTextContent(/contratado|começa/);
-      expect(cardOf('Platinum')).toHaveClass(DS.CurrentPlanCard);
+      expect(cardOf('Diamond')).toHaveClass(DS.CurrentPlanCard);
       expect(within(cardOf('Pro')).getByText('Mudança pendente')).toHaveClass(DS.Badge);
       expect(within(plans).queryByText(BOUGHT_LABEL)).not.toBeInTheDocument();
 
-      await user.click(within(cardOf('Platinum')).getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(within(cardOf('Diamond')).getByRole('button', { name: 'Manter Diamond' }));
 
-      await waitFor(() => expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PLATINUM' }));
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'DIAMOND' }));
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Mudança de plano cancelada.', 'success'));
     });
 

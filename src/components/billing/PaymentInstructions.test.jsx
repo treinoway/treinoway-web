@@ -146,7 +146,7 @@ describe('PaymentInstructions', () => {
     });
 
     it('leaves the first charge line out of a plan change, which has no such date', () => {
-      const payment = { checkoutUrl: null, qrCode: null, pixCopyPaste: PIX_CODE, amount: 12.34, tier: 'PLATINUM', pendingTier: 'DIAMOND' };
+      const payment = { checkoutUrl: null, qrCode: null, pixCopyPaste: PIX_CODE, amount: 12.34, tier: 'PRO', pendingTier: 'DIAMOND' };
       const { container } = render(<PaymentInstructions payment={payment} />);
 
       expect(container).toHaveTextContent(/Valor: R\$\s12,34/);

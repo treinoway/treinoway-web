@@ -4,7 +4,7 @@ import BillingPlans from './BillingPlans';
 import { makePlan, makeBetaPlan, makeTrialPlan, makeFreePlan, makeCatalog } from '../../test/platformPlanFixtures';
 
 const DS = { Badge: 'badge', PlanCard: 'plan-card' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 const PIX = { billingType: 'PIX' };
 
 // Renders the plans section with a loaded catalog and returns the callbacks (`onKeep` undoes a pending change).
@@ -77,21 +77,21 @@ describe('BillingPlans (review fixes)', () => {
     it('keeps the current plan marked, with nothing to undo', () => {
       renderPlans({ plan: makePlan({ cancelAtPeriodEnd: true }) });
 
-      expect(cardOf('Platinum')).toHaveClass(DS.PlanCard, 'plan-card--current');
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(cardOf('Pro')).toHaveClass(DS.PlanCard, 'plan-card--current');
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
       expect(screen.queryByRole('button', { name: /^Manter / })).not.toBeInTheDocument();
     });
   });
 
   describe('pending change', () => {
     it.each([
-      ['a downgrade', 'PRO'],
+      ['a downgrade', 'STARTER'],
       ['an upgrade', 'DIAMOND'],
     ])('disables the change button of every other card while %s is pending', async (_label, pendingTier) => {
       const user = userEvent.setup();
       const { onChange } = renderPlans({ plan: makePlan({ pendingTier }) });
 
-      for (const name of ['Starter', 'Pro', 'Diamond']) {
+      for (const name of ['Starter', 'Diamond']) {
         const change = within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` });
         expect(change).toBeDisabled();
         expect(change).toHaveClass('btn', 'btn--secondary');
@@ -101,12 +101,12 @@ describe('BillingPlans (review fixes)', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('offers an enabled secondary "Manter Platinum" as the only button of the current card', () => {
-      const { container } = renderPlans({ plan: makePlan({ pendingTier: 'PRO' }) });
+    it('offers an enabled secondary "Manter Pro" as the only button of the current card', () => {
+      const { container } = renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
 
-      const current = cardOf('Platinum');
+      const current = cardOf('Pro');
       expect(current).toHaveClass(DS.PlanCard, 'plan-card--current');
-      const keep = within(current).getByRole('button', { name: 'Manter Platinum' });
+      const keep = within(current).getByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(keep).toHaveClass('btn', 'btn--secondary');
       expect(keep).not.toHaveClass('btn--primary');
@@ -116,17 +116,17 @@ describe('BillingPlans (review fixes)', () => {
     });
 
     it('names the current plan in the keep button, whichever the tier', () => {
-      renderPlans({ plan: makePlan({ tier: 'PRO', pendingTier: 'STARTER' }) });
+      renderPlans({ plan: makePlan({ tier: 'DIAMOND', pendingTier: 'STARTER' }) });
 
-      expect(within(cardOf('Pro')).getByRole('button', { name: 'Manter Pro' })).toBeEnabled();
-      expect(screen.queryByRole('button', { name: 'Manter Platinum' })).not.toBeInTheDocument();
+      expect(within(cardOf('Diamond')).getByRole('button', { name: 'Manter Diamond' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Manter Pro' })).not.toBeInTheDocument();
     });
 
-    it('calls onKeep, and neither onChange nor onSubscribe, from "Manter Platinum"', async () => {
+    it('calls onKeep, and neither onChange nor onSubscribe, from "Manter Pro"', async () => {
       const user = userEvent.setup();
-      const { onKeep, onChange, onSubscribe } = renderPlans({ plan: makePlan({ pendingTier: 'PRO' }) });
+      const { onKeep, onChange, onSubscribe } = renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
 
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
       expect(onKeep).toHaveBeenCalledTimes(1);
       expect(onChange).not.toHaveBeenCalled();
@@ -134,9 +134,9 @@ describe('BillingPlans (review fixes)', () => {
     });
 
     it('keeps the warning "Mudança pendente" Badge on the card of the pending tier only', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'PRO' }) });
+      renderPlans({ plan: makePlan({ pendingTier: 'DIAMOND' }) });
 
-      expect(within(cardOf('Pro')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
       expect(screen.getAllByText('Mudança pendente')).toHaveLength(1);
     });
 
@@ -144,8 +144,8 @@ describe('BillingPlans (review fixes)', () => {
       renderPlans();
 
       expect(screen.queryByRole('button', { name: /^Manter / })).not.toBeInTheDocument();
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
-      expect(enabledChangeButtons()).toHaveLength(3);
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(enabledChangeButtons()).toHaveLength(2);
     });
   });
 });

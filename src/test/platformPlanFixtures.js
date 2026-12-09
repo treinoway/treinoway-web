@@ -9,13 +9,13 @@ export const pinBillingClock = () => {
   vi.setSystemTime(BILLING_NOW);
 };
 
-/** Plan of a paying founder on PLATINUM monthly (the `/trainer/platform-plan` and `/me.platformPlan` shape). */
+/** Plan of a paying founder on PRO monthly (the `/trainer/platform-plan` and `/me.platformPlan` shape). */
 export const makePlan = (overrides = {}) => ({
-  tier: 'PLATINUM',
+  tier: 'PRO',
   status: 'ACTIVE',
   billingEnabled: true,
   billingCycle: 'MONTHLY',
-  priceAmount: 59.9,
+  priceAmount: 47.9,
   currentPeriodEnd: '2027-01-04T15:00:00.000Z',
   cancelAtPeriodEnd: false,
   trialEndsAt: null,
@@ -23,9 +23,9 @@ export const makePlan = (overrides = {}) => ({
   pendingTier: null,
   founder: { eligible: true, active: true, discountPercent: 40, expiresAt: null },
   paymentMethod: { billingType: 'PIX' },
-  limits: { studentCap: 100, aiActionsPerStudent: 3, aiActionsTrainerCap: null, branding: false, championships: true },
+  limits: { studentCap: 50, aiActionsPerStudent: 5, aiActionsTrainerCap: null, branding: false, championships: true },
   usage: {
-    students: { active: 42, blocked: 0, cap: 100 },
+    students: { active: 30, blocked: 0, cap: 50 },
     aiActions: { total: 17, byStudent: [] },
   },
   ...overrides,
@@ -75,18 +75,16 @@ export const makeFreePlan = (overrides = {}) => makePlan({
 
 const LIST_PRICES = {
   STARTER: { monthly: 19.9, yearly: 199, studentCap: 10, aiActionsPerStudent: 3, aiActionsTrainerCap: 20 },
-  PRO: { monthly: 49.9, yearly: 499, studentCap: 30, aiActionsPerStudent: 3, aiActionsTrainerCap: null },
-  PLATINUM: { monthly: 99.9, yearly: 999, studentCap: 100, aiActionsPerStudent: 3, aiActionsTrainerCap: null },
+  PRO: { monthly: 79.9, yearly: 799, studentCap: 50, aiActionsPerStudent: 5, aiActionsTrainerCap: null },
   DIAMOND: { monthly: 149.9, yearly: 1499, studentCap: null, aiActionsPerStudent: null, aiActionsTrainerCap: 1000 },
 };
 
 const FOUNDER_PRICES = {
-  PRO: { monthly: 29.9, yearly: 299 },
-  PLATINUM: { monthly: 59.9, yearly: 599 },
+  PRO: { monthly: 47.9, yearly: 479 },
   DIAMOND: { monthly: 89.9, yearly: 899 },
 };
 
-/** One catalog entry; the founder price replaces `amount` on PRO, PLATINUM and DIAMOND only. */
+/** One catalog entry; the founder price replaces `amount` on PRO and DIAMOND only. */
 export const makeCatalogPlan = (tier, { founder = false } = {}) => {
   const list = LIST_PRICES[tier];
   const discounted = founder ? FOUNDER_PRICES[tier] : undefined;
@@ -103,17 +101,17 @@ export const makeCatalogPlan = (tier, { founder = false } = {}) => {
   };
 };
 
-/** `GET /trainer/platform-plan/catalog` body: STARTER, PRO, PLATINUM, DIAMOND in order. */
+/** `GET /trainer/platform-plan/catalog` body: STARTER, PRO, DIAMOND in order (PLATINUM left the sale). */
 export const makeCatalog = ({ founder = false } = {}) => ({
   trialDays: 14,
-  plans: ['STARTER', 'PRO', 'PLATINUM', 'DIAMOND'].map((tier) => makeCatalogPlan(tier, { founder })),
+  plans: ['STARTER', 'PRO', 'DIAMOND'].map((tier) => makeCatalogPlan(tier, { founder })),
 });
 
 /** One charge of `GET /trainer/platform-plan/payments`. */
 export const makePlanPayment = (overrides = {}) => ({
   id: 'pp-1',
-  description: 'Platinum, mensal',
-  amount: 59.9,
+  description: 'Pro, mensal',
+  amount: 47.9,
   billingType: 'PIX',
   status: 'CONFIRMED',
   dueDate: '2026-12-04',

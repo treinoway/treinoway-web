@@ -74,7 +74,7 @@ describe('Students: student cap reached', () => {
     showToast = vi.fn();
     vi.mocked(useToast).mockReturnValue({ showToast });
     routeApi();
-    api.post.mockRejectedValue(capError(30));
+    api.post.mockRejectedValue(capError(10));
   });
 
   it('opens an upgrade modal that names the next plan and its price, instead of the error toast', async () => {
@@ -83,11 +83,11 @@ describe('Students: student cap reached', () => {
 
     await submitLinkForm(user);
 
-    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
+    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
     expect(dialog).toHaveClass('ds-modal');
-    expect(dialog).toHaveTextContent('Platinum');
-    expect(dialog).toHaveTextContent(/R\$ 99,90\s*por mês/);
-    expect(dialog).toHaveTextContent('Até 100 alunos ativos');
+    expect(dialog).toHaveTextContent('Pro');
+    expect(dialog).toHaveTextContent(/R\$ 79,90\s*por mês/);
+    expect(dialog).toHaveTextContent('Até 50 alunos ativos');
     expect(api.get).toHaveBeenCalledWith(CATALOG_URL);
     expect(showToast).not.toHaveBeenCalledWith(expect.anything(), 'error');
   });
@@ -97,7 +97,7 @@ describe('Students: student cap reached', () => {
     await renderStudents();
 
     await submitLinkForm(user);
-    await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
+    await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
 
     expect(screen.queryByRole('dialog', { name: /vincular aluno/i })).not.toBeInTheDocument();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
@@ -105,8 +105,9 @@ describe('Students: student cap reached', () => {
 
   it.each([
     [3, 'Starter', /R\$ 19,90\s*por mês/],
-    [10, 'Pro', /R\$ 49,90\s*por mês/],
-    [100, 'Diamond', /R\$ 149,90\s*por mês/],
+    [10, 'Pro', /R\$ 79,90\s*por mês/],
+    [30, 'Pro', /R\$ 79,90\s*por mês/],
+    [50, 'Diamond', /R\$ 149,90\s*por mês/],
   ])('offers the first plan above a cap of %i: %s', async (cap, planName, price) => {
     const user = userEvent.setup();
     api.post.mockRejectedValue(capError(cap));
@@ -127,17 +128,17 @@ describe('Students: student cap reached', () => {
 
     await submitLinkForm(user);
 
-    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
-    expect(dialog).toHaveTextContent(/R\$ 59,90\s*por mês/);
+    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
+    expect(dialog).toHaveTextContent(/R\$ 47,90\s*por mês/);
   });
 
   it('goes to /assinatura from the upgrade button', async () => {
     const user = userEvent.setup();
     await renderStudents();
     await submitLinkForm(user);
-    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
+    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Mudar para Platinum' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Mudar para Pro' }));
 
     expect(screen.getByLabelText('location')).toHaveTextContent('/assinatura');
   });
@@ -146,7 +147,7 @@ describe('Students: student cap reached', () => {
     const user = userEvent.setup();
     await renderStudents();
     await submitLinkForm(user);
-    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 30 alunos ativos' });
+    const dialog = await screen.findByRole('dialog', { name: 'Você chegou a 10 alunos ativos' });
 
     await user.click(within(dialog).getByRole('button', { name: 'Agora não' }));
 
@@ -174,7 +175,7 @@ describe('Students: student cap reached', () => {
   it.each([
     ['has no plans', { trialDays: 14, plans: [] }],
     ['is not a catalog', []],
-    ['has no plan above the cap', { trialDays: 14, plans: makeCatalog().plans.slice(0, 2) }],
+    ['has no plan above the cap', { trialDays: 14, plans: makeCatalog().plans.slice(0, 1) }],
   ])('falls back to the error toast and keeps the link modal when the catalog %s', async (_label, body) => {
     const user = userEvent.setup();
     routeApi({ catalog: Promise.resolve({ data: body }) });

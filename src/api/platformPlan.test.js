@@ -55,14 +55,14 @@ describe('platformPlan api', () => {
     api.post.mockResolvedValue({ data: { checkoutUrl: 'https://asaas.example/i/1', pixCopyPaste: null } });
 
     const result = await checkoutPlan({
-      tier: 'PLATINUM',
+      tier: 'DIAMOND',
       billingType: 'CREDIT_CARD',
       billingCycle: 'YEARLY',
       cpfCnpj: '52998224725',
     });
 
     expect(api.post).toHaveBeenCalledWith('/trainer/platform-plan/checkout', {
-      tier: 'PLATINUM',
+      tier: 'DIAMOND',
       billingType: 'CREDIT_CARD',
       billingCycle: 'YEARLY',
       cpfCnpj: '52998224725',
@@ -83,12 +83,12 @@ describe('platformPlan api', () => {
   });
 
   it('changePlan posts the new tier and returns the body', async () => {
-    api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'PLATINUM', amount: 31.2 } });
+    api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', amount: 31.2 } });
 
-    const result = await changePlan('PLATINUM');
+    const result = await changePlan('DIAMOND');
 
-    expect(api.post).toHaveBeenCalledWith('/trainer/platform-plan/change', { tier: 'PLATINUM' });
-    expect(result).toEqual({ tier: 'PRO', pendingTier: 'PLATINUM', amount: 31.2 });
+    expect(api.post).toHaveBeenCalledWith('/trainer/platform-plan/change', { tier: 'DIAMOND' });
+    expect(result).toEqual({ tier: 'PRO', pendingTier: 'DIAMOND', amount: 31.2 });
   });
 
   it('cancelPlan posts to the cancel endpoint and returns the body', async () => {
