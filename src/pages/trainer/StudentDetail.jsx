@@ -16,6 +16,7 @@ import StudentRelationshipMetrics from '../../components/students/StudentRelatio
 import StudentRoutinesCard from '../../components/students/StudentRoutinesCard';
 import StudentAnamnesesCard from '../../components/students/StudentAnamnesesCard';
 import StudentFeedbackCard from '../../components/students/StudentFeedbackCard';
+import StudentNutritionCard from '../../components/students/StudentNutritionCard';
 import StudentVolumeCard from '../../components/students/StudentVolumeCard';
 import StudentLatestNoteCard from '../../components/students/StudentLatestNoteCard';
 import RecentSessionsPanel from '../../components/RecentSessionsPanel';
@@ -200,9 +201,10 @@ const StudentDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { showToast } = useToast();
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { startConversation } = useAiChat();
   const showStudentFeedback = useStudentFeedbackAccess();
+  const isNutritionist = hasRole('NUTRITIONIST');
   // why: the card only decorates itself with the history, so a failed load stays silent and the card keeps its static text
   const { data: feedbackHistory } = useLoadResource(() => getStudentFeedbackHistory(id), id, { enabled: showStudentFeedback });
 
@@ -346,6 +348,7 @@ const StudentDetail = () => {
             onViewResponses={(link) => navigate(`/trainer/students/${id}/anamneses/${link.anamnesis.id}/response`)}
           />
           {showStudentFeedback && <StudentFeedbackCard onViewAll={() => navigate(studentFeedbackHistoryPath(id))} history={feedbackHistory} />}
+          {isNutritionist && <StudentNutritionCard studentId={id} studentEmail={student?.email ?? undefined} />}
         </div>
       </section>
 

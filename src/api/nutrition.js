@@ -16,6 +16,9 @@ const patientPath = (patientId, suffix = '') => `${BASE}/patients/${patientId}${
 // GET /nutritionist/patients → { items }
 export const listPatients = () => api.get(`${BASE}/patients`).then(data);
 
+// GET /nutritionist/patients/:id/status → { status, invite, plan } (read-only, never creates a plan)
+export const getPatientStatus = (patientId) => api.get(patientPath(patientId, '/status')).then(data);
+
 // DELETE /nutritionist/patients/:id (soft unlink)
 export const unlinkPatient = (patientId) => api.delete(patientPath(patientId));
 
