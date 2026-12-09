@@ -123,9 +123,15 @@ describe('BannerFormDrawer', () => {
     it('offers profile and plan checkboxes', () => {
       renderDrawer();
 
-      ['Treinador', 'Nutricionista', 'Grátis', 'Pro', 'Platinum', 'Diamond', 'Beta'].forEach((name) => {
+      ['Treinador', 'Nutricionista', 'Grátis', 'Starter', 'Pro', 'Diamond', 'Beta'].forEach((name) => {
         expect(screen.getByRole('checkbox', { name })).toBeInTheDocument();
       });
+    });
+
+    it('offers no Platinum plan checkbox: the tier left the sale', () => {
+      renderDrawer();
+
+      expect(screen.queryByRole('checkbox', { name: 'Platinum' })).not.toBeInTheDocument();
     });
 
     it('renders the ImageFileUpload picker', () => {

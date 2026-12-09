@@ -1,7 +1,8 @@
-export const PLATFORM_PLAN_TIERS = ['FREE', 'STARTER', 'PRO', 'PLATINUM', 'DIAMOND', 'BETA'];
+// Tiers on offer; PLATINUM left the sale (merged into PRO) but the service may still send it.
+export const PLATFORM_PLAN_TIERS = ['FREE', 'STARTER', 'PRO', 'DIAMOND', 'BETA'];
 
-// BETA is unlimited like DIAMOND, so both share the top rank.
-const TIER_RANK = { FREE: 0, STARTER: 1, PRO: 2, PLATINUM: 3, DIAMOND: 4, BETA: 4 };
+// BETA is unlimited like DIAMOND, so both share the top rank; legacy PLATINUM has PRO's limits, so its rank.
+const TIER_RANK = { FREE: 0, STARTER: 1, PRO: 2, PLATINUM: 2, DIAMOND: 3, BETA: 3 };
 
 /** True when `nextTier` ranks below `currentTier` in the platform plan order. */
 export const isTierDowngrade = (currentTier, nextTier) =>

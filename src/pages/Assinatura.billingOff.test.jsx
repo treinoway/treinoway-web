@@ -33,7 +33,7 @@ const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const PREVIEW_URL = '/trainer/platform-plan/change/preview';
 const PREVIOUS_PAGE = '/trainer/students';
 const BILLING_ONLY_URLS = [CATALOG_URL, PAYMENTS_URL, PREVIEW_URL];
-const SUBSCRIPTION_TEXT = /Alunos ativos|Ações do iArnold|Cancelar assinatura|Próxima cobrança|Forma de pagamento|Platinum/;
+const SUBSCRIPTION_TEXT = /Alunos ativos|Ações do iArnold|Cancelar assinatura|Próxima cobrança|Forma de pagamento|\bPro\b/;
 
 let server;
 
@@ -296,7 +296,7 @@ describe('Assinatura with billing off for this trainer', () => {
       renderAtSubscription();
 
       const summary = await screen.findByRole('region', { name: 'Seu plano' });
-      expect(within(summary).getByRole('heading', { name: 'Platinum' })).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Assinatura' })).toBeInTheDocument();
       expect(await screen.findByRole('region', { name: 'Planos' })).toBeInTheDocument();
       expect(await screen.findByRole('region', { name: 'Cobranças' })).toBeInTheDocument();

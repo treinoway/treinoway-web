@@ -10,7 +10,7 @@ import {
 } from '../../test/platformPlanFixtures';
 
 const DS = { Badge: 'badge', Banner: 'ds-banner', PlanCard: 'plan-card', Segmented: 'segmented' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 
 // Load state of the catalog as the page hands it over.
 const loaded = (catalog = makeCatalog({ founder: true })) => ({ data: catalog, error: null, reload: vi.fn() });
@@ -132,7 +132,7 @@ describe('BillingPlans', () => {
       renderPlans({ plan: makeBetaPlan() });
 
       expect(cardOf('Starter')).toHaveTextContent('Sem desconto de Fundador');
-      ['Pro', 'Platinum', 'Diamond'].forEach((name) => {
+      ['Pro', 'Diamond'].forEach((name) => {
         expect(cardOf(name)).not.toHaveTextContent('Sem desconto de Fundador');
       });
     });
@@ -159,29 +159,29 @@ describe('BillingPlans', () => {
 
   describe('pending change', () => {
     it('tags the card of the pending tier with a warning "Mudança pendente" Badge', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'PRO' }) });
+      renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
 
-      const badge = within(cardOf('Pro')).getByText('Mudança pendente');
+      const badge = within(cardOf('Starter')).getByText('Mudança pendente');
       expect(badge).toHaveClass(DS.Badge, 'badge--warning');
-      ['Starter', 'Platinum', 'Diamond'].forEach((name) => {
+      ['Pro', 'Diamond'].forEach((name) => {
         expect(within(cardOf(name)).queryByText('Mudança pendente')).not.toBeInTheDocument();
       });
     });
 
-    it('tags Starter when the pending tier is Starter', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
+    it('tags Diamond when the pending tier is Diamond', () => {
+      renderPlans({ plan: makePlan({ pendingTier: 'DIAMOND' }) });
 
-      expect(within(cardOf('Starter')).getByText('Mudança pendente')).toBeInTheDocument();
+      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toBeInTheDocument();
     });
 
-    it('keeps the current plan marked while the change is pending, with "Manter Platinum" in place of the disabled "Seu plano"', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'PRO' }) });
+    it('keeps the current plan marked while the change is pending, with "Manter Pro" in place of the disabled "Seu plano"', () => {
+      renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
 
-      expect(cardOf('Platinum')).toHaveClass('plan-card--current');
-      const keep = within(cardOf('Platinum')).getByRole('button', { name: 'Manter Platinum' });
+      expect(cardOf('Pro')).toHaveClass('plan-card--current');
+      const keep = within(cardOf('Pro')).getByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(keep).toHaveClass('btn', 'btn--secondary');
-      expect(within(cardOf('Platinum')).queryByRole('button', { name: 'Seu plano' })).not.toBeInTheDocument();
+      expect(within(cardOf('Pro')).queryByRole('button', { name: 'Seu plano' })).not.toBeInTheDocument();
     });
 
     it('shows no pending tag when no change is pending', () => {
@@ -199,7 +199,7 @@ describe('BillingPlans', () => {
       await user.click(screen.getByRole('button', { name: 'Mudar para Diamond' }));
 
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith(catalog.data.plans[3]);
+      expect(onChange).toHaveBeenCalledWith(catalog.data.plans[2]);
       expect(onSubscribe).not.toHaveBeenCalled();
     });
 

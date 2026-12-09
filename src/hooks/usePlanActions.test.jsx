@@ -11,7 +11,7 @@ import { makePlan, makeApiError, RAW_SERVER_MESSAGE } from '../test/platformPlan
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 vi.mock('../api/platformPlan', () => ({ cancelPlan: vi.fn(), changePlan: vi.fn() }));
 
-const TIERS = ['STARTER', 'PRO', 'PLATINUM', 'DIAMOND'];
+const TIERS = ['STARTER', 'PRO', 'DIAMOND'];
 const PIX_CODE = '00020126580014br.gov.bcb.pix0136teufit-mudanca';
 const CARD_PAGE = 'https://asaas.example/i/upgrade-1';
 // Question of the confirm dialog for an upgrade to the named plan.
@@ -21,7 +21,7 @@ const DOWNGRADE_QUESTION =(plan) => `Mudar para o ${plan}? A mudança vale a par
 
 // Answer of `POST …/change` for an upgrade with a prorated charge to pay now.
 const makeUpgradeAnswer = (overrides = {}) => ({
-  tier: 'PLATINUM',
+  tier: 'PRO',
   pendingTier: 'DIAMOND',
   checkoutUrl: null,
   qrCode: null,
@@ -55,7 +55,7 @@ Harness.propTypes = { plan: PropTypes.object.isRequired, onDone: PropTypes.func.
 let showToast;
 let onDone;
 
-// Renders the stand-in for a plan (a paying founder on PLATINUM by default).
+// Renders the stand-in for a plan (a paying founder on PRO by default).
 const renderActions = (plan = makePlan()) => render(<Harness plan={plan} onDone={onDone} />);
 
 // Asks to change to a tier and returns the confirm dialog.
@@ -100,7 +100,6 @@ describe('usePlanActions', () => {
     });
 
     it.each([
-      ['PRO', 'Pro'],
       ['STARTER', 'Starter'],
     ])('asks about a downgrade to %s saying it applies at the next renewal', async (tier, name) => {
       const user = userEvent.setup();
@@ -116,8 +115,8 @@ describe('usePlanActions', () => {
       ['STARTER', 'PRO', UPGRADE_QUESTION('Pro')],
       ['STARTER', 'DIAMOND', UPGRADE_QUESTION('Diamond')],
       ['PRO', 'STARTER', DOWNGRADE_QUESTION('Starter')],
-      ['PRO', 'PLATINUM', UPGRADE_QUESTION('Platinum')],
-      ['DIAMOND', 'PLATINUM', DOWNGRADE_QUESTION('Platinum')],
+      ['PRO', 'DIAMOND', UPGRADE_QUESTION('Diamond')],
+      ['DIAMOND', 'PRO', DOWNGRADE_QUESTION('Pro')],
       ['DIAMOND', 'STARTER', DOWNGRADE_QUESTION('Starter')],
     ])('follows the tier order from %s to %s', async (from, to, question) => {
       const user = userEvent.setup();
@@ -229,8 +228,8 @@ describe('usePlanActions', () => {
   describe('change with nothing to pay now', () => {
     it('tells in a success toast the date a scheduled downgrade takes effect', async () => {
       const user = userEvent.setup();
-      changePlan.mockResolvedValue({ tier: 'PLATINUM', pendingTier: 'PRO', effectiveAt: '2027-01-04T15:00:00.000Z' });
-      renderActions();
+      changePlan.mockResolvedValue({ tier: 'DIAMOND', pendingTier: 'PRO', effectiveAt: '2027-01-04T15:00:00.000Z' });
+      renderActions(makePlan({ tier: 'DIAMOND' }));
 
       await confirmChange(user, 'PRO');
 
@@ -243,7 +242,7 @@ describe('usePlanActions', () => {
 
     it('says "na próxima renovação" when the service gives no date', async () => {
       const user = userEvent.setup();
-      changePlan.mockResolvedValue({ tier: 'PLATINUM', pendingTier: 'STARTER', effectiveAt: null });
+      changePlan.mockResolvedValue({ tier: 'PRO', pendingTier: 'STARTER', effectiveAt: null });
       renderActions();
 
       await confirmChange(user, 'STARTER');
@@ -275,8 +274,8 @@ describe('usePlanActions', () => {
 
     it('closes the dialog once the change is done', async () => {
       const user = userEvent.setup();
-      changePlan.mockResolvedValue({ tier: 'PLATINUM', pendingTier: 'PRO', effectiveAt: null });
-      renderActions();
+      changePlan.mockResolvedValue({ tier: 'DIAMOND', pendingTier: 'PRO', effectiveAt: null });
+      renderActions(makePlan({ tier: 'DIAMOND' }));
 
       await confirmChange(user, 'PRO');
 
@@ -314,7 +313,7 @@ describe('usePlanActions', () => {
       await user.click(screen.getByRole('button', { name: 'Pedir cancelamento' }));
 
       const dialog = screen.getByRole('alertdialog');
-      expect(dialog).toHaveAccessibleName('Cancelar a assinatura do Platinum? A conta vai para o Grátis e nenhum dado é apagado.');
+      expect(dialog).toHaveAccessibleName('Cancelar a assinatura do Pro? A conta vai para o Grátis e nenhum dado é apagado.');
       expect(dialog).not.toHaveTextContent('Invalid Date');
       expect(dialog).not.toHaveTextContent(/até\s*-/);
       expect(cancelPlan).not.toHaveBeenCalled();

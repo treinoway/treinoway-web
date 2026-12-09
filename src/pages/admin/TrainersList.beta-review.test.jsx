@@ -30,7 +30,7 @@ const buildTrainer =(overrides) => ({
   subscriptionStatus: 'ACTIVE',
   hasAsaasSubscription: true,
   activeStudents: 5,
-  studentCap: 30,
+  studentCap: 50,
   ...overrides,
 });
 

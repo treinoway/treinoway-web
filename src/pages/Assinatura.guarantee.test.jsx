@@ -39,7 +39,7 @@ const GUARANTEE_PAID = 'Você está na garantia de 7 dias. Ao cancelar, devolvem
 const GUARANTEE_BETA = 'Você está na garantia de 7 dias. Ao cancelar, devolvemos o valor pago e você continua no beta.';
 const NO_REFUND_BETA = 'Seu plano Pro começa em 30/03/2027 e não será renovado. O valor pago não é devolvido.';
 const NO_REFUND_BETA_NO_DATE = 'Seu plano Pro não será renovado. O valor pago não é devolvido.';
-const CURRENT_PAID = 'Cancelar assinatura? Você continua no Platinum até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.';
+const CURRENT_PAID = 'Cancelar assinatura? Você continua no Pro até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.';
 
 const REFUND_SUCCESS = 'Assinatura cancelada. O reembolso foi solicitado e volta pelo mesmo meio de pagamento.';
 const PLAIN_SUCCESS = 'Assinatura cancelada.';
@@ -60,7 +60,7 @@ let refreshUser;
 const makeBoughtDuringBeta = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',
