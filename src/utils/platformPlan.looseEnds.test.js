@@ -30,7 +30,7 @@ describe('getInitialCycle: plan bought during the beta', () => {
 
   describe('regression guards', () => {
     it.each([
-      ['a monthly plan bought during the beta', () => makeBoughtDuringBeta({ billingCycle: 'MONTHLY', priceAmount: 29.9 })],
+      ['a monthly plan bought during the beta', () => makeBoughtDuringBeta({ billingCycle: 'MONTHLY', priceAmount: 47.9 })],
       ['a plan bought during the beta without a cycle', () => makeBoughtDuringBeta({ billingCycle: null })],
       ['a plan bought during the beta with a cycle the web does not know', () => makeBoughtDuringBeta({ billingCycle: 'WEEKLY' })],
       ['a BETA trainer with an unpaid yearly checkout (no pendingTier)', () => makeBetaPlan({ billingCycle: 'YEARLY', paymentMethod: PIX })],

@@ -5,7 +5,7 @@ import { makeApiError, RAW_SERVER_MESSAGE } from '../test/platformPlanFixtures';
 
 vi.mock('../api/platformPlan', () => ({ checkoutPlan: vi.fn() }));
 
-const BODY = { tier: 'PLATINUM', billingType: 'PIX', billingCycle: 'MONTHLY', cpfCnpj: '52998224725' };
+const BODY = { tier: 'PRO', billingType: 'PIX', billingCycle: 'MONTHLY', cpfCnpj: '52998224725' };
 const PAYMENT = {
   subscriptionId: 'sub-1',
   checkoutUrl: null,

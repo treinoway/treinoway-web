@@ -31,7 +31,7 @@ const makeCardResponse = (overrides = {}) => ({
   checkoutUrl: CARD_PAGE,
   qrCode: null,
   pixCopyPaste: null,
-  amount: 59.9,
+  amount: 47.9,
   dueDate: DEFERRED,
   billingCycle: 'MONTHLY',
   firstChargeDate: DEFERRED,
@@ -41,10 +41,10 @@ const makeCardResponse = (overrides = {}) => ({
 // Checkout response for Pix, first charge deferred unless given.
 const makePixResponse = (overrides = {}) => makeCardResponse({ qrCode: QR_CODE, pixCopyPaste: PIX_CODE, ...overrides });
 
-// Renders the checkout of the founder-priced PLATINUM plan.
+// Renders the checkout of the founder-priced PRO plan.
 const renderCheckout = () => {
   const onClose = vi.fn();
-  render(<CheckoutModal plan={makeCatalogPlan('PLATINUM', { founder: true })} initialCycle="MONTHLY" onClose={onClose} />);
+  render(<CheckoutModal plan={makeCatalogPlan('PRO', { founder: true })} initialCycle="MONTHLY" onClose={onClose} />);
   return { onClose, dialog: () => screen.getByRole('dialog') };
 };
 
@@ -98,7 +98,7 @@ describe('CheckoutModal: card charged at once, plan starting later', () => {
       await waitFor(() => expect(dialog()).toHaveTextContent(CHARGED_NOW));
       expect(dialog()).not.toHaveTextContent(FIRST_CHARGE);
       expect(dialog()).not.toHaveTextContent(AFTER_PAY);
-      expect(dialog()).toHaveTextContent(/Valor: R\$\s59,90/);
+      expect(dialog()).toHaveTextContent(/Valor: R\$\s47,90/);
     });
 
     it('closes from "Já paguei" with the sentence on screen', async () => {

@@ -72,7 +72,7 @@ const zeroDashboardData = {
 };
 
 // Auth mock carrying an explicit AI quota, mirroring what /me returns in
-// `platformPlan.limits.aiActionsPerStudent` (0 = FREE, 3 = PRO/PLATINUM,
+// `platformPlan.limits.aiActionsPerStudent` (0 = FREE, 3 = STARTER, 5 = PRO,
 // null = DIAMOND/unlimited).
 const mockAuthWithAiQuota = (aiActionsPerStudent) => {
   vi.mocked(useAuth).mockReturnValue({
@@ -217,8 +217,8 @@ describe('Dashboard', () => {
       expectNoAiActionsSection();
     });
 
-    it('hides the "Ações" section and the iArnold card when the plan quota is 3 (PRO/PLATINUM)', () => {
-      mockAuthWithAiQuota(3);
+    it('hides the "Ações" section and the iArnold card when the plan quota is 5 (PRO)', () => {
+      mockAuthWithAiQuota(5);
 
       renderWithRouter(<Dashboard />);
       expectNoAiActionsSection();
@@ -245,7 +245,7 @@ describe('Dashboard', () => {
           status: 'active',
           roles: ['TRAINER'],
           betaAccess: true,
-          platformPlan: { tier: 'PRO', limits: { aiActionsPerStudent: 3 } },
+          platformPlan: { tier: 'PRO', limits: { aiActionsPerStudent: 5 } },
         },
         hasRole: mockHasRole,
         refreshUser: mockRefreshUser,

@@ -73,7 +73,7 @@ describe('TrainersList with the STARTER tier', () => {
     await user.click(within(dialog).getByRole('combobox', { name: 'Novo plano' }));
 
     const options = [...document.querySelectorAll('[data-value]')];
-    expect(options.map((option) => option.getAttribute('data-value'))).toEqual(['FREE', 'STARTER', 'PRO', 'PLATINUM', 'DIAMOND', 'BETA']);
+    expect(options.map((option) => option.getAttribute('data-value'))).toEqual(['FREE', 'STARTER', 'PRO', 'DIAMOND', 'BETA']);
     expect(document.querySelector('[data-value="STARTER"]')).toHaveTextContent('Starter');
   });
 
@@ -106,7 +106,7 @@ describe('TrainersList with the STARTER tier', () => {
 
   it('warns about a downgrade when a PRO trainer is moved to STARTER', async () => {
     const user = userEvent.setup();
-    const trainerBruno = { ...trainerDavi, trainerId: 'trainer-2', firstName: 'Bruno', lastName: 'Reis', email: 'bruno@example.com', tier: 'PRO', hasAsaasSubscription: false, studentCap: 30 };
+    const trainerBruno = { ...trainerDavi, trainerId: 'trainer-2', firstName: 'Bruno', lastName: 'Reis', email: 'bruno@example.com', tier: 'PRO', hasAsaasSubscription: false, studentCap: 50 };
     api.get.mockResolvedValue({ data: { items: [trainerBruno], total: 1, page: 1, pageSize: 20 } });
     renderWithRouter(<TrainersList />);
     const dialog = await openChangeDialog(user, 'Bruno Reis');

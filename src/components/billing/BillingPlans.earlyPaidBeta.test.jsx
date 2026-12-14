@@ -4,8 +4,8 @@ import BillingPlans from './BillingPlans';
 import { makePlan, makeBetaPlan, makeCatalog } from '../../test/platformPlanFixtures';
 
 const DS = { PlanCard: 'plan-card', CurrentPlanCard: 'plan-card--current', Badge: 'badge', PriceTag: 'price-tag' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
-const OTHER_TIER_NAMES = ['Starter', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
+const OTHER_TIER_NAMES = ['Starter', 'Diamond'];
 const PURCHASE_ACTION = /^(Assinar|Mudar para|Manter) /;
 const BOUGHT_LABEL = 'Plano contratado';
 const STARTS_ON = 'Começa em 30/03/2027';
@@ -18,7 +18,7 @@ const BROKEN_VALUE = /Invalid Date|undefined|null|NaN/;
 const makeEarlyPaidBetaPlan = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',
@@ -75,7 +75,7 @@ describe('BillingPlans: BETA trainer who already paid a plan', () => {
       renderPlans();
 
       expect(within(cardOf('Pro')).getByRole('button', { name: BOUGHT_LABEL })).toBeInTheDocument();
-      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$ 29,90\s*por mês/);
+      expect(cardOf('Pro').querySelector(`.${DS.PriceTag}`)).toHaveTextContent(/R\$ 47,90\s*por mês/);
     });
 
     it.each([
@@ -151,7 +151,7 @@ describe('BillingPlans: BETA trainer who already paid a plan', () => {
   });
 
   describe('regression guards', () => {
-    it('keeps the four "Assinar" cards of a BETA trainer who bought nothing', async () => {
+    it('keeps the three "Assinar" cards of a BETA trainer who bought nothing', async () => {
       const user = userEvent.setup();
       const { section, onSubscribe } = renderPlans({ plan: makeBetaPlan() });
 
@@ -170,19 +170,19 @@ describe('BillingPlans: BETA trainer who already paid a plan', () => {
 
     it('keeps the pending-change cards of a subscriber with a scheduled downgrade, with the keep action', async () => {
       const user = userEvent.setup();
-      const { section, onKeep, onChange, onSubscribe } = renderPlans({ plan: makePlan({ tier: 'PLATINUM', pendingTier: 'PRO' }) });
+      const { section, onKeep, onChange, onSubscribe } = renderPlans({ plan: makePlan({ tier: 'DIAMOND', pendingTier: 'PRO' }) });
 
-      expect(cardOf('Platinum')).toHaveClass(DS.PlanCard, DS.CurrentPlanCard);
+      expect(cardOf('Diamond')).toHaveClass(DS.PlanCard, DS.CurrentPlanCard);
       expect(cardOf('Pro')).not.toHaveClass(DS.CurrentPlanCard);
       expect(within(cardOf('Pro')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
-      ['Starter', 'Pro', 'Diamond'].forEach((name) => {
+      ['Starter', 'Pro'].forEach((name) => {
         expect(within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` })).toBeDisabled();
       });
       expect(within(section).queryByText(ANY_CHANGE_LATER)).not.toBeInTheDocument();
       expect(within(section).queryByText(BOUGHT_LABEL)).not.toBeInTheDocument();
       expect(within(section).queryByText(/^Começa /)).not.toBeInTheDocument();
 
-      await user.click(within(cardOf('Platinum')).getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(within(cardOf('Diamond')).getByRole('button', { name: 'Manter Diamond' }));
 
       expect(onKeep).toHaveBeenCalledTimes(1);
       expect(onChange).not.toHaveBeenCalled();
@@ -192,8 +192,8 @@ describe('BillingPlans: BETA trainer who already paid a plan', () => {
     it('keeps "Seu plano" on the card of a subscriber with nothing pending', () => {
       const { section } = renderPlans({ plan: makePlan() });
 
-      expect(cardOf('Platinum')).toHaveClass(DS.CurrentPlanCard);
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(cardOf('Pro')).toHaveClass(DS.CurrentPlanCard);
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
       expect(within(section).queryByText(BOUGHT_LABEL)).not.toBeInTheDocument();
     });
   });

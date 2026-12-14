@@ -31,16 +31,16 @@ const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const CHANGE_URL = '/trainer/platform-plan/change';
 
 const DS = { PriceTag: 'price-tag', ConfirmDialog: 'ds-dialog', Modal: 'ds-modal' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
-const OTHER_TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
+const OTHER_TIER_NAMES = ['Starter', 'Diamond'];
 const PIX = { billingType: 'PIX' };
 const LOCKED_TO_MONTHLY = 'A mudança de plano mantém o seu ciclo atual (mensal).';
 const LOCKED_TO_YEARLY = 'A mudança de plano mantém o seu ciclo atual (anual).';
 const ANY_LOCK_CAPTION = /A mudança de plano mantém o seu ciclo atual/;
-const FOUNDER_MONTHLY = { Starter: '19,90', Pro: '29,90', Platinum: '59,90', Diamond: '89,90' };
-const FOUNDER_YEARLY = { Starter: '199,00', Pro: '299,00', Platinum: '599,00', Diamond: '899,00' };
-const LIST_MONTHLY = { Starter: '19,90', Pro: '49,90', Platinum: '99,90', Diamond: '149,90' };
-const LIST_YEARLY = { Starter: '199,00', Pro: '499,00', Platinum: '999,00', Diamond: '1.499,00' };
+const FOUNDER_MONTHLY = { Starter: '19,90', Pro: '47,90', Diamond: '89,90' };
+const FOUNDER_YEARLY = { Starter: '199,00', Pro: '479,00', Diamond: '899,00' };
+const LIST_MONTHLY = { Starter: '19,90', Pro: '79,90', Diamond: '149,90' };
+const LIST_YEARLY = { Starter: '199,00', Pro: '799,00', Diamond: '1.499,00' };
 const KEEP_TOAST = expect.stringMatching(/^Mudança de plano cancelada\.?$/);
 
 const NON_SUBSCRIBERS = [
@@ -110,7 +110,7 @@ const defer = () => {
 
 // Renders the page of a trainer with a pending change to PRO and waits for the charges.
 const renderWithPendingChange = async () => {
-  const view = await renderPage({ plan: makePlan({ pendingTier: 'PRO' }) });
+  const view = await renderPage({ plan: makePlan({ pendingTier: 'STARTER' }) });
   await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(1));
   return view;
 };
@@ -144,7 +144,7 @@ describe('Assinatura (review round 2)', () => {
 
   describe('billing cycle of a yearly subscriber', () => {
     beforeEach(() => {
-      server.plan = makePlan({ billingCycle: 'YEARLY', priceAmount: 599 });
+      server.plan = makePlan({ billingCycle: 'YEARLY', priceAmount: 479 });
     });
 
     it('opens the switch on "Anual", with the yearly price inside every PriceTag', async () => {
@@ -162,7 +162,7 @@ describe('Assinatura (review round 2)', () => {
       OTHER_TIER_NAMES.forEach((name) => {
         expect(within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` })).toBeEnabled();
       });
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
     });
 
     it('disables every "Mudar para" and shows the "(anual)" caption after selecting "Mensal"', async () => {
@@ -175,7 +175,7 @@ describe('Assinatura (review round 2)', () => {
       expectPrices(FOUNDER_MONTHLY, 'por mês', 'por ano');
       expect(within(screen.getByRole('region', { name: 'Planos' })).getByText(LOCKED_TO_YEARLY)).toBeInTheDocument();
       expect(screen.queryByText(LOCKED_TO_MONTHLY)).not.toBeInTheDocument();
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeDisabled());
       expect(screen.queryByRole('button', { name: /^Assinar / })).not.toBeInTheDocument();
     });
@@ -203,7 +203,7 @@ describe('Assinatura (review round 2)', () => {
 
       expect(screen.queryByText(ANY_LOCK_CAPTION)).not.toBeInTheDocument();
       expectPrices(FOUNDER_YEARLY, 'por ano', 'por mês');
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeEnabled());
 
       await user.click(screen.getByRole('button', { name: 'Mudar para Diamond' }));
@@ -220,7 +220,7 @@ describe('Assinatura (review round 2)', () => {
       expect(cycleTab('Mensal')).toHaveAttribute('aria-selected', 'true');
       expectPrices(FOUNDER_MONTHLY, 'por mês', 'por ano');
       expect(screen.queryByText(ANY_LOCK_CAPTION)).not.toBeInTheDocument();
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeEnabled());
     });
 
@@ -233,9 +233,9 @@ describe('Assinatura (review round 2)', () => {
       expectPrices(FOUNDER_YEARLY, 'por ano', 'por mês');
       expect(within(screen.getByRole('region', { name: 'Planos' })).getByText(LOCKED_TO_MONTHLY)).toBeInTheDocument();
       expect(screen.queryByText(LOCKED_TO_YEARLY)).not.toBeInTheDocument();
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeDisabled());
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
     });
 
     it('enables the changes again, without the caption, back on "Mensal"', async () => {
@@ -257,7 +257,7 @@ describe('Assinatura (review round 2)', () => {
       await user.click(cycleTab('Anual'));
 
       expect(within(summary).getByRole('button', { name: 'Cancelar assinatura' })).toBeEnabled();
-      expect(summary).toHaveTextContent(/R\$ 59,90\s*por mês/);
+      expect(summary).toHaveTextContent(/R\$ 47,90\s*por mês/);
       expect(summary).not.toHaveTextContent(ANY_LOCK_CAPTION);
     });
   });
@@ -302,28 +302,28 @@ describe('Assinatura (review round 2)', () => {
     });
   });
 
-  describe('"Manter Platinum" while the request is in flight', () => {
+  describe('"Manter Pro" while the request is in flight', () => {
     it('is disabled and reads "Carregando..." until the service answers', async () => {
       const user = userEvent.setup();
       const request = defer();
       api.post.mockReturnValue(request.promise);
       await renderWithPendingChange();
 
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
-      const busy = within(cardOf('Platinum')).getByRole('button', { name: 'Carregando...' });
+      const busy = within(cardOf('Pro')).getByRole('button', { name: 'Carregando...' });
       expect(busy).toBeDisabled();
       expect(busy).toHaveClass('btn', 'btn--secondary');
-      expect(screen.queryByRole('button', { name: 'Manter Platinum' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Manter Pro' })).not.toBeInTheDocument();
       expect(showToast).not.toHaveBeenCalled();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 
       server.plan = makePlan();
-      request.resolve({ data: { tier: 'PLATINUM', pendingTier: null } });
+      request.resolve({ data: { tier: 'PRO', pendingTier: null } });
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(KEEP_TOAST, 'success'));
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Carregando...' })).not.toBeInTheDocument());
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
     });
 
     it('sends one request on a double click', async () => {
@@ -332,12 +332,12 @@ describe('Assinatura (review round 2)', () => {
       api.post.mockReturnValue(request.promise);
       await renderWithPendingChange();
 
-      await user.dblClick(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.dblClick(screen.getByRole('button', { name: 'Manter Pro' }));
 
       expect(api.post).toHaveBeenCalledTimes(1);
-      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PLATINUM' });
+      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PRO' });
 
-      request.resolve({ data: { tier: 'PLATINUM', pendingTier: null } });
+      request.resolve({ data: { tier: 'PRO', pendingTier: null } });
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(KEEP_TOAST, 'success'));
       expect(showToast).toHaveBeenCalledTimes(1);
@@ -349,28 +349,28 @@ describe('Assinatura (review round 2)', () => {
       const request = defer();
       api.post.mockReturnValue(request.promise);
       await renderWithPendingChange();
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
       await user.click(screen.getByRole('button', { name: 'Carregando...' }));
       await user.click(screen.getByRole('button', { name: 'Carregando...' }));
 
       expect(api.post).toHaveBeenCalledTimes(1);
-      request.resolve({ data: { tier: 'PLATINUM', pendingTier: null } });
+      request.resolve({ data: { tier: 'PRO', pendingTier: null } });
       await waitFor(() => expect(showToast).toHaveBeenCalledTimes(1));
     });
 
-    it('goes back to an enabled "Manter Platinum" when the request fails, and a retry sends a second request', async () => {
+    it('goes back to an enabled "Manter Pro" when the request fails, and a retry sends a second request', async () => {
       const user = userEvent.setup();
       const request = defer();
       api.post.mockReturnValueOnce(request.promise);
       await renderWithPendingChange();
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
       expect(screen.getByRole('button', { name: 'Carregando...' })).toBeDisabled();
 
       request.reject(makeApiError({ status: 409, userMessage: 'Não é possível mudar de plano agora.' }));
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Não é possível mudar de plano agora.', 'error'));
-      const keep = await screen.findByRole('button', { name: 'Manter Platinum' });
+      const keep = await screen.findByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(screen.queryByRole('button', { name: 'Carregando...' })).not.toBeInTheDocument();
 
@@ -383,7 +383,7 @@ describe('Assinatura (review round 2)', () => {
   describe('plan with a payment method and a tier the web does not know', () => {
     it('TODAY (decision pending): is treated as a non-subscriber with a cancellable subscription — "Assinar" on every card, "Cancelar assinatura" with the raw tier name', async () => {
       const user = userEvent.setup();
-      const { summary } = await renderPage({ plan: makePlan({ tier: 'LEGACY_UNKNOWN', billingCycle: 'YEARLY', priceAmount: 599 }) });
+      const { summary } = await renderPage({ plan: makePlan({ tier: 'LEGACY_UNKNOWN', billingCycle: 'YEARLY', priceAmount: 479 }) });
 
       expect(within(summary).getByRole('heading', { name: 'LEGACY_UNKNOWN' })).toBeInTheDocument();
       expect(cycleTab('Mensal')).toHaveAttribute('aria-selected', 'true');

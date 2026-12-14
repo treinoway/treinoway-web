@@ -33,7 +33,7 @@ const CHANGE_URL = '/trainer/platform-plan/change';
 const CANCEL_URL = '/trainer/platform-plan/cancel';
 
 const DS = { Modal: 'ds-modal', ConfirmDialog: 'ds-dialog', Banner: 'ds-banner', Badge: 'badge' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 const PIX = { billingType: 'PIX' };
 const KEEP_TOAST = expect.stringMatching(/^Mudança de plano cancelada\.?$/);
 const DISCARD_TOAST = expect.stringMatching(/^Assinatura pendente descartada\.?$/);
@@ -76,10 +76,10 @@ const priceOf = (name) => screen.getByRole('article', { name }).querySelector('.
 // Number of GETs made to one URL so far.
 const getCount = (url) => api.get.mock.calls.filter(([called]) => called === url).length;
 
-// Renders the page of a trainer with a pending change to PRO and waits for cards and charges.
+// Renders the page of a trainer with a pending change to STARTER and waits for cards and charges.
 const renderWithPendingChange = async () => {
-  const view = await renderPage({ plan: makePlan({ pendingTier: 'PRO' }) });
-  await findCard('Platinum');
+  const view = await renderPage({ plan: makePlan({ pendingTier: 'STARTER' }) });
+  await findCard('Pro');
   await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(1));
   return view;
 };
@@ -153,51 +153,51 @@ describe('Assinatura (review fixes)', () => {
   describe('cancelled subscription', () => {
     it('offers no plan change that can be pressed while the subscription ends at the period end', async () => {
       const { container } = await renderPage({ plan: makePlan({ cancelAtPeriodEnd: true }) });
-      await findCard('Platinum');
+      await findCard('Pro');
 
       const changes = screen.queryAllByRole('button', { name: /^Mudar para / });
       expect(changes.filter((button) => !button.disabled)).toHaveLength(0);
       expect(screen.queryByRole('button', { name: /^Assinar / })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Manter / })).not.toBeInTheDocument();
-      expect(screen.getByRole('article', { name: 'Platinum' })).toHaveClass('plan-card--current');
+      expect(screen.getByRole('article', { name: 'Pro' })).toHaveClass('plan-card--current');
       expect(container.querySelectorAll('.btn--primary').length).toBeLessThanOrEqual(1);
     });
   });
 
   describe('pending change', () => {
-    it('disables the other change buttons and offers a secondary "Manter Platinum" on the current plan', async () => {
+    it('disables the other change buttons and offers a secondary "Manter Pro" on the current plan', async () => {
       const { container } = await renderWithPendingChange();
 
-      ['Starter', 'Pro', 'Diamond'].forEach((name) => {
+      ['Starter', 'Diamond'].forEach((name) => {
         expect(within(screen.getByRole('article', { name })).getByRole('button', { name: `Mudar para ${name}` })).toBeDisabled();
       });
-      const keep = within(screen.getByRole('article', { name: 'Platinum' })).getByRole('button', { name: 'Manter Platinum' });
+      const keep = within(screen.getByRole('article', { name: 'Pro' })).getByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(keep).toHaveClass('btn', 'btn--secondary');
-      expect(within(screen.getByRole('article', { name: 'Pro' })).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(within(screen.getByRole('article', { name: 'Starter' })).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
       expect(container.querySelectorAll('.btn--primary').length).toBeLessThanOrEqual(1);
     });
 
-    it('changes to the current tier at once from "Manter Platinum", with no confirm dialog', async () => {
+    it('changes to the current tier at once from "Manter Pro", with no confirm dialog', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: null } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: null } });
       await renderWithPendingChange();
 
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PLATINUM' });
+      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PRO' });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('confirms with the toast "Mudança de plano cancelada", then reads plan and charges again and refreshes the signed-in user', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: null } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: null } });
       const { summary } = await renderWithPendingChange();
       server.plan = makePlan();
 
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(KEEP_TOAST, 'success'));
       expect(showToast).toHaveBeenCalledTimes(1);
@@ -205,8 +205,8 @@ describe('Assinatura (review fixes)', () => {
       await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
       await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument());
-      expect(screen.queryByRole('button', { name: 'Manter Platinum' })).not.toBeInTheDocument();
-      expect(within(screen.getByRole('article', { name: 'Platinum' })).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(screen.queryByRole('button', { name: 'Manter Pro' })).not.toBeInTheDocument();
+      expect(within(screen.getByRole('article', { name: 'Pro' })).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
       expect(summary).not.toHaveTextContent('pendente');
     });
 
@@ -220,7 +220,7 @@ describe('Assinatura (review fixes)', () => {
       }));
       await renderWithPendingChange();
 
-      await user.click(screen.getByRole('button', { name: 'Manter Platinum' }));
+      await user.click(screen.getByRole('button', { name: 'Manter Pro' }));
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith(
         'Não é possível mudar de plano agora. Há uma mudança pendente ou a assinatura foi cancelada.',
@@ -228,18 +228,17 @@ describe('Assinatura (review fixes)', () => {
       ));
       expect(showToast).not.toHaveBeenCalledWith(expect.anything(), 'success');
       expect(showToast).not.toHaveBeenCalledWith(RAW_SERVER_MESSAGE, 'error');
-      expect(screen.getByRole('button', { name: 'Manter Platinum' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Manter Pro' })).toBeInTheDocument();
     });
   });
 
   describe('billing cycle of a subscriber', () => {
     it('shows every card at the yearly price to a yearly subscriber when the page opens', async () => {
-      await renderPage({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 599 }) });
+      await renderPage({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 479 }) });
       await findCard('Starter');
 
       expect(priceOf('Starter')).toHaveTextContent(/R\$ 199,00\s*por ano/);
-      expect(priceOf('Pro')).toHaveTextContent(/R\$ 299,00\s*por ano/);
-      expect(priceOf('Platinum')).toHaveTextContent(/R\$ 599,00\s*por ano/);
+      expect(priceOf('Pro')).toHaveTextContent(/R\$ 479,00\s*por ano/);
       expect(priceOf('Diamond')).toHaveTextContent(/R\$ 899,00\s*por ano/);
       TIER_NAMES.forEach((name) => {
         expect(priceOf(name)).not.toHaveTextContent('por mês');
@@ -279,7 +278,7 @@ describe('Assinatura (review fixes)', () => {
 
       await user.click(within(banner).getByRole('button', { name: 'Tentar novamente' }));
 
-      expect(await screen.findAllByRole('article')).toHaveLength(4);
+      expect(await screen.findAllByRole('article')).toHaveLength(3);
       expect(within(plans).queryByRole('alert')).not.toBeInTheDocument();
       expect(getCount(CATALOG_URL)).toBe(2);
       expect(getCount(PLAN_URL)).toBe(1);
@@ -377,7 +376,7 @@ describe('Assinatura (review fixes)', () => {
 
       const dialog = screen.getByRole('alertdialog');
       expect(dialog).toHaveAccessibleName(
-        'Cancelar assinatura? Você continua no Platinum até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.',
+        'Cancelar assinatura? Você continua no Pro até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.',
       );
       expect(within(dialog).getByRole('button', { name: 'Cancelar assinatura' })).toHaveClass('btn--danger');
       expect(screen.queryByRole('button', { name: DISCARD_LABEL })).not.toBeInTheDocument();
