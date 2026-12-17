@@ -18,7 +18,6 @@ import PointsRankingTab from '../../components/challenge/PointsRankingTab';
 import StudentPanel from '../../components/consistency/StudentPanel';
 import useChallengeConsistency from '../../hooks/useChallengeConsistency';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
-import useConsistencyRankingAccess from '../../hooks/useConsistencyRankingAccess';
 import useWeeklyChampionshipSources from '../../hooks/useWeeklyChampionshipSources';
 import { todayIn } from '../../utils/challengeDisplay';
 import { dayMonthOf, formatCloseLabel } from '../../utils/consistencyFormat';
@@ -102,10 +101,10 @@ const useDetailTab = (tabs) => {
 };
 
 // Everything the tabs read: the championship, its consistency standings, XP ranking, participants and students
-const useChallengeDetailData = (id, weeklyAccess) => {
+const useChallengeDetailData = (id) => {
   const resource = useChallengeResource(id);
   const { challenge } = resource;
-  const isWeekly = weeklyAccess && challenge?.format === CHALLENGE_FORMAT.WEEKS;
+  const isWeekly = challenge?.format === CHALLENGE_FORMAT.WEEKS;
   const [tab, setTab] = useDetailTab(isWeekly ? WEEKLY_TABS : DATES_TABS);
   const ready = resource.status === 'ready';
   const cancelled = challenge?.status === CHALLENGE_STATUS.CANCELLED;
@@ -343,7 +342,7 @@ const ChallengeDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const known = useKnownChallenge(id);
-  const data = useChallengeDetailData(id, useConsistencyRankingAccess());
+  const data = useChallengeDetailData(id);
   const writes = useChallengeWrites(id, data);
   const actions = usePageActions(data, writes, navigate);
   const { resource, challenge, consistency } = data;

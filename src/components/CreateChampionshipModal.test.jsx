@@ -25,21 +25,12 @@ vi.mock('../api/axios', () => ({
   },
 }));
 
-vi.mock('./PointsBottomSheet', () => ({
-  default: ({ onClose, onSave }) => (
-    <div data-testid="points-sheet">
-      <button onClick={() => onSave({ ptsWorkoutCompleted: 20, anonymousRanking: false })}>Salvar</button>
-      <button onClick={onClose}>Fechar pontos</button>
-    </div>
-  ),
-}));
-
 import api from '../api/axios';
 import { useAuth } from '../contexts/AuthContext';
 const mockShowToast = vi.fn();
 const ORIGINAL_URL = window.location.href;
 
-// Signs in a trainer with the given roles on the production hostname, where the weekly format is admin-only (AD-049)
+// Signs in a trainer with the given roles on the production hostname, where every trainer gets the weekly format
 const signInOnProduction = (roles) => {
   vi.stubEnv('DEV', false);
   globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
@@ -49,7 +40,6 @@ const signInOnProduction = (roles) => {
 const defaultProps = {
   isOpen: true,
   onClose: vi.fn(),
-  onCreated: vi.fn(),
 };
 
 const renderModal = (props = {}) =>
@@ -58,172 +48,6 @@ const renderModal = (props = {}) =>
       <CreateChampionshipModal {...defaultProps} {...props} />
     </MemoryRouter>
   );
-
-describe('CreateChampionshipModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    signInOnProduction(['TRAINER']);
-    api.get.mockResolvedValue({ data: { ptsWorkoutCompleted: 10, ptsDailyCheckin: 2, ptsStreak7Days: 50 } });
-    api.post.mockResolvedValue({ data: { count: 5, id: 'new-123' } });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
-  });
-
-  it('does not render when isOpen is false', () => {
-    renderModal({ isOpen: false });
-    expect(screen.queryByText('Criar Campeonato')).not.toBeInTheDocument();
-  });
-
-  it('renders modal title when open', () => {
-    renderModal();
-    expect(screen.getByText('Criar Campeonato')).toBeInTheDocument();
-  });
-
-  it('shows all 3 template cards', () => {
-    renderModal();
-    expect(screen.getByText('Sprint de 7 dias')).toBeInTheDocument();
-    expect(screen.getByText('Desafio quinzenal')).toBeInTheDocument();
-    expect(screen.getByText('Campeonato mensal')).toBeInTheDocument();
-  });
-
-  it('first template is expanded by default with scoring cards', () => {
-    renderModal();
-    expect(screen.getByLabelText('Nome do campeonato')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Sprint Semanal')).toBeInTheDocument();
-  });
-
-  it('shows "Popular" badge on first template', () => {
-    renderModal();
-    expect(screen.getByText('Popular')).toBeInTheDocument();
-  });
-
-  it('clicking a collapsed template expands it', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Desafio quinzenal' }));
-    expect(screen.getByDisplayValue('Desafio 15 Dias')).toBeInTheDocument();
-  });
-
-  it('name input is editable', () => {
-    renderModal();
-    const input = screen.getByLabelText('Nome do campeonato');
-    fireEvent.change(input, { target: { value: 'Meu Campeonato' } });
-    expect(input).toHaveValue('Meu Campeonato');
-  });
-
-  it('create button calls API and onCreated on success', async () => {
-    const user = userEvent.setup();
-    api.post.mockResolvedValue({ data: { id: 'ch-new' } });
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Criar campeonato' }));
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/trainer/challenges', expect.objectContaining({
-        name: 'Sprint Semanal',
-        participantMode: 'all',
-      }));
-    });
-    await waitFor(() => {
-      expect(defaultProps.onCreated).toHaveBeenCalledWith('ch-new');
-    });
-  });
-
-  it('create button is disabled when name is empty', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    const input = screen.getByLabelText('Nome do campeonato');
-    await user.clear(input);
-    expect(screen.getByRole('button', { name: 'Criar campeonato' })).toBeDisabled();
-  });
-
-  it('shows "Criando..." when creating is in progress', async () => {
-    const user = userEvent.setup();
-    let resolvePost;
-    api.post.mockImplementation((url) => {
-      if (url === '/trainer/challenges') {
-        return new Promise((resolve) => { resolvePost = resolve; });
-      }
-      return Promise.resolve({ data: { count: 5 } });
-    });
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Criar campeonato' }));
-    expect(await screen.findByRole('button', { name: 'Criando...' })).toBeDisabled();
-    resolvePost({ data: { id: 'done' } });
-  });
-
-  it('edit scoring button opens PointsBottomSheet', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Editar pontuações' }));
-    expect(screen.getByTestId('points-sheet')).toBeInTheDocument();
-  });
-
-  it('closing PointsBottomSheet hides it', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Editar pontuações' }));
-    expect(screen.getByTestId('points-sheet')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Fechar pontos' }));
-    expect(screen.queryByTestId('points-sheet')).not.toBeInTheDocument();
-  });
-
-  it('customize button navigates to /trainer/championships/create', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(screen.getByRole('button', { name: /Personalizar do zero/i }));
-    expect(defaultProps.onClose).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith('/trainer/championships/create');
-  });
-
-  it('close button calls onClose', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Fechar' }));
-    expect(defaultProps.onClose).toHaveBeenCalled();
-  });
-
-  it('overlay click calls onClose', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    const overlay = screen.getByText('Criar Campeonato').closest('.bottom-sheet').parentElement;
-    await user.click(overlay);
-    expect(defaultProps.onClose).toHaveBeenCalled();
-  });
-
-  it('escape key calls onClose', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.keyboard('{Escape}');
-    expect(defaultProps.onClose).toHaveBeenCalled();
-  });
-
-  it('scoring cards update after editing points', async () => {
-    const user = userEvent.setup();
-    renderModal();
-    // Default template has workout_completed: 10
-    expect(screen.getByText('10')).toBeInTheDocument();
-    // Open points editor
-    await user.click(screen.getByRole('button', { name: 'Editar pontuações' }));
-    // Mock saves ptsWorkoutCompleted: 20
-    await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    // Card should now show 20
-    expect(screen.getByText('20')).toBeInTheDocument();
-  });
-
-  it('shows API error via toast on creation failure', async () => {
-    const user = userEvent.setup();
-    api.post
-      .mockResolvedValueOnce({ data: { count: 5 } })
-      .mockRejectedValueOnce({ userMessage: 'Erro ao criar' });
-    renderModal();
-    await user.click(screen.getByRole('button', { name: 'Criar campeonato' }));
-    await waitFor(() => {
-      expect(mockShowToast).toHaveBeenCalledWith('Erro ao criar', 'error');
-    });
-  });
-});
 
 const TRAINER_POINTS = { ptsWorkoutCompleted: 10, ptsStreak7Days: 50, ptsStreak30Days: 250, ptsDailyCheckin: 2, ptsEvolutionRecord: 15, ptsWorkoutFeedback: 5 };
 const STUDENTS = [
@@ -249,7 +73,7 @@ const typeName = (user, name = 'Verão 2027') => user.type(screen.getByLabelText
 // Page stand-in that closes the modal through onClose, as the list page does
 const ClosingHost = () => {
   const [open, setOpen] = useState(true);
-  return <CreateChampionshipModal isOpen={open} onClose={() => setOpen(false)} onCreated={defaultProps.onCreated} />;
+  return <CreateChampionshipModal isOpen={open} onClose={() => setOpen(false)} />;
 };
 
 // Body of the create request
@@ -260,7 +84,7 @@ describe('CreateChampionshipModal', () => {
     vi.clearAllMocks();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-18T15:00:00Z'));
-    signInOnProduction(['TRAINER', 'ADMIN']);
+    signInOnProduction(['TRAINER']);
     mockWeeklySources();
     api.post.mockResolvedValue({ data: { id: 'weekly-1' } });
   });
@@ -269,6 +93,20 @@ describe('CreateChampionshipModal', () => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
     globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
+  });
+
+  it('does not render when isOpen is false', () => {
+    renderModal({ isOpen: false });
+    expect(screen.queryByRole('dialog', { name: 'Novo campeonato' })).not.toBeInTheDocument();
+  });
+
+  it('shows the weekly form, not the old dates templates, to a non-admin trainer in production', () => {
+    renderModal();
+
+    expect(screen.getByRole('dialog', { name: 'Novo campeonato' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Segunda de início')).toBeInTheDocument();
+    expect(screen.queryByText('Sprint de 7 dias')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Personalizar do zero/i })).not.toBeInTheDocument();
   });
 
   it('CAMP-01 shows the weekly form fields', async () => {
@@ -467,23 +305,6 @@ describe('CreateChampionshipModal', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('CAMP-69 keeps the dates form for non-admins in production', async () => {
-    const user = userEvent.setup();
-    signInOnProduction(['TRAINER']);
-    renderModal();
-
-    expect(screen.getByText('Sprint de 7 dias')).toBeInTheDocument();
-    expect(screen.getByText('Desafio quinzenal')).toBeInTheDocument();
-    expect(screen.getByText('Campeonato mensal')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Segunda de início')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tablist', { name: 'Modelo' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Criar campeonato' }));
-
-    await waitFor(() => expect(createBody()).toMatchObject({ name: 'Sprint Semanal', startDate: '2026-11-18', endDate: '2026-11-24', participantMode: 'all' }));
-    expect(createBody()).not.toHaveProperty('format');
-  });
-
   it('CPD-27 asks before discarding unsaved changes on Cancelar and closes directly without changes', async () => {
     const user = userEvent.setup();
     const { unmount } = renderModal();
@@ -551,24 +372,5 @@ describe('CreateChampionshipModal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Novo campeonato' })).not.toBeInTheDocument());
     expect(mockShowToast).toHaveBeenCalledWith('Campeonato criado!', 'success');
     expect(mockNavigate).toHaveBeenCalledWith('/trainer/challenges/weekly-1');
-  });
-
-  it('CPD-83 keeps the dates form for a trainer without the weekly format', async () => {
-    const user = userEvent.setup();
-    signInOnProduction(['TRAINER']);
-    renderModal();
-
-    expect(screen.queryByRole('dialog', { name: 'Novo campeonato' })).not.toBeInTheDocument();
-    expect(screen.getByText('Criar Campeonato')).toBeInTheDocument();
-    expect(screen.getByText('Sprint de 7 dias')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Personalizar do zero/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText('Segunda de início')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Pontuação' })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Criar campeonato' }));
-
-    await waitFor(() => expect(createBody()).toMatchObject({ name: 'Sprint Semanal', startDate: '2026-11-18', endDate: '2026-11-24', participantMode: 'all' }));
-    expect(createBody()).not.toHaveProperty('weights');
-    await waitFor(() => expect(defaultProps.onCreated).toHaveBeenCalledWith('weekly-1'));
   });
 });
