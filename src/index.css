@@ -1284,7 +1284,10 @@ button.auth-forgot-link:disabled {
    Mobile: the window is the only scroller, so .main-content declares no overflow
    (position: sticky in pages works against the viewport). From 768px the layout is
    height-locked and .main-content is the vertical scroller; overflow-x: clip keeps
-   negative-margin children from painting over the sidebar without adding a scroller. */
+   negative-margin children from painting over the sidebar without adding a scroller.
+   position: relative makes it the containing block of absolutely positioned descendants
+   that have no positioned ancestor (e.g. .visually-hidden), so they stay inside the
+   scroller instead of stretching the document past the locked viewport. */
 .main-content {
   flex: 1;
   min-width: 0;
@@ -1293,6 +1296,7 @@ button.auth-forgot-link:disabled {
 
 @media (min-width: 768px) {
   .main-content {
+    position: relative;
     overflow-y: auto;
     overflow-x: clip;
   }
