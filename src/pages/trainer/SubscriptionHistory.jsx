@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleAlert, ReceiptText, UserX, Wallet } from 'lucide-react';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { t, tCount, tf } from '../../i18n';
 import Kpi from '../../components/ds/Kpi';
 import Segmented from '../../components/ds/Segmented';
@@ -76,7 +77,7 @@ HistoryFilters.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-const HistoryList = ({ payments, mutatingId, rowHandlers }) => {
+const HistoryList = ({ payments, mutatingId, readOnly, rowHandlers }) => {
   if (payments.length === 0) return <p className="finance-notice type-body">{t('finance.history.noMatches')}</p>;
   return groupPaymentsByYear(payments).map(([year, rows]) => (
     <section key={year} className="finance-section" aria-labelledby={`history-year-${year}`}>
@@ -88,6 +89,7 @@ const HistoryList = ({ payments, mutatingId, rowHandlers }) => {
             payment={payment}
             variant={PAYMENT_ROW_VARIANT.HISTORY}
             isMutating={mutatingId === payment.id}
+            readOnly={readOnly}
             {...rowHandlers}
           />
         ))}
@@ -99,6 +101,7 @@ const HistoryList = ({ payments, mutatingId, rowHandlers }) => {
 HistoryList.propTypes = {
   payments: PropTypes.array.isRequired,
   mutatingId: PropTypes.string,
+  readOnly: PropTypes.bool.isRequired,
   rowHandlers: PropTypes.object.isRequired,
 };
 
@@ -115,6 +118,7 @@ const HistoryLoading = () => (
 
 const HistoryBody = ({ history, filter, onFilterChange, paymentActions }) => {
   const { ft } = useFinanceCopy();
+  const readOnly = !useCollaboration().can('finance', 'edit');
   if (history.loading) return <HistoryLoading />;
   if (history.error) {
     return (
@@ -136,6 +140,7 @@ const HistoryBody = ({ history, filter, onFilterChange, paymentActions }) => {
       <HistoryList
         payments={filterHistoryPayments(payments, filter)}
         mutatingId={paymentActions.mutatingId}
+        readOnly={readOnly}
         rowHandlers={paymentActions.rowHandlers}
       />
     </>

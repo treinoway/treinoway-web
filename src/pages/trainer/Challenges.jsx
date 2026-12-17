@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, Plus } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import CreateChampionshipModal from '../../components/CreateChampionshipModal';
@@ -134,7 +135,8 @@ const Challenges = () => {
   const { challenges, loading } = useTrainerChallenges();
   const [tab, setTab] = useState(ALL_TAB);
   const [showCreate, setShowCreate] = useState(false);
-  const canCreateWeekly = useConsistencyRankingAccess();
+  const canEditChallenges = useCollaboration().can('challenges', 'edit');
+  const canCreateWeekly = useConsistencyRankingAccess() && canEditChallenges;
   const { timeZone } = useWeeklyChampionshipSources(canCreateWeekly, { withStudents: false });
   const openCreate = () => setShowCreate(true);
   const createAction = canCreateWeekly ? <NewChallengeButton onClick={openCreate} /> : null;

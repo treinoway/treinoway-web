@@ -7,6 +7,12 @@ const TIER_RANK = { FREE: 0, STARTER: 1, PRO: 2, PLATINUM: 3, DIAMOND: 4, BETA: 
 export const isTierDowngrade = (currentTier, nextTier) =>
   TIER_RANK[nextTier] < TIER_RANK[currentTier];
 
+// Tiers whose owner may have collaborators (BETA counts as DIAMOND).
+const COLLABORATOR_TIERS = ['DIAMOND', 'BETA'];
+
+/** True when `tier` lets the trainer invite collaborators. */
+export const isDiamondTier = (tier) => COLLABORATOR_TIERS.includes(tier);
+
 export const BillingCycle = Object.freeze({ MONTHLY: 'MONTHLY', YEARLY: 'YEARLY' });
 
 export const BillingType = Object.freeze({ PIX: 'PIX', CREDIT_CARD: 'CREDIT_CARD', BOLETO: 'BOLETO' });

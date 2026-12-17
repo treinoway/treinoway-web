@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { ArrowLeft, Calendar, X } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import Select from '../../components/Select';
@@ -24,7 +25,8 @@ const handleCardKeyDown = (event, onActivate) => {
 /**
  * Same shape as the StudentProtocols cards. The whole card opens the responses
  * only when they can be viewed; filling stays a menu action because it needs
- * the trainer to confirm the student is present.
+ * the trainer to confirm the student is present. Without `onUnlink` the menu
+ * offers no "Desvincular".
  */
 const LinkedAnamnesisCard = ({ link, linkedAt, menuItems, onOpenResponses, onUnlink }) => {
   const status = getLinkStatusInfo(link);
@@ -78,13 +80,15 @@ LinkedAnamnesisCard.propTypes = {
   linkedAt: PropTypes.string,
   menuItems: PropTypes.arrayOf(PropTypes.shape({ label: PropTypes.string, onClick: PropTypes.func })).isRequired,
   onOpenResponses: PropTypes.func.isRequired,
-  onUnlink: PropTypes.func.isRequired,
+  onUnlink: PropTypes.func,
 };
 
 const StudentAnamneses = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { can } = useCollaboration();
+  const canEdit = can('anamneses', 'edit');
 
   const [linkedAnamneses, setLinkedAnamneses] = useState([]);
   const [allAnamneses, setAllAnamneses] = useState([]);
@@ -165,7 +169,7 @@ const StudentAnamneses = () => {
   };
 
   const buildMenuItems = (link) => [
-    ...(canFillLink(link)
+    ...(canEdit && canFillLink(link)
       ? [{ label: 'Preencher com o aluno', onClick: () => navigate(getAnamnesisFillPath(id, link.anamnesis.id)) }]
       : []),
     ...(canViewLinkResponses(link)
@@ -205,23 +209,27 @@ const StudentAnamneses = () => {
             {studentName ?? 'Aluno'}
           </button>
         </div>
-        <div className="page-header-actions">
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={handleOpenLinkForm}
-          >
-            + Vincular Anamnese
-          </button>
-        </div>
+        {canEdit && (
+          <div className="page-header-actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={handleOpenLinkForm}
+            >
+              + Vincular anamnese
+            </button>
+          </div>
+        )}
       </div>
 
       {linkedAnamneses.length === 0 ? (
         <div className="empty-state">
           <p className="empty-state-title">Nenhuma anamnese vinculada</p>
-          <p className="empty-state-description">
-            Vincule uma anamnese para que o aluno possa respondê-la.
-          </p>
+          {canEdit && (
+            <p className="empty-state-description">
+              Vincule uma anamnese para que o aluno possa respondê-la.
+            </p>
+          )}
         </div>
       ) : (
         <div className="stack-md">
@@ -232,7 +240,7 @@ const StudentAnamneses = () => {
               linkedAt={formatLinkedAt(link)}
               menuItems={buildMenuItems(link)}
               onOpenResponses={() => navigate(getResponsePath(id, link.anamnesis.id))}
-              onUnlink={() => handleUnlink(link)}
+              onUnlink={canEdit ? () => handleUnlink(link) : undefined}
             />
           ))}
         </div>

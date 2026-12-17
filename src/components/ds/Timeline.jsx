@@ -41,9 +41,9 @@ TimelineItem.propTypes = {
   isLast: PropTypes.bool.isRequired,
 };
 
-/** Read-only horizontal timeline (`.timeline`): ordered steps, each drawn by its state; scrolls sideways when the steps do not fit, and takes focus so the keyboard can scroll it. */
-const Timeline = ({ ariaLabel, items }) => (
-  <ol className="timeline" aria-label={ariaLabel} tabIndex={0}>
+/** Read-only timeline (`.timeline`): ordered steps, each drawn by its state; horizontal by default (scrolls sideways when the steps do not fit, and takes focus so the keyboard can scroll it), or stacked with `orientation="vertical"` for logs. */
+const Timeline = ({ ariaLabel, items, orientation = 'horizontal' }) => (
+  <ol className={`timeline${orientation === 'vertical' ? ' timeline--vertical' : ''}`} aria-label={ariaLabel} tabIndex={0}>
     {items.map((item, index) => (
       <TimelineItem key={item.id} item={item} isLast={index === items.length - 1} />
     ))}
@@ -53,6 +53,7 @@ const Timeline = ({ ariaLabel, items }) => (
 Timeline.propTypes = {
   ariaLabel: PropTypes.string.isRequired,
   items: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string.isRequired })).isRequired,
+  orientation: PropTypes.oneOf(['horizontal', 'vertical']),
 };
 
 export default Timeline;

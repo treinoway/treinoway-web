@@ -113,11 +113,11 @@ const StudentRow = ({ student, onOpen, onUnlink }) => {
         [STUDENT_COLUMN.ADHERENCE]: <AdherenceValue student={student} />,
         [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutValue lastWorkoutAt={student.lastWorkoutAt} />,
       }}
-      rowMenuProps={{
+      rowMenuProps={onUnlink ? {
         ariaLabel: `Ações de ${fullName}`,
         onDelete: () => onUnlink(student),
         deleteLabel: 'Desvincular',
-      }}
+      } : undefined}
     />
   );
 };
@@ -137,7 +137,7 @@ StudentRow.propTypes = {
     blockersLabel: PropTypes.arrayOf(PropTypes.string),
   }).isRequired,
   onOpen: PropTypes.func.isRequired,
-  onUnlink: PropTypes.func.isRequired,
+  onUnlink: PropTypes.func,
 };
 
 export default StudentRow;

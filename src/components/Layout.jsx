@@ -1,9 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad, Wallet, CreditCard } from 'lucide-react';
+import { Home, User, BookOpen, ClipboardList, Dumbbell, Activity, Users, LogOut, ChevronDown, FileText, Sparkles, PanelLeft, Zap, CirclePlay, DatabaseZap, MessagesSquare, Trophy, Medal, Salad, Wallet, CreditCard, UsersRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useAiChat } from '../contexts/AiChatContext';
+import { useCollaboration } from '../contexts/CollaborationContext';
+import ActingBanner from './collaborators/ActingBanner';
+import ProfileSwitcher from './collaborators/ProfileSwitcher';
+import ProfileSwitchList from './collaborators/ProfileSwitchList';
 import Badge from './ds/Badge';
 import EmailVerificationBanner from './EmailVerificationBanner';
 import EmailVerificationModal from './EmailVerificationModal';
@@ -23,6 +27,7 @@ import useDismissablePopover from '../hooks/useDismissablePopover';
 import { SIDEBAR_BADGE_MAX } from '../constants/finance';
 import { STUDENT_FEEDBACK_PATH } from '../constants/studentFeedback';
 import { BILLING_PATH } from '../constants/platformPlan';
+import { COLLABORATORS_PATH } from '../constants/collaboration';
 import { isBillingEnabled } from '../utils/platformPlan';
 import { t, tCount, tf } from '../i18n';
 
@@ -32,6 +37,48 @@ const NUTRITIONIST_LINKS = [
 ];
 
 const BIBLIOTECA_PATHS = ['/trainer/routines', '/trainer/training-templates', '/trainer/exercise-templates', '/trainer/advanced-techniques', '/trainer/anamneses'];
+
+const BIBLIOTECA_CHILDREN = [
+  { path: '/trainer/routines', label: 'Rotinas', Icon: ClipboardList, area: 'library' },
+  { path: '/trainer/training-templates', label: 'Treinos únicos', Icon: Dumbbell, area: 'library' },
+  { path: '/trainer/exercise-templates', label: 'Exercícios', Icon: Activity, area: 'library' },
+  { path: '/trainer/advanced-techniques', label: 'Técnicas avançadas', Icon: Zap, area: 'library' },
+  { path: '/trainer/anamneses', label: 'Anamneses', Icon: FileText, area: 'anamneses' },
+];
+
+// Which nav entries show: the own roles and plan on the own profile, only the granted (and released) areas while acting in a collaboration.
+const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollaborations, showBilling, showConsistencyRanking, studentFeedbackOpen }) => {
+  if (!isActing) {
+    return {
+      showPainel: true,
+      showTrainerSection: isTrainer,
+      showStudents: true,
+      showChallenges: true,
+      showConsistencyRanking,
+      showStudentFeedback: studentFeedbackOpen && isTrainer,
+      showFinance: isTrainer || isNutritionist,
+      showTutorials: isTrainer,
+      showBilling,
+      showNutritionist: isNutritionist,
+      showCollaborators: isTrainer || hasCollaborations,
+      bibliotecaChildren: BIBLIOTECA_CHILDREN,
+    };
+  }
+  return {
+    showPainel: false,
+    showTrainerSection: true,
+    showStudents: can('students'),
+    showChallenges: can('challenges'),
+    showConsistencyRanking: showConsistencyRanking && can('challenges'),
+    showStudentFeedback: studentFeedbackOpen && can('feedbacks'),
+    showFinance: can('finance'),
+    showTutorials: false,
+    showBilling: false,
+    showNutritionist: false,
+    showCollaborators: false,
+    bibliotecaChildren: BIBLIOTECA_CHILDREN.filter((child) => can(child.area)),
+  };
+};
 
 // Text of a nav count badge, capped at SIDEBAR_BADGE_MAX+.
 const countBadgeText = (count) => (count > SIDEBAR_BADGE_MAX ? `${SIDEBAR_BADGE_MAX}+` : String(count));
@@ -52,16 +99,17 @@ const financeAriaLabel = (overdueCount) => (overdueCount > 0
   : t('finance.sidebar.label'));
 
 // Destinations of the mobile Perfil sheet, gated by the same role and access checks as the sidebar.
-const buildProfileMenuEntries = ({ isTrainer, isNutritionist, isAdmin, showStudentFeedback, showBilling, counts, isActive }) => {
+const buildProfileMenuEntries = ({ access, isAdmin, counts, isActive }) => {
   const badgeFor = (count) => (count > 0 ? countBadgeText(count) : undefined);
   return [
     { path: '/profile', label: 'Meu Perfil', Icon: User },
-    showBilling && { path: BILLING_PATH, label: t('billing.navLabel'), Icon: CreditCard },
-    isTrainer && { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
-    (isTrainer || isNutritionist) && { path: '/financeiro', label: t('finance.sidebar.label'), Icon: Wallet, ariaLabel: financeAriaLabel(counts.financeOverdue), badge: badgeFor(counts.financeOverdue) },
-    showStudentFeedback && { path: STUDENT_FEEDBACK_PATH, label: t('studentFeedback.sidebar.label'), Icon: MessagesSquare, ariaLabel: studentFeedbackAriaLabel(counts.feedbackUnread), badge: badgeFor(counts.feedbackUnread) },
+    access.showBilling && { path: BILLING_PATH, label: t('billing.navLabel'), Icon: CreditCard },
+    access.showCollaborators && { path: COLLABORATORS_PATH, label: t('collaboration.nav.label'), Icon: UsersRound },
+    access.showTutorials && { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
+    access.showFinance && { path: '/financeiro', label: t('finance.sidebar.label'), Icon: Wallet, ariaLabel: financeAriaLabel(counts.financeOverdue), badge: badgeFor(counts.financeOverdue) },
+    access.showStudentFeedback && { path: STUDENT_FEEDBACK_PATH, label: t('studentFeedback.sidebar.label'), Icon: MessagesSquare, ariaLabel: studentFeedbackAriaLabel(counts.feedbackUnread), badge: badgeFor(counts.feedbackUnread) },
     isAdmin && { path: '/manager', label: t('adminNav.manager'), Icon: DatabaseZap, ariaLabel: managerAriaLabel(counts.managerPending), badge: badgeFor(counts.managerPending) },
-    isNutritionist && NUTRITIONIST_LINKS.find((link) => link.path === '/nutritionist/foods'),
+    access.showNutritionist && NUTRITIONIST_LINKS.find((link) => link.path === '/nutritionist/foods'),
   ].filter(Boolean).map((entry) => ({ ...entry, active: isActive(entry.path) }));
 };
 
@@ -117,19 +165,30 @@ const Layout = ({ children, noPadding = false }) => {
   const { user, logout, hasRole } = useAuth();
   const { loading: aiLoading, hasNewResponse: aiHasNewResponse } = useAiChat();
   const showAi = useAiAccess();
-  const showConsistencyRanking = useConsistencyRankingAccess();
-  const showStudentFeedback = useStudentFeedbackAccess() && hasRole('TRAINER');
+  const collaboration = useCollaboration();
+  const isTrainer = hasRole('TRAINER');
+  const isNutritionist = hasRole('NUTRITIONIST');
+  const access = resolveNavAccess({
+    isActing: collaboration.isActing,
+    can: collaboration.can,
+    isTrainer,
+    isNutritionist,
+    hasCollaborations: collaboration.collaborations.length > 0,
+    showBilling: isTrainer && isBillingEnabled(user?.platformPlan),
+    showConsistencyRanking: useConsistencyRankingAccess(),
+    studentFeedbackOpen: useStudentFeedbackAccess(),
+  });
+  const { showStudentFeedback, showConsistencyRanking, showBilling, bibliotecaChildren } = access;
   const studentFeedbackUnreadCount = useStudentFeedbackUnreadCount(showStudentFeedback);
   const isAdmin = hasRole('ADMIN');
-  const showBilling = hasRole('TRAINER') && isBillingEnabled(user?.platformPlan);
   const { pendingInvites, newFeedbacks } = useManagerPendingCounts(isAdmin);
   const location = useLocation();
   const navigate = useNavigate();
   const popoverRef = useRef(null);
   const financeOverdueCount = useFinanceOverdueCount();
   const { prompt: verificationPrompt, closePrompt: closeVerificationPrompt } = useEmailVerificationPrompt();
-  const isTrainer = hasRole('TRAINER');
-  const isNutritionist = hasRole('NUTRITIONIST');
+  const activeCollaborationId = collaboration.activeCollaboration?.id ?? null;
+  const showAiEntry = (isTrainer || collaboration.isActing) && showAi;
 
   const isFinanceActive = location.pathname === '/financeiro';
   const financeLink = (
@@ -140,6 +199,13 @@ const Layout = ({ children, noPadding = false }) => {
       ariaLabel={financeAriaLabel(financeOverdueCount)}
     />
   );
+
+  const handleSwitchProfile = (collaborationId) => {
+    setProfileSheetOpen(false);
+    if (collaborationId === activeCollaborationId) return;
+    if (collaborationId) collaboration.switchTo(collaborationId);
+    else collaboration.exit();
+  };
 
   const handleLogout = () => {
     setProfileSheetOpen(false);
@@ -167,20 +233,9 @@ const Layout = ({ children, noPadding = false }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  const bibliotecaChildren = [
-    { path: '/trainer/routines', label: 'Rotinas', Icon: ClipboardList },
-    { path: '/trainer/training-templates', label: 'Treinos únicos', Icon: Dumbbell },
-    { path: '/trainer/exercise-templates', label: 'Exercícios', Icon: Activity },
-    { path: '/trainer/advanced-techniques', label: 'Técnicas avançadas', Icon: Zap },
-    { path: '/trainer/anamneses', label: 'Anamneses', Icon: FileText },
-  ];
-
   const profileMenuEntries = buildProfileMenuEntries({
-    isTrainer,
-    isNutritionist,
+    access,
     isAdmin,
-    showStudentFeedback,
-    showBilling,
     counts: { financeOverdue: financeOverdueCount, feedbackUnread: studentFeedbackUnreadCount, managerPending: pendingInvites + newFeedbacks },
     isActive,
   });
@@ -188,9 +243,15 @@ const Layout = ({ children, noPadding = false }) => {
   const profileSheetTitle = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'Perfil';
 
   const navLinks = [
-    { path: '/', label: 'Painel', Icon: Home },
+    access.showPainel && { path: '/', label: 'Painel', Icon: Home },
     { path: '/profile', label: 'Meu Perfil', Icon: User },
-  ];
+    access.showCollaborators && { path: COLLABORATORS_PATH, label: t('collaboration.nav.label'), Icon: UsersRound },
+  ].filter(Boolean);
+  const hasLibrary = bibliotecaChildren.length > 0;
+  const collaborations = collaboration.collaborations;
+  const switchList = collaborations.length > 0
+    ? <ProfileSwitchList collaborations={collaborations} activeId={activeCollaborationId} onChoose={handleSwitchProfile} />
+    : null;
 
   return (
     <div className={`app-layout${noPadding ? ' app-layout--fullscreen' : ''}`}>
@@ -253,12 +314,12 @@ const Layout = ({ children, noPadding = false }) => {
           )}
 
           {/* Trainer section */}
-          {hasRole('TRAINER') && (
+          {access.showTrainerSection && (
             <>
               <div className="sidebar-section-label">Treinador</div>
 
               {/* Alunos — direct link (no dropdown needed) */}
-              <Link
+              {access.showStudents && <Link
                 to="/trainer/students"
                 className={`sidebar-link ${isActive('/trainer/students') ? 'sidebar-link--active' : ''}`}
                 aria-label="Meus Alunos"
@@ -267,7 +328,7 @@ const Layout = ({ children, noPadding = false }) => {
                   <Users size={20} strokeWidth={1.6} />
                 </span>
                 <span className="sidebar-link-label">Meus Alunos</span>
-              </Link>
+              </Link>}
 
               {showConsistencyRanking && (
                 <Link
@@ -282,7 +343,7 @@ const Layout = ({ children, noPadding = false }) => {
                 </Link>
               )}
 
-              <Link
+              {access.showChallenges && <Link
                 to="/trainer/challenges"
                 className={`sidebar-link ${isActive('/trainer/challenges') ? 'sidebar-link--active' : ''}`}
                 aria-label={t('trainerNav.challenges')}
@@ -291,7 +352,7 @@ const Layout = ({ children, noPadding = false }) => {
                   <Medal size={20} strokeWidth={1.6} />
                 </span>
                 <span className="sidebar-link-label">{t('trainerNav.challenges')}</span>
-              </Link>
+              </Link>}
 
               {showStudentFeedback && (
                 <StudentFeedbackNavLink active={isActive(STUDENT_FEEDBACK_PATH)} unreadCount={studentFeedbackUnreadCount} />
@@ -314,10 +375,10 @@ const Layout = ({ children, noPadding = false }) => {
                 </Link>
               )}
 
-              {financeLink}
+              {access.showFinance && financeLink}
 
               {/* Biblioteca dropdown */}
-              <button
+              {hasLibrary && <button
                 onClick={() => {
                   if (!sidebarOpen) {
                     setSidebarOpen(true);
@@ -337,9 +398,9 @@ const Layout = ({ children, noPadding = false }) => {
                 <span className={`sidebar-dropdown-chevron ${bibliotecaOpen ? 'sidebar-dropdown-chevron--open' : ''}`}>
                   <ChevronDown size={14} strokeWidth={1.6} />
                 </span>
-              </button>
+              </button>}
 
-              {bibliotecaOpen && sidebarOpen && (
+              {hasLibrary && bibliotecaOpen && sidebarOpen && (
                 <div className="sidebar-dropdown-children">
                   {bibliotecaChildren.map((child) => (
                     <Link
@@ -357,7 +418,7 @@ const Layout = ({ children, noPadding = false }) => {
                 </div>
               )}
 
-              <Link
+              {access.showTutorials && <Link
                 to="/trainer/tutorials"
                 className={`sidebar-link ${isActive('/trainer/tutorials') ? 'sidebar-link--active' : ''}`}
                 aria-label={t('tutorials.navLabel')}
@@ -366,7 +427,7 @@ const Layout = ({ children, noPadding = false }) => {
                   <CirclePlay size={20} strokeWidth={1.6} />
                 </span>
                 <span className="sidebar-link-label">{t('tutorials.navLabel')}</span>
-              </Link>
+              </Link>}
 
               {showBilling && (
                 <Link
@@ -384,10 +445,10 @@ const Layout = ({ children, noPadding = false }) => {
           )}
 
 
-          {hasRole('NUTRITIONIST') && (
+          {access.showNutritionist && (
             <>
               <div className="sidebar-section-label">Nutricionista</div>
-              {!hasRole('TRAINER') && financeLink}
+              {!isTrainer && financeLink}
               {NUTRITIONIST_LINKS.map(({ path, label, Icon }) => (
                 <Link
                   key={path}
@@ -421,6 +482,9 @@ const Layout = ({ children, noPadding = false }) => {
               )}
             </div>
           </div>
+          {collaborations.length > 0 && (
+            <ProfileSwitcher collaborations={collaborations} activeId={activeCollaborationId} onChoose={handleSwitchProfile} />
+          )}
           <button onClick={handleLogout} className="btn-logout" aria-label="Sair da conta">
             <LogOut size={18} strokeWidth={1.6} />
             <span>Sair</span>
@@ -431,8 +495,11 @@ const Layout = ({ children, noPadding = false }) => {
       <main className={`main-content${noPadding ? ' main-content--fullscreen' : ''}`}>
         {noPadding ? children : (
           <div className="main-content-inner">
+            {collaboration.isActing && (
+              <ActingBanner ownerName={collaboration.activeCollaboration?.owner?.name ?? ''} onExit={collaboration.exit} />
+            )}
             <EmailVerificationBanner />
-            <BillingBanner />
+            {!collaboration.isActing && <BillingBanner />}
             {children}
           </div>
         )}
@@ -446,7 +513,7 @@ const Layout = ({ children, noPadding = false }) => {
 
       {/* Bottom Navigation — visible only on mobile */}
       <nav className="bottom-nav" aria-label="Navegação principal">
-        <Link
+        {access.showPainel && <Link
           to="/"
           className={`bottom-nav-item ${isActive('/') ? 'bottom-nav-item--active' : ''}`}
           aria-label="Painel"
@@ -455,9 +522,9 @@ const Layout = ({ children, noPadding = false }) => {
             <Home size={22} strokeWidth={2} />
           </span>
           <span className="bottom-nav-item-label">Painel</span>
-        </Link>
+        </Link>}
 
-        {hasRole('TRAINER') && (
+        {access.showTrainerSection && access.showStudents && (
           <Link
             to="/trainer/students"
             className={`bottom-nav-item ${isActive('/trainer/students') ? 'bottom-nav-item--active' : ''}`}
@@ -470,7 +537,7 @@ const Layout = ({ children, noPadding = false }) => {
           </Link>
         )}
 
-        {hasRole('NUTRITIONIST') && (
+        {access.showNutritionist && (
           <Link
             to="/nutritionist/patients"
             className={`bottom-nav-item ${isActive('/nutritionist') ? 'bottom-nav-item--active' : ''}`}
@@ -483,7 +550,7 @@ const Layout = ({ children, noPadding = false }) => {
           </Link>
         )}
 
-        {hasRole('TRAINER') && showAi && (
+        {showAiEntry && (
           <Link
             to="/trainer/ai-assistant"
             className={`bottom-nav-item ${isActive('/trainer/ai-assistant') ? 'bottom-nav-item--active' : ''}`}
@@ -496,7 +563,7 @@ const Layout = ({ children, noPadding = false }) => {
           </Link>
         )}
 
-        {hasRole('TRAINER') && (
+        {access.showTrainerSection && hasLibrary && (
           <div className="bottom-nav-popover-wrapper" ref={popoverRef}>
             <button
               type="button"
@@ -551,6 +618,7 @@ const Layout = ({ children, noPadding = false }) => {
           title={profileSheetTitle}
           subtitle={user?.email}
           entries={profileMenuEntries}
+          switcher={switchList}
           onNavigate={closeProfileSheet}
           onLogout={handleLogout}
           onClose={closeProfileSheet}
@@ -558,7 +626,7 @@ const Layout = ({ children, noPadding = false }) => {
       )}
 
       {/* AI floating action button — visible when AI is working or has a new response, and user is not on the AI page */}
-      {hasRole('TRAINER') && showAi && !isActive('/trainer/ai-assistant') && (aiLoading || aiHasNewResponse) && (
+      {showAiEntry && !isActive('/trainer/ai-assistant') && (aiLoading || aiHasNewResponse) && (
         <button
           type="button"
           className="ai-fab"

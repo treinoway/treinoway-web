@@ -1,7 +1,13 @@
 import PropTypes from 'prop-types';
 
-const Segmented = ({ ariaLabel, items, value, onChange, disabled = false, wrap = false }) => (
-  <div className={`segmented${wrap ? ' segmented--wrap' : ''}`} role="tablist" aria-label={ariaLabel}>
+// DS segmented control (§4.8): a tablist of options; the whole control or a single option can be disabled.
+const Segmented = ({ ariaLabel, items, value, onChange, disabled = false, wrap = false, describedBy }) => (
+  <div
+    className={`segmented${wrap ? ' segmented--wrap' : ''}`}
+    role="tablist"
+    aria-label={ariaLabel}
+    aria-describedby={describedBy}
+  >
     {items.map((item) => {
       const active = value === item.id;
       return (
@@ -12,7 +18,7 @@ const Segmented = ({ ariaLabel, items, value, onChange, disabled = false, wrap =
           id={item.domId}
           aria-controls={item.controls}
           aria-selected={active}
-          disabled={disabled}
+          disabled={disabled || item.disabled}
           className={`segmented-item${active ? ' segmented-item--active' : ''}`}
           onClick={() => onChange(item.id)}
         >
@@ -40,12 +46,14 @@ Segmented.propTypes = {
       icon: PropTypes.elementType,
       domId: PropTypes.string,
       controls: PropTypes.string,
+      disabled: PropTypes.bool,
     })
   ).isRequired,
   value: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
   disabled: PropTypes.bool,
   wrap: PropTypes.bool,
+  describedBy: PropTypes.string,
 };
 
 export default Segmented;

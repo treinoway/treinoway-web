@@ -1,15 +1,17 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AiChatProvider } from './contexts/AiChatContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ResendCooldownProvider } from './contexts/ResendCooldownContext';
+import { CollaborationProvider, useCollaboration } from './contexts/CollaborationContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
 import AiRouteGuard from './components/AiRouteGuard';
+import CollaborationAreaGuard from './components/CollaborationAreaGuard';
 
 // Public pages
 import Login from './pages/Login';
@@ -19,12 +21,14 @@ import InviteRedeem from './pages/InviteRedeem';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import Terms from './pages/Terms';
 import AccountDeletion from './pages/AccountDeletion';
+import CollaboratorInviteAccept from './pages/CollaboratorInviteAccept';
 
 // Protected pages
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import Assinatura from './pages/Assinatura';
 import Trainers from './pages/Trainers';
+import Collaborators from './pages/trainer/Collaborators';
 
 // Trainer pages
 import TrainingTemplates from './pages/trainer/TrainingTemplates';
@@ -145,6 +149,19 @@ const RedirectFinanceHistory = () => {
 // Former /admin/* screens, now under /manager/*; the old URLs redirect so bookmarks keep working.
 const MOVED_ADMIN_SECTIONS = ['invites', 'feedbacks', 'trainers', 'ai-usage', 'tutorials'];
 
+// Key of the routed pages on the own profile (no collaboration in use).
+const OWN_ACCOUNT_SCOPE = 'own';
+
+// Remounts the routed pages when the account in use changes, so a switch that lands on the same path reloads that account's data.
+const ActingScope = ({ children }) => {
+  const scopeKey = useCollaboration().activeCollaboration?.id ?? OWN_ACCOUNT_SCOPE;
+  return <Fragment key={scopeKey}>{children}</Fragment>;
+};
+
+ActingScope.propTypes = {
+  children: PropTypes.node.isRequired,
+};
+
 // Backoffice route subtree, split into its own chunk.
 const ManagerApp = lazy(() => import('./manager/ManagerApp'));
 
@@ -156,13 +173,18 @@ function App() {
         <ResendCooldownProvider>
         <ErrorBoundary>
           <AuthProvider>
+            <CollaborationProvider>
             <AiChatProvider>
+            <ActingScope>
+            <CollaborationAreaGuard>
             <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           {/* why: self-guards auth; wrapping in the beta-gated ProtectedRoute would loop */}
           <Route path="/invite" element={<InviteRedeem />} />
+          {/* why: self-guards auth, so a signed-out visitor sees the invite before logging in */}
+          <Route path="/colaborar" element={<CollaboratorInviteAccept />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/account-deletion" element={<AccountDeletion />} />
@@ -197,6 +219,17 @@ function App() {
                     <Assinatura />
                   </Layout>
                 </TrainerRoute>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/colaboradores"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <Collaborators />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -543,7 +576,7 @@ function App() {
             path="/financeiro"
             element={
               <ProtectedRoute>
-                <RequireRole roles={['TRAINER', 'NUTRITIONIST']}>
+                <RequireRole roles={['TRAINER', 'NUTRITIONIST']} allowCollaborator>
                   <Layout>
                     <Financeiro />
                   </Layout>
@@ -556,7 +589,7 @@ function App() {
             path="/financeiro/alunos/:studentId"
             element={
               <ProtectedRoute>
-                <RequireRole roles={['TRAINER', 'NUTRITIONIST']}>
+                <RequireRole roles={['TRAINER', 'NUTRITIONIST']} allowCollaborator>
                   <Layout>
                     <SubscriptionHistory />
                   </Layout>
@@ -860,7 +893,10 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+            </CollaborationAreaGuard>
+            </ActingScope>
             </AiChatProvider>
+            </CollaborationProvider>
           </AuthProvider>
         </ErrorBoundary>
         </ResendCooldownProvider>

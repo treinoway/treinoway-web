@@ -70,7 +70,7 @@ const ChargeSection = ({ status, rows, rowProps }) => (
       {t(`finance.section.${status}`)}
       <span className="finance-section__count"> · {rows.length}</span>
     </h2>
-    <ChargesTable payments={rows} mutatingId={rowProps.mutatingId} handlers={rowProps.handlers} />
+    <ChargesTable payments={rows} mutatingId={rowProps.mutatingId} readOnly={rowProps.readOnly} handlers={rowProps.handlers} />
   </section>
 );
 
@@ -104,7 +104,7 @@ ChargeSections.propTypes = {
   rowProps: PropTypes.object.isRequired,
 };
 
-// Cobranças list: toolbar plus one table per status section; statuses come from the API.
+// Cobranças list: toolbar plus one table per status section; statuses come from the API; `readOnly` offers no payment write.
 const ChargesPanel = ({
   payments,
   filter,
@@ -113,12 +113,13 @@ const ChargesPanel = ({
   onSearchChange,
   searchQuery,
   mutatingId,
+  readOnly = false,
   rowHandlers,
 }) => {
   const { ft } = useFinanceCopy();
   const counts = countChargesByFilter(groupChargesByStatus(payments));
   const matching = filterChargesByStudent(payments, searchQuery);
-  const rowProps = { mutatingId, handlers: rowHandlers };
+  const rowProps = { mutatingId, readOnly, handlers: rowHandlers };
   const noSearchResults = searchQuery.trim() !== '' && matching.length === 0;
 
   return (
@@ -145,6 +146,7 @@ ChargesPanel.propTypes = {
   onSearchChange: PropTypes.func.isRequired,
   searchQuery: PropTypes.string.isRequired,
   mutatingId: PropTypes.string,
+  readOnly: PropTypes.bool,
   rowHandlers: PropTypes.object.isRequired,
 };
 

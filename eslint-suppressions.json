@@ -581,11 +581,6 @@
       "count": 1
     }
   },
-  "src/components/RequireRole.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/RequireRole.test.jsx": {
     "local/function-header-comment": {
       "count": 5
@@ -809,7 +804,7 @@
   },
   "src/components/anamnesis/AnamnesisEditorHeader.jsx": {
     "local/function-header-comment": {
-      "count": 4
+      "count": 2
     }
   },
   "src/components/anamnesis/AnamnesisEditorHeader.test.jsx": {
@@ -990,11 +985,6 @@
       "count": 1
     }
   },
-  "src/components/ds/Segmented.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/components/ds/SkeletonRows.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1132,9 +1122,6 @@
   "src/components/finance/SubscriptionBlock.jsx": {
     "local/function-header-comment": {
       "count": 6
-    },
-    "local/no-comments-in-function": {
-      "count": 1
     }
   },
   "src/components/finance/SubscriptionBlock.test.jsx": {
@@ -2224,7 +2211,7 @@
   },
   "src/pages/trainer/StudentDetail.jsx": {
     "local/function-header-comment": {
-      "count": 13
+      "count": 12
     }
   },
   "src/pages/trainer/StudentDetail.loading.test.jsx": {

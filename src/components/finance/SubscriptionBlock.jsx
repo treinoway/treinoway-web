@@ -42,6 +42,7 @@ const OpenChargesList = ({ charges, totalCount, rowProps, onViewHistory }) => (
             payment={payment}
             variant={PAYMENT_ROW_VARIANT.HISTORY}
             isMutating={rowProps.mutatingId === payment.id}
+            readOnly={rowProps.readOnly}
             {...rowProps.handlers}
           />
         ))}
@@ -62,8 +63,8 @@ OpenChargesList.propTypes = {
   onViewHistory: PropTypes.func.isRequired,
 };
 
-/** State A: active subscription — plan, status badge + actions menu (replace/history/cancel), net price, open charges. */
-const ActiveSubscriptionCard = ({ subscription, planName, openCharges, totalOpen, rowProps, onReplace, onCancel, onViewHistory }) => {
+/** State A: active subscription — plan, status badge + actions menu (replace/history/cancel; none when `readOnly`), net price, open charges. */
+const ActiveSubscriptionCard = ({ subscription, planName, openCharges, totalOpen, rowProps, readOnly = false, onReplace, onCancel, onViewHistory }) => {
   const badge = buildActiveBadge(subscription, hasOverdueCharge(openCharges), todayDateString());
   const recurrenceLabel = subscription.recurrenceLabel || RECURRENCE_LABEL[subscription.recurrence] || '';
 
@@ -73,14 +74,16 @@ const ActiveSubscriptionCard = ({ subscription, planName, openCharges, totalOpen
         <h3 className="cockpit-card__title subscription-card__title type-h3">{planName}</h3>
         <div className="subscription-card__header-actions">
           <Badge tone={badge.tone}>{badge.label}</Badge>
-          <RowMenu
-            ariaLabel={t('finance.block.actionsAria')}
-            extraItems={[
-              { label: t('finance.block.replacePlan'), onClick: onReplace },
-              { label: t('finance.block.viewHistory'), onClick: onViewHistory },
-              { label: t('finance.block.cancelSubscription'), onClick: onCancel, danger: true },
-            ]}
-          />
+          {!readOnly && (
+            <RowMenu
+              ariaLabel={t('finance.block.actionsAria')}
+              extraItems={[
+                { label: t('finance.block.replacePlan'), onClick: onReplace },
+                { label: t('finance.block.viewHistory'), onClick: onViewHistory },
+                { label: t('finance.block.cancelSubscription'), onClick: onCancel, danger: true },
+              ]}
+            />
+          )}
         </div>
       </header>
       <p className="subscription-card__text type-caption">
@@ -101,13 +104,14 @@ ActiveSubscriptionCard.propTypes = {
   openCharges: PropTypes.array.isRequired,
   totalOpen: PropTypes.number.isRequired,
   rowProps: PropTypes.object.isRequired,
+  readOnly: PropTypes.bool,
   onReplace: PropTypes.func.isRequired,
   onCancel: PropTypes.func.isRequired,
   onViewHistory: PropTypes.func.isRequired,
 };
 
-/** State C: no active plan but open debt left by a cancelled plan. */
-const DebtCard = ({ openCharges, totalOpen, rowProps, onAssign, onViewHistory }) => {
+/** State C: no active plan but open debt left by a cancelled plan; "Atribuir plano" unless `readOnly`. */
+const DebtCard = ({ openCharges, totalOpen, rowProps, readOnly = false, onAssign, onViewHistory }) => {
   const hasOverdue = hasOverdueCharge(openCharges);
   return (
     <article className="section-card cockpit-card subscription-card">
@@ -119,9 +123,11 @@ const DebtCard = ({ openCharges, totalOpen, rowProps, onAssign, onViewHistory })
       </header>
       <p className="subscription-card__text type-body">{t('finance.block.debtText')}</p>
       <OpenChargesList charges={openCharges} totalCount={totalOpen} rowProps={rowProps} onViewHistory={onViewHistory} />
-      <div className="cockpit-card__actions">
-        <button type="button" className="btn btn--primary" onClick={onAssign}>{t('finance.block.assignPlan')}</button>
-      </div>
+      {!readOnly && (
+        <div className="cockpit-card__actions">
+          <button type="button" className="btn btn--primary" onClick={onAssign}>{t('finance.block.assignPlan')}</button>
+        </div>
+      )}
     </article>
   );
 };
@@ -130,6 +136,7 @@ DebtCard.propTypes = {
   openCharges: PropTypes.array.isRequired,
   totalOpen: PropTypes.number.isRequired,
   rowProps: PropTypes.object.isRequired,
+  readOnly: PropTypes.bool,
   onAssign: PropTypes.func.isRequired,
   onViewHistory: PropTypes.func.isRequired,
 };
@@ -170,8 +177,8 @@ const BlockBody = ({ loading, error, subscription, openCharges, totalOpen, ...pr
         icon={CreditCard}
         title={t('finance.block.noPlanTitle')}
         description={ft('finance.block.noPlanText')}
-        actionLabel={t('finance.block.assignPlan')}
-        onAction={props.onAssign}
+        actionLabel={props.readOnly ? undefined : t('finance.block.assignPlan')}
+        onAction={props.readOnly ? undefined : props.onAssign}
       />
     </div>
   );
@@ -183,19 +190,27 @@ BlockBody.propTypes = {
   subscription: PropTypes.object,
   openCharges: PropTypes.array.isRequired,
   totalOpen: PropTypes.number.isRequired,
+  readOnly: PropTypes.bool,
   onRetry: PropTypes.func.isRequired,
   onAssign: PropTypes.func.isRequired,
 };
+
+// Whether the section header offers "Ver histórico": without a plan when there are charges; read-only always (no card menu to hold it).
+const showsHeaderHistory = ({ readOnly, subscription, payments }) => (
+  readOnly ? Boolean(subscription) || payments.length > 0 : payments.length > 0 && !subscription
+);
 
 /**
  * StudentDetail "Assinatura" section: A active subscription, B no plan,
  * C no plan but open debt from a cancelled plan. Presentational — the page
  * owns the data (`useStudentSubscriptionManager`) and the mutations.
+ * `readOnly` (finance view while acting) keeps the data and the history, without any mutation.
  */
 const SubscriptionBlock = ({ payments, mutatingId, rowHandlers, ...props }) => {
   const sortedOpen = sortOpenCharges(payments);
   const openCharges = sortedOpen.slice(0, SUBSCRIPTION_OPEN_CHARGES_LIMIT);
-  const rowProps = { mutatingId, handlers: rowHandlers };
+  const rowProps = { mutatingId, handlers: rowHandlers, readOnly: Boolean(props.readOnly) };
+  const showHistory = showsHeaderHistory({ readOnly: props.readOnly, subscription: props.subscription, payments });
 
   return (
     <section className="student-detail__section" aria-labelledby="student-subscription-heading">
@@ -203,8 +218,7 @@ const SubscriptionBlock = ({ payments, mutatingId, rowHandlers, ...props }) => {
         <h2 id="student-subscription-heading" className="student-detail__section-title type-body-lg-strong">
           {t('finance.block.title')}
         </h2>
-        {/* With an active plan, history lives in the card's actions menu. */}
-        {payments.length > 0 && !props.subscription && (
+        {showHistory && (
           <button type="button" className="btn btn--ghost" onClick={props.onViewHistory}>{t('finance.block.viewHistory')}</button>
         )}
       </div>
@@ -221,6 +235,7 @@ SubscriptionBlock.propTypes = {
   payments: PropTypes.array.isRequired,
   mutatingId: PropTypes.string,
   rowHandlers: PropTypes.object.isRequired,
+  readOnly: PropTypes.bool,
   onRetry: PropTypes.func.isRequired,
   onAssign: PropTypes.func.isRequired,
   onReplace: PropTypes.func.isRequired,
