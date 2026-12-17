@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { useNavigate } from 'react-router-dom';
 import { Trophy, Plus } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
@@ -11,7 +10,6 @@ import ChallengeCard from '../../components/challenge/ChallengeCard';
 import Tabs from '../../components/ds/Tabs';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import SkeletonRows from '../../components/ds/SkeletonRows';
-import useConsistencyRankingAccess from '../../hooks/useConsistencyRankingAccess';
 import useWeeklyChampionshipSources from '../../hooks/useWeeklyChampionshipSources';
 import { todayIn } from '../../utils/challengeDisplay';
 import { CHALLENGE_STATUS, CHALLENGE_STATUS_LABEL } from '../../constants/challenge';
@@ -80,13 +78,13 @@ NewChallengeButton.propTypes = {
 };
 
 // Empty list card; no template sentence, since no trainer creates in the dates format from this page (CPD-64, CAMP-69)
-const EmptyChallenges = ({ canCreateWeekly, onCreate }) => (
+const EmptyChallenges = ({ onCreate }) => (
   <section className="challenges-empty">
     <EmptyBlock
       icon={Trophy}
       title="Nenhum campeonato ainda"
       description={EMPTY_LIST_DESCRIPTION}
-      actionLabel={canCreateWeekly ? 'Novo campeonato' : undefined}
+      actionLabel="Novo campeonato"
       actionIcon={Plus}
       onAction={onCreate}
     />
@@ -94,7 +92,6 @@ const EmptyChallenges = ({ canCreateWeekly, onCreate }) => (
 );
 
 EmptyChallenges.propTypes = {
-  canCreateWeekly: PropTypes.bool.isRequired,
   onCreate: PropTypes.func.isRequired,
 };
 
@@ -130,27 +127,20 @@ ChallengeTabs.propTypes = {
 
 // Championships list: title with trophy, "+ Novo campeonato", status tabs with counts and the cards
 const Challenges = () => {
-  const navigate = useNavigate();
   const { challenges, loading } = useTrainerChallenges();
   const [tab, setTab] = useState(ALL_TAB);
   const [showCreate, setShowCreate] = useState(false);
-  const canCreateWeekly = useConsistencyRankingAccess();
-  const { timeZone } = useWeeklyChampionshipSources(canCreateWeekly, { withStudents: false });
+  const { timeZone } = useWeeklyChampionshipSources(true, { withStudents: false });
   const openCreate = () => setShowCreate(true);
-  const createAction = canCreateWeekly ? <NewChallengeButton onClick={openCreate} /> : null;
   const isEmpty = !loading && challenges.length === 0;
 
   return (
     <div className="challenges-page">
-      <LibraryPageHeader icon={Trophy} title="Campeonatos" actions={createAction} />
+      <LibraryPageHeader icon={Trophy} title="Campeonatos" actions={<NewChallengeButton onClick={openCreate} />} />
       {loading && <SkeletonRows label="Carregando campeonatos" count={3} />}
-      {isEmpty && <EmptyChallenges canCreateWeekly={canCreateWeekly} onCreate={openCreate} />}
+      {isEmpty && <EmptyChallenges onCreate={openCreate} />}
       {!loading && !isEmpty && <ChallengeTabs challenges={challenges} tab={tab} onTabChange={setTab} timeZone={timeZone} />}
-      <CreateChampionshipModal
-        isOpen={showCreate}
-        onClose={() => setShowCreate(false)}
-        onCreated={(id) => navigate(`/trainer/challenges/${id}`)}
-      />
+      <CreateChampionshipModal isOpen={showCreate} onClose={() => setShowCreate(false)} />
     </div>
   );
 };

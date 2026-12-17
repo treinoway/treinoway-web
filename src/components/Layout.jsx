@@ -14,7 +14,6 @@ import BillingBanner from './billing/BillingBanner';
 import TierBadge from './admin/TierBadge';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
-import useConsistencyRankingAccess from '../hooks/useConsistencyRankingAccess';
 import useFinanceOverdueCount from '../hooks/useFinanceOverdueCount';
 import useStudentFeedbackAccess from '../hooks/useStudentFeedbackAccess';
 import useStudentFeedbackUnreadCount from '../hooks/useStudentFeedbackUnreadCount';
@@ -117,7 +116,6 @@ const Layout = ({ children, noPadding = false }) => {
   const { user, logout, hasRole } = useAuth();
   const { loading: aiLoading, hasNewResponse: aiHasNewResponse } = useAiChat();
   const showAi = useAiAccess();
-  const showConsistencyRanking = useConsistencyRankingAccess();
   const showStudentFeedback = useStudentFeedbackAccess() && hasRole('TRAINER');
   const studentFeedbackUnreadCount = useStudentFeedbackUnreadCount(showStudentFeedback);
   const isAdmin = hasRole('ADMIN');
@@ -269,18 +267,16 @@ const Layout = ({ children, noPadding = false }) => {
                 <span className="sidebar-link-label">Meus Alunos</span>
               </Link>
 
-              {showConsistencyRanking && (
-                <Link
-                  to="/trainer/consistency-ranking"
-                  className={`sidebar-link ${isActive('/trainer/consistency-ranking') ? 'sidebar-link--active' : ''}`}
-                  aria-label={t('trainerNav.consistencyRanking')}
-                >
-                  <span className="sidebar-link-icon" aria-hidden="true">
-                    <Trophy size={20} strokeWidth={1.6} />
-                  </span>
-                  <span className="sidebar-link-label">{t('trainerNav.consistencyRanking')}</span>
-                </Link>
-              )}
+              <Link
+                to="/trainer/consistency-ranking"
+                className={`sidebar-link ${isActive('/trainer/consistency-ranking') ? 'sidebar-link--active' : ''}`}
+                aria-label={t('trainerNav.consistencyRanking')}
+              >
+                <span className="sidebar-link-icon" aria-hidden="true">
+                  <Trophy size={20} strokeWidth={1.6} />
+                </span>
+                <span className="sidebar-link-label">{t('trainerNav.consistencyRanking')}</span>
+              </Link>
 
               <Link
                 to="/trainer/challenges"
