@@ -6,6 +6,8 @@ import api from '../../api/axios';
 
 vi.mock('../../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }));
+
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   onNetworkError: vi.fn(() => vi.fn()),

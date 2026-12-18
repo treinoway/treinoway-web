@@ -5,11 +5,16 @@ import { renderWithRouter } from '../../test/test-utils';
 import { cellUnder, expectCellParity, expectColumnHeaders } from '../../test/libraryTable';
 import Students from './Students';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
 import { markOnboardingStepOptimistic } from '../../hooks/useOnboardingStatus';
 
 vi.mock('../../contexts/ToastContext', () => ({
   useToast: vi.fn(),
+}));
+
+vi.mock('../../contexts/AuthContext', () => ({
+  useAuth: vi.fn(),
 }));
 
 vi.mock('../../api/axios', () => ({
@@ -77,16 +82,32 @@ const mockImportPreviewResponse = {
   summary: { total: 2, withEmail: 2, withoutEmail: 0, duplicateEmails: 1 },
 };
 
+const adminAuth = {
+  user: { id: 'trainer-1', roles: ['TRAINER', 'ADMIN'] },
+  isAdmin: true,
+  hasRole: (role) => ['TRAINER', 'ADMIN'].includes(role.toUpperCase()),
+};
+
+const trainerAuth = {
+  user: { id: 'trainer-2', roles: ['TRAINER'] },
+  isAdmin: false,
+  hasRole: (role) => role.toUpperCase() === 'TRAINER',
+};
+
 describe('Students', () => {
   let showToast;
 
   beforeEach(() => {
     showToast = vi.fn();
     vi.mocked(useToast).mockReturnValue({ showToast });
+    vi.mocked(useAuth).mockReturnValue(adminAuth);
     api.get.mockClear();
     api.get.mockImplementation((url) => {
       if (url === '/trainer/students') {
         return Promise.resolve({ data: mockStudents });
+      }
+      if (url === '/trainer/imported-students') {
+        return Promise.resolve({ data: { items: [] } });
       }
       return Promise.resolve({ data: [] });
     });
@@ -816,10 +837,74 @@ describe('Students', () => {
 
   // ── Import modal — platform step ──────────────────────────────────────
 
-  it('shows import button always', async () => {
+  it('C10 an admin sees the "Importar alunos" button and the "Importados" tab', async () => {
     renderWithRouter(<Students />);
     await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /importar alunos/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Importados' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('C10 a trainer without admin sees neither the "Importar alunos" button nor the "Importados" tab', async () => {
+    vi.mocked(useAuth).mockReturnValue(trainerAuth);
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
+
+    expect(screen.queryByRole('button', { name: /importar alunos/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Importados' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Alunos' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Convites' })).toBeInTheDocument();
+    expect(api.get.mock.calls.some(([url]) => url === '/trainer/imported-students')).toBe(false);
+  });
+
+  it('C10 a trainer without admin does not see "Importar alunos" in the empty state either', async () => {
+    vi.mocked(useAuth).mockReturnValue(trainerAuth);
+    api.get.mockResolvedValue({ data: [] });
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Sem alunos ainda')).toBeInTheDocument());
+
+    expect(screen.queryByRole('button', { name: /importar alunos/i })).not.toBeInTheDocument();
+  });
+
+  it('C10 an admin gets "Importados" as a design-system Segmented tab that activates when selected', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
+
+    const tablist = screen.getByRole('tablist', { name: 'Seções de alunos' });
+    expect(tablist).toHaveClass('segmented');
+    const importedTab = within(tablist).getByRole('tab', { name: 'Importados' });
+    expect(importedTab).toHaveClass('segmented-item');
+    expect(importedTab).not.toHaveClass('segmented-item--active');
+
+    await user.click(importedTab);
+
+    expect(within(tablist).getByRole('tab', { name: 'Importados' })).toHaveClass('segmented-item--active');
+    expect(within(tablist).getByRole('tab', { name: 'Alunos' })).not.toHaveClass('segmented-item--active');
+  });
+
+  it('C10 a trainer without admin has no "Importados" tab in the Segmented tablist', async () => {
+    vi.mocked(useAuth).mockReturnValue(trainerAuth);
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
+
+    const tablist = screen.getByRole('tablist', { name: 'Seções de alunos' });
+    expect(tablist).toHaveClass('segmented');
+    expect(within(tablist).queryByRole('tab', { name: 'Importados' })).not.toBeInTheDocument();
+    expect(within(tablist).getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('C13 an admin opens the "Importados" tab and the imported students panel loads', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
+
+    await user.click(screen.getByRole('tab', { name: 'Importados' }));
+
+    expect(screen.getByRole('tab', { name: 'Importados' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => {
+      expect(api.get.mock.calls.some(([url]) => url === '/trainer/imported-students')).toBe(true);
+    });
+    expect(screen.queryByText('Aluno Exemplo')).not.toBeInTheDocument();
   });
 
   it('opens import modal with platform step', async () => {
@@ -1076,27 +1161,155 @@ describe('Students', () => {
     expect(screen.getByRole('checkbox', { name: /selecionar nicolle costa/i })).toBeChecked();
   });
 
-  it('shows success toast and closes modal on send invites', async () => {
-    const user = userEvent.setup();
+  const previewStudent = (overrides) => ({
+    plan: 'Mensal',
+    status: 'Entregue',
+    expirationDate: '01/10/2026',
+    daysRemaining: 100,
+    anamnesis: false,
+    photos: false,
+    training: false,
+    diet: false,
+    cardio: false,
+    duplicateEmail: false,
+    existing: null,
+    ...overrides,
+  });
+
+  const mockPreviewWithExisting = {
+    students: [
+      previewStudent({ fullName: 'Nicolle Costa', firstName: 'Nicolle', lastName: 'Costa', email: 'nicolle@example.com' }),
+      previewStudent({ fullName: 'Paula Reis', firstName: 'Paula', lastName: 'Reis', email: 'paula@example.com', plan: 'Anual', status: 'ATIVO', expirationDate: '15/12/2027' }),
+      previewStudent({ fullName: 'Rafael Melo', firstName: 'Rafael', lastName: 'Melo', email: 'rafael@example.com' }),
+      previewStudent({ fullName: 'Lucas Linked', firstName: 'Lucas', lastName: 'Linked', email: 'lucas@example.com', existing: 'linked' }),
+      previewStudent({ fullName: 'Ines Invited', firstName: 'Ines', lastName: 'Invited', email: 'ines@example.com', existing: 'invited' }),
+      previewStudent({ fullName: 'Igor Imported', firstName: 'Igor', lastName: 'Imported', email: 'igor@example.com', existing: 'imported' }),
+    ],
+    summary: { total: 6, withEmail: 6, withoutEmail: 0, duplicateEmails: 0 },
+  };
+
+  const importPayloadOf = (student) => ({
+    email: student.email,
+    fullName: student.fullName,
+    firstName: student.firstName,
+    lastName: student.lastName,
+    plan: student.plan,
+    status: student.status,
+    expirationDate: student.expirationDate,
+  });
+
+  const mockImportApi = (importResult) => {
     api.post.mockImplementation((url) => {
       if (url === '/trainer/import/primecoaching/preview') {
-        return Promise.resolve({ data: mockImportPreviewResponse });
+        return Promise.resolve({ data: mockPreviewWithExisting });
+      }
+      if (url === '/trainer/imported-students') {
+        return typeof importResult === 'function' ? importResult() : Promise.resolve({ data: importResult });
       }
       return Promise.resolve({ data: {} });
     });
+  };
 
+  const openPreviewWithExisting = async (user, importResult = { imported: [], skipped: [] }) => {
+    mockImportApi(importResult);
     renderWithRouter(<Students />);
     await uploadFileAndSubmit(user);
+    return screen.findByRole('dialog', { name: /alunos do primecoaching/i });
+  };
 
-    await waitFor(() =>
-      expect(screen.getByRole('dialog', { name: /alunos do primecoaching/i })).toBeInTheDocument()
-    );
+  it('C12 does not pre-select students that already exist and disables their checkboxes', async () => {
+    const user = userEvent.setup();
+    await openPreviewWithExisting(user);
 
-    const dialog = screen.getByRole('dialog', { name: /alunos do primecoaching/i });
-    await user.click(within(dialog).getByRole('button', { name: /enviar.*convite/i }));
+    expect(screen.getByRole('checkbox', { name: /selecionar nicolle costa/i })).toBeChecked();
+    for (const name of [/selecionar lucas linked/i, /selecionar ines invited/i, /selecionar igor imported/i]) {
+      const checkbox = screen.getByRole('checkbox', { name });
+      expect(checkbox).not.toBeChecked();
+      expect(checkbox).toBeDisabled();
+    }
+    expect(screen.getByText('Já é aluno')).toHaveClass('badge');
+    expect(screen.getByText('Convite pendente')).toHaveClass('badge');
+    expect(screen.getByText('Já importado')).toHaveClass('badge');
+  });
 
-    expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/convite/i), 'success');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  it('C12 select all skips students that already exist', async () => {
+    const user = userEvent.setup();
+    const dialog = await openPreviewWithExisting(user);
+
+    await user.click(screen.getByRole('checkbox', { name: /selecionar todos/i }));
+    expect(screen.getByRole('checkbox', { name: /selecionar nicolle costa/i })).not.toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: /selecionar todos/i }));
+
+    expect(screen.getByRole('checkbox', { name: /selecionar nicolle costa/i })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /selecionar lucas linked/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /selecionar ines invited/i })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /selecionar igor imported/i })).not.toBeChecked();
+    expect(within(dialog).getByRole('button', { name: /^importar 3 alunos$/i })).toBeEnabled();
+  });
+
+  it('C11 the preview footer button reads "Importar N alunos", is primary and follows the selection', async () => {
+    const user = userEvent.setup();
+    const dialog = await openPreviewWithExisting(user);
+
+    const button = within(dialog).getByRole('button', { name: /^importar 3 alunos$/i });
+    expect(button).toHaveClass('btn--primary');
+    expect(within(dialog).queryByRole('button', { name: /convite/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: /selecionar paula reis/i }));
+    await user.click(screen.getByRole('checkbox', { name: /selecionar rafael melo/i }));
+    expect(within(dialog).getByRole('button', { name: /^importar 1 aluno$/i })).toBeEnabled();
+
+    await user.click(screen.getByRole('checkbox', { name: /selecionar nicolle costa/i }));
+    expect(within(dialog).getByRole('button', { name: /^importar 0 alunos$/i })).toBeDisabled();
+  });
+
+  it('C11 imports the selected students, toasts the imported and skipped counts, closes the modal and opens "Importados"', async () => {
+    const user = userEvent.setup();
+    const [nicolle, paula, rafael] = mockPreviewWithExisting.students;
+    const dialog = await openPreviewWithExisting(user, {
+      imported: [
+        { id: 'imp-1', ...importPayloadOf(nicolle), status: 'not_invited' },
+        { id: 'imp-2', ...importPayloadOf(paula), status: 'not_invited' },
+      ],
+      skipped: [{ email: 'rafael@example.com', reason: 'invited' }],
+    });
+
+    await user.click(within(dialog).getByRole('button', { name: /^importar 3 alunos$/i }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/trainer/imported-students', {
+        source: 'primecoaching',
+        students: [importPayloadOf(nicolle), importPayloadOf(paula), importPayloadOf(rafael)],
+      });
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    const [message, tone] = showToast.mock.calls.at(-1);
+    expect(tone).toBe('success');
+    expect(message).toMatch(/\b2\b[^,.;]*importados/i);
+    expect(message).toMatch(/\b1\b[^,.;]*pulado/i);
+    expect(screen.getByRole('tab', { name: 'Importados' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => {
+      expect(api.get.mock.calls.some(([url]) => url === '/trainer/imported-students')).toBe(true);
+    });
+    const postedUrls = api.post.mock.calls.map(([url]) => url);
+    expect(postedUrls).not.toContain('/trainer/student-invites');
+    expect(postedUrls).not.toContain('/trainer/imported-students/invite');
+  });
+
+  it('C11 shows the error toast and keeps the modal open when the import fails', async () => {
+    const user = userEvent.setup();
+    const err = new Error('boom');
+    err.userMessage = 'Não foi possível importar os alunos.';
+    const dialog = await openPreviewWithExisting(user, () => Promise.reject(err));
+
+    await user.click(within(dialog).getByRole('button', { name: /^importar 3 alunos$/i }));
+
+    await waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith('Não foi possível importar os alunos.', 'error');
+    });
+    expect(screen.getByRole('dialog', { name: /alunos do primecoaching/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Importados' })).toHaveAttribute('aria-selected', 'false');
+    expect(api.post.mock.calls.map(([url]) => url)).not.toContain('/trainer/student-invites');
   });
 
   it('resets import state when closing after preview', async () => {
