@@ -223,13 +223,10 @@ describe('platformPlan utils', () => {
       ]);
     });
 
-    it.each([
-      ['PRO', 'Até 30 alunos ativos'],
-      ['PLATINUM', 'Até 100 alunos ativos'],
-    ])('describes %s by its cap and the per-student iArnold cap only', (tier, capLine) => {
-      expect(buildPlanFeatures(makeCatalogPlan(tier))).toEqual([
-        capLine,
-        'iArnold: 3 ações por aluno',
+    it('describes Pro by its cap of 50 and the per-student iArnold cap of 5 only', () => {
+      expect(buildPlanFeatures(makeCatalogPlan('PRO'))).toEqual([
+        'Até 50 alunos ativos',
+        'iArnold: 5 ações por aluno',
         'Financeiro e cobrança dos alunos',
       ]);
     });
@@ -251,13 +248,13 @@ describe('platformPlan utils', () => {
 
   describe('prices', () => {
     it('gives the monthly price of a plan in the shape PriceTag takes', () => {
-      expect(getCyclePrice(makeCatalogPlan('PLATINUM', { founder: true }), 'MONTHLY'))
-        .toEqual({ amount: 59.9, listAmount: 99.9, period: 'por mês' });
+      expect(getCyclePrice(makeCatalogPlan('PRO', { founder: true }), 'MONTHLY'))
+        .toEqual({ amount: 47.9, listAmount: 79.9, period: 'por mês' });
     });
 
     it('gives the yearly price of a plan', () => {
-      expect(getCyclePrice(makeCatalogPlan('PLATINUM', { founder: true }), 'YEARLY'))
-        .toEqual({ amount: 599, listAmount: 999, period: 'por ano' });
+      expect(getCyclePrice(makeCatalogPlan('PRO', { founder: true }), 'YEARLY'))
+        .toEqual({ amount: 479, listAmount: 799, period: 'por ano' });
     });
 
     it('keeps Starter at list price for a founder', () => {
@@ -266,7 +263,7 @@ describe('platformPlan utils', () => {
     });
 
     it('formats what the trainer pays per cycle', () => {
-      expect(plain(formatCyclePrice(59.9, 'MONTHLY'))).toBe('R$ 59,90 por mês');
+      expect(plain(formatCyclePrice(47.9, 'MONTHLY'))).toBe('R$ 47,90 por mês');
       expect(plain(formatCyclePrice(1499, 'YEARLY'))).toBe('R$ 1.499,00 por ano');
     });
   });
@@ -280,8 +277,8 @@ describe('platformPlan utils', () => {
       [10, 'STARTER'],
       [11, 'PRO'],
       [30, 'PRO'],
-      [31, 'PLATINUM'],
-      [100, 'PLATINUM'],
+      [50, 'PRO'],
+      [51, 'DIAMOND'],
       [101, 'DIAMOND'],
       [5000, 'DIAMOND'],
     ])('recommends for %i active students the smallest plan that fits: %s', (activeStudents, tier) => {
@@ -306,7 +303,8 @@ describe('platformPlan utils', () => {
       [3, 'STARTER'],
       [9, 'STARTER'],
       [10, 'PRO'],
-      [30, 'PLATINUM'],
+      [30, 'PRO'],
+      [50, 'DIAMOND'],
       [100, 'DIAMOND'],
       [100000, 'DIAMOND'],
     ])('finds above a cap of %i the next plan: %s', (cap, tier) => {
@@ -320,7 +318,7 @@ describe('platformPlan utils', () => {
     it('finds nothing when no plan allows more students', () => {
       const capped = { trialDays: 14, plans: [makeCatalogPlan('STARTER'), makeCatalogPlan('PRO')] };
 
-      expect(findPlanAboveCap(capped, 30)).toBeNull();
+      expect(findPlanAboveCap(capped, 50)).toBeNull();
     });
 
     it('finds nothing in a missing or malformed catalog', () => {

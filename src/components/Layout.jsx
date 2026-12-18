@@ -18,7 +18,6 @@ import BillingBanner from './billing/BillingBanner';
 import TierBadge from './admin/TierBadge';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
-import useConsistencyRankingAccess from '../hooks/useConsistencyRankingAccess';
 import useFinanceOverdueCount from '../hooks/useFinanceOverdueCount';
 import useStudentFeedbackAccess from '../hooks/useStudentFeedbackAccess';
 import useStudentFeedbackUnreadCount from '../hooks/useStudentFeedbackUnreadCount';
@@ -47,14 +46,14 @@ const BIBLIOTECA_CHILDREN = [
 ];
 
 // Which nav entries show: the own roles and plan on the own profile, only the granted (and released) areas while acting in a collaboration.
-const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollaborations, showBilling, showConsistencyRanking, studentFeedbackOpen }) => {
+const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollaborations, showBilling, studentFeedbackOpen }) => {
   if (!isActing) {
     return {
       showPainel: true,
       showTrainerSection: isTrainer,
       showStudents: true,
       showChallenges: true,
-      showConsistencyRanking,
+      showConsistencyRanking: true,
       showStudentFeedback: studentFeedbackOpen && isTrainer,
       showFinance: isTrainer || isNutritionist,
       showTutorials: isTrainer,
@@ -69,7 +68,7 @@ const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollabo
     showTrainerSection: true,
     showStudents: can('students'),
     showChallenges: can('challenges'),
-    showConsistencyRanking: showConsistencyRanking && can('challenges'),
+    showConsistencyRanking: can('challenges'),
     showStudentFeedback: studentFeedbackOpen && can('feedbacks'),
     showFinance: can('finance'),
     showTutorials: false,
@@ -175,10 +174,9 @@ const Layout = ({ children, noPadding = false }) => {
     isNutritionist,
     hasCollaborations: collaboration.collaborations.length > 0,
     showBilling: isTrainer && isBillingEnabled(user?.platformPlan),
-    showConsistencyRanking: useConsistencyRankingAccess(),
     studentFeedbackOpen: useStudentFeedbackAccess(),
   });
-  const { showStudentFeedback, showConsistencyRanking, showBilling, bibliotecaChildren } = access;
+  const { showStudentFeedback, showBilling, bibliotecaChildren } = access;
   const studentFeedbackUnreadCount = useStudentFeedbackUnreadCount(showStudentFeedback);
   const isAdmin = hasRole('ADMIN');
   const { pendingInvites, newFeedbacks } = useManagerPendingCounts(isAdmin);
@@ -330,18 +328,16 @@ const Layout = ({ children, noPadding = false }) => {
                 <span className="sidebar-link-label">Meus Alunos</span>
               </Link>}
 
-              {showConsistencyRanking && (
-                <Link
-                  to="/trainer/consistency-ranking"
-                  className={`sidebar-link ${isActive('/trainer/consistency-ranking') ? 'sidebar-link--active' : ''}`}
-                  aria-label={t('trainerNav.consistencyRanking')}
-                >
-                  <span className="sidebar-link-icon" aria-hidden="true">
-                    <Trophy size={20} strokeWidth={1.6} />
-                  </span>
-                  <span className="sidebar-link-label">{t('trainerNav.consistencyRanking')}</span>
-                </Link>
-              )}
+              {access.showConsistencyRanking && <Link
+                to="/trainer/consistency-ranking"
+                className={`sidebar-link ${isActive('/trainer/consistency-ranking') ? 'sidebar-link--active' : ''}`}
+                aria-label={t('trainerNav.consistencyRanking')}
+              >
+                <span className="sidebar-link-icon" aria-hidden="true">
+                  <Trophy size={20} strokeWidth={1.6} />
+                </span>
+                <span className="sidebar-link-label">{t('trainerNav.consistencyRanking')}</span>
+              </Link>}
 
               {access.showChallenges && <Link
                 to="/trainer/challenges"

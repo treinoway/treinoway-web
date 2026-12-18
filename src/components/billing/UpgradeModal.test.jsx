@@ -5,11 +5,11 @@ import { makeCatalogPlan } from '../../test/platformPlanFixtures';
 
 const DS = { Modal: 'ds-modal' };
 
-// Renders the modal for a trainer who hit the cap of 30, offering PLATINUM unless told otherwise.
+// Renders the modal for a trainer who hit the Starter cap of 10, offering PRO unless told otherwise.
 const renderUpgrade = (props = {}) => {
   const onClose = vi.fn();
   const onUpgrade = vi.fn();
-  render(<UpgradeModal plan={makeCatalogPlan('PLATINUM')} cap={30} onClose={onClose} onUpgrade={onUpgrade} {...props} />);
+  render(<UpgradeModal plan={makeCatalogPlan('PRO')} cap={10} onClose={onClose} onUpgrade={onUpgrade} {...props} />);
   return { onClose, onUpgrade, dialog: screen.getByRole('dialog') };
 };
 
@@ -17,7 +17,7 @@ describe('UpgradeModal', () => {
   it('is a dialog that states the cap the trainer reached', () => {
     const { dialog } = renderUpgrade();
 
-    expect(dialog).toHaveAccessibleName('Você chegou a 30 alunos ativos');
+    expect(dialog).toHaveAccessibleName('Você chegou a 10 alunos ativos');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveClass(DS.Modal);
   });
@@ -25,15 +25,15 @@ describe('UpgradeModal', () => {
   it('names the next plan, its monthly price and how many students it allows', () => {
     const { dialog } = renderUpgrade();
 
-    expect(dialog).toHaveTextContent('Platinum');
-    expect(dialog).toHaveTextContent(/R\$ 99,90\s*por mês/);
-    expect(dialog).toHaveTextContent('Até 100 alunos ativos');
+    expect(dialog).toHaveTextContent('Pro');
+    expect(dialog).toHaveTextContent(/R\$ 79,90\s*por mês/);
+    expect(dialog).toHaveTextContent('Até 50 alunos ativos');
   });
 
   it('shows the price this trainer pays when the founder price applies', () => {
-    const { dialog } = renderUpgrade({ plan: makeCatalogPlan('PLATINUM', { founder: true }) });
+    const { dialog } = renderUpgrade({ plan: makeCatalogPlan('PRO', { founder: true }) });
 
-    expect(dialog).toHaveTextContent(/R\$ 59,90\s*por mês/);
+    expect(dialog).toHaveTextContent(/R\$ 47,90\s*por mês/);
   });
 
   it('names Starter and its price for a trainer leaving the free plan', () => {
@@ -47,7 +47,7 @@ describe('UpgradeModal', () => {
   });
 
   it('describes an unlimited plan without a number', () => {
-    const { dialog } = renderUpgrade({ plan: makeCatalogPlan('DIAMOND'), cap: 100 });
+    const { dialog } = renderUpgrade({ plan: makeCatalogPlan('DIAMOND'), cap: 50 });
 
     expect(dialog).toHaveTextContent('Diamond');
     expect(dialog).toHaveTextContent('Alunos ativos ilimitados');
@@ -57,7 +57,7 @@ describe('UpgradeModal', () => {
     const user = userEvent.setup();
     const { dialog, onUpgrade, onClose } = renderUpgrade();
 
-    const upgrade = within(dialog).getByRole('button', { name: 'Mudar para Platinum' });
+    const upgrade = within(dialog).getByRole('button', { name: 'Mudar para Pro' });
     expect(upgrade).toHaveClass('btn', 'btn--primary');
     expect(dialog.querySelectorAll('.btn--primary')).toHaveLength(1);
 

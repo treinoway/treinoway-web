@@ -413,14 +413,13 @@ describe('ChallengeDetail', () => {
     expect(requested('/trainer/challenges/w-1/consistency')).toBe(false);
   });
 
-  it('CAMP-69 shows a weekly championship without the consistency standings to a non-admin in production', async () => {
+  it('shows a weekly championship with the consistency standings to a non-admin in production', async () => {
     vi.stubEnv('DEV', false);
     globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
     renderWeekly();
 
-    await screen.findByRole('region', { name: 'Classificação por pontos' });
-    expect(tabLabels()).toEqual(['Ranking', 'Participantes', 'Configurações']);
-    expect(requested('/trainer/challenges/w-1/consistency')).toBe(false);
+    await waitFor(() => expect(tabLabels()).toEqual(['Ranking', 'Pontos', 'Participantes', 'Configurações']));
+    await waitFor(() => expect(requested('/trainer/challenges/w-1/consistency')).toBe(true));
   });
 
   it('CPD-51 shows the Cancelado tag and the cancelled notice with read-only tabs', async () => {

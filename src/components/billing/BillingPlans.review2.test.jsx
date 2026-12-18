@@ -4,13 +4,13 @@ import BillingPlans from './BillingPlans';
 import { makePlan, makeBetaPlan, makeTrialPlan, makeFreePlan, makeCatalog } from '../../test/platformPlanFixtures';
 
 const DS = { PriceTag: 'price-tag', Segmented: 'segmented' };
-const TIER_NAMES = ['Starter', 'Pro', 'Platinum', 'Diamond'];
+const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 const PIX = { billingType: 'PIX' };
 const LOCKED_TO_MONTHLY = 'A mudança de plano mantém o seu ciclo atual (mensal).';
 const LOCKED_TO_YEARLY = 'A mudança de plano mantém o seu ciclo atual (anual).';
 const ANY_LOCK_CAPTION = /A mudança de plano mantém o seu ciclo atual/;
-const FOUNDER_MONTHLY = { Starter: '19,90', Pro: '29,90', Platinum: '59,90', Diamond: '89,90' };
-const FOUNDER_YEARLY = { Starter: '199,00', Pro: '299,00', Platinum: '599,00', Diamond: '899,00' };
+const FOUNDER_MONTHLY = { Starter: '19,90', Pro: '47,90', Diamond: '89,90' };
+const FOUNDER_YEARLY = { Starter: '199,00', Pro: '479,00', Diamond: '899,00' };
 
 const NON_SUBSCRIBERS = [
   ['a trial', () => makeTrialPlan()],
@@ -48,8 +48,8 @@ describe('BillingPlans (review round 2)', () => {
       const user = userEvent.setup();
       const { onChange, onSubscribe } = renderPlans({ plan: makePlan({ billingCycle: ownCycle }), cycle: otherCycle });
 
-      expect(changeButtons()).toHaveLength(3);
-      for (const name of ['Starter', 'Pro', 'Diamond']) {
+      expect(changeButtons()).toHaveLength(2);
+      for (const name of ['Starter', 'Diamond']) {
         const change = within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` });
         expect(change).toBeDisabled();
         expect(change).toHaveClass('btn', 'btn--secondary');
@@ -57,7 +57,7 @@ describe('BillingPlans (review round 2)', () => {
       }
       expect(onChange).not.toHaveBeenCalled();
       expect(onSubscribe).not.toHaveBeenCalled();
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
     });
 
     it.each([
@@ -80,13 +80,13 @@ describe('BillingPlans (review round 2)', () => {
       const { onChange, catalog } = renderPlans({ plan: makePlan({ billingCycle: ownCycle }), cycle: ownCycle });
 
       expect(screen.queryByText(ANY_LOCK_CAPTION)).not.toBeInTheDocument();
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeEnabled());
 
       await user.click(screen.getByRole('button', { name: 'Mudar para Diamond' }));
 
       expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange).toHaveBeenCalledWith(catalog.plans[3]);
+      expect(onChange).toHaveBeenCalledWith(catalog.plans[2]);
     });
 
     it('still shows the prices of the cycle on screen, inside each PriceTag, while the changes are locked', () => {
@@ -99,7 +99,7 @@ describe('BillingPlans (review round 2)', () => {
     });
 
     it('shows monthly prices inside each PriceTag to a yearly subscriber who selected the monthly cycle', () => {
-      renderPlans({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 599 }), cycle: 'MONTHLY' });
+      renderPlans({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 479 }), cycle: 'MONTHLY' });
 
       TIER_NAMES.forEach((name) => {
         expect(priceTagOf(name)).toHaveTextContent(new RegExp(`R\\$ ${FOUNDER_MONTHLY[name]}\\s*por mês`));
@@ -128,15 +128,15 @@ describe('BillingPlans (review round 2)', () => {
 
       renderPlans({ plan: makePlan({ billingCycle: null }), cycle: 'MONTHLY' });
       expect(screen.queryByText(ANY_LOCK_CAPTION)).not.toBeInTheDocument();
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeEnabled());
     });
 
-    it('keeps "Manter Platinum" usable on the other cycle while a change is pending', () => {
-      renderPlans({ plan: makePlan({ billingCycle: 'MONTHLY', pendingTier: 'PRO' }), cycle: 'YEARLY' });
+    it('keeps "Manter Pro" usable on the other cycle while a change is pending', () => {
+      renderPlans({ plan: makePlan({ billingCycle: 'MONTHLY', pendingTier: 'STARTER' }), cycle: 'YEARLY' });
 
       expect(screen.getByText(LOCKED_TO_MONTHLY)).toBeInTheDocument();
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Manter Platinum' })).toBeEnabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Manter Pro' })).toBeEnabled();
       changeButtons().forEach((button) => expect(button).toBeDisabled());
     });
   });
@@ -170,9 +170,9 @@ describe('BillingPlans (review round 2)', () => {
   describe('"Manter" while the request runs', () => {
     it('reads "Carregando..." and cannot be pressed while keeping', async () => {
       const user = userEvent.setup();
-      const { onKeep, onChange, container } = renderPlans({ plan: makePlan({ pendingTier: 'PRO' }), keeping: true });
+      const { onKeep, onChange, container } = renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }), keeping: true });
 
-      const current = cardOf('Platinum');
+      const current = cardOf('Pro');
       const busy = within(current).getByRole('button', { name: 'Carregando...' });
       expect(busy).toBeDisabled();
       expect(busy).toHaveClass('btn', 'btn--secondary');
@@ -187,22 +187,22 @@ describe('BillingPlans (review round 2)', () => {
     });
 
     it('leaves the other cards as they were while keeping: disabled changes, the pending badge', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'PRO' }), keeping: true });
+      renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }), keeping: true });
 
-      expect(changeButtons()).toHaveLength(3);
+      expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeDisabled());
-      expect(within(cardOf('Pro')).getByText('Mudança pendente')).toBeInTheDocument();
+      expect(within(cardOf('Starter')).getByText('Mudança pendente')).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Carregando...' })).toHaveLength(1);
     });
 
     it.each([
       ['keeping is false', false],
       ['keeping is not given', undefined],
-    ])('reads "Manter Platinum" and can be pressed when %s', async (_label, keeping) => {
+    ])('reads "Manter Pro" and can be pressed when %s', async (_label, keeping) => {
       const user = userEvent.setup();
-      const { onKeep } = renderPlans({ plan: makePlan({ pendingTier: 'PRO' }), keeping });
+      const { onKeep } = renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }), keeping });
 
-      const keep = within(cardOf('Platinum')).getByRole('button', { name: 'Manter Platinum' });
+      const keep = within(cardOf('Pro')).getByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(screen.queryByRole('button', { name: 'Carregando...' })).not.toBeInTheDocument();
 
@@ -214,7 +214,7 @@ describe('BillingPlans (review round 2)', () => {
     it('does not turn "Seu plano" into a busy button when nothing is pending', () => {
       renderPlans({ plan: makePlan(), keeping: true });
 
-      expect(within(cardOf('Platinum')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
       expect(screen.queryByRole('button', { name: 'Carregando...' })).not.toBeInTheDocument();
     });
   });

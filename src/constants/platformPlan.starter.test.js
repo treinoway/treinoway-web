@@ -4,7 +4,7 @@ import { t, setLocale, getLocale } from '../i18n';
 
 describe('PLATFORM_PLAN_TIERS with STARTER', () => {
   it('lists STARTER between FREE and PRO', () => {
-    expect(PLATFORM_PLAN_TIERS).toEqual(['FREE', 'STARTER', 'PRO', 'PLATINUM', 'DIAMOND', 'BETA']);
+    expect(PLATFORM_PLAN_TIERS).toEqual(['FREE', 'STARTER', 'PRO', 'DIAMOND', 'BETA']);
   });
 });
 
@@ -19,8 +19,8 @@ describe('isTierDowngrade with STARTER', () => {
     ['DIAMOND', 'STARTER', true],
     ['BETA', 'STARTER', true],
     ['STARTER', 'BETA', false],
-    ['PRO', 'PLATINUM', false],
-    ['PLATINUM', 'PRO', true],
+    ['STARTER', 'DIAMOND', false],
+    ['DIAMOND', 'PRO', true],
   ])('isTierDowngrade(%s, %s) is %s', (current, next, expected) => {
     expect(isTierDowngrade(current, next)).toBe(expected);
   });
@@ -46,7 +46,6 @@ describe('platformPlan.tier labels', () => {
       'Grátis',
       'Starter',
       'Pro',
-      'Platinum',
       'Diamond',
       'Beta',
     ]);

@@ -4,6 +4,7 @@ import { Plus, CloudUpload, ArrowRight, Search, SearchX, CircleAlert, Users } fr
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { useCollaboration } from '../../contexts/CollaborationContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { t, translateError, extractErrorInfo } from '../../i18n';
 import { isEmailVerificationRequired } from '../../lib/emailVerificationGate';
 import api from '../../api/axios';
@@ -11,6 +12,7 @@ import { inviteStudent } from '../../api/studentInvites';
 import { STUDENTS_PAGE_SIZE } from '../../constants/student';
 import { StudentInviteOutcome, StudentInviteMessageCode } from '../../constants/studentInvite';
 import StudentInvitesPanel from './StudentInvitesPanel';
+import ImportedStudentsPanel from './ImportedStudentsPanel';
 import { formatRetryAfterDuration } from '../../utils/studentInvite';
 import { getStudentDisplayName } from '../../utils/studentRow';
 import { STUDENT_STATUSES, StudentStatus, countStudentsByStatus, getStudentStatus } from '../../utils/studentStatus';
@@ -28,6 +30,7 @@ import UpgradeModal from '../../components/billing/UpgradeModal';
 
 const STUDENTS_TAB = 'students';
 const INVITES_TAB = 'invites';
+const IMPORTED_TAB = 'imported';
 const STATUS_ORDER = {
   [StudentStatus.ACTIVE]: 0,
   [StudentStatus.PENDING]: 1,
@@ -45,6 +48,8 @@ const PAGE_TABS = [
   { id: STUDENTS_TAB, labelKey: 'studentInvites.tabStudents' },
   { id: INVITES_TAB, labelKey: 'studentInvites.tabInvites' },
 ];
+
+const ADMIN_PAGE_TABS = [...PAGE_TABS, { id: IMPORTED_TAB, labelKey: 'studentInvites.tabImported' }];
 
 const readInitialStatusFilter = (searchParams) => {
   const status = searchParams.get('status');
@@ -148,11 +153,12 @@ StudentsToolbar.propTypes = {
 
 /* ─── Page tabs ─────────────────────────────────────────────────────────── */
 
-const StudentsTabs = ({ activeTab, onChange }) => (
+// Page sections (Alunos | Convites, plus Importados for admins) as the DS Segmented tablist.
+const StudentsTabs = ({ tabs, activeTab, onChange }) => (
   <div className="students-tabs">
     <Segmented
       ariaLabel={t('studentInvites.tabsAria')}
-      items={PAGE_TABS.map((tab) => ({
+      items={tabs.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey),
         domId: `students-tab-${tab.id}`,
@@ -165,7 +171,8 @@ const StudentsTabs = ({ activeTab, onChange }) => (
 );
 
 StudentsTabs.propTypes = {
-  activeTab: PropTypes.oneOf([STUDENTS_TAB, INVITES_TAB]).isRequired,
+  tabs: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, labelKey: PropTypes.string })).isRequired,
+  activeTab: PropTypes.oneOf([STUDENTS_TAB, INVITES_TAB, IMPORTED_TAB]).isRequired,
   onChange: PropTypes.func.isRequired,
 };
 
@@ -250,6 +257,7 @@ StudentsBody.propTypes = {
 
 const Students = () => {
   const { showToast } = useToast();
+  const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -268,10 +276,18 @@ const Students = () => {
 
   const [activeTab, setActiveTab] = useState(STUDENTS_TAB);
   const [invitesRefreshKey, setInvitesRefreshKey] = useState(0);
+  const [importedRefreshKey, setImportedRefreshKey] = useState(0);
 
-  const studentImport = useStudentImport(showToast);
+  const showImportedTab = () => {
+    setActiveTab(IMPORTED_TAB);
+    setImportedRefreshKey((key) => key + 1);
+  };
+
+  const studentImport = useStudentImport(showToast, { onImported: showImportedTab });
   const capUpgrade = useStudentCapUpgrade();
-  const canEdit = useCollaboration().can('students', 'edit');
+  const { can, isActing } = useCollaboration();
+  const canEdit = can('students', 'edit');
+  const showAdminImport = isAdmin && !isActing;
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
@@ -418,6 +434,10 @@ const Students = () => {
     );
   }
 
+  const pageTabs = showAdminImport ? ADMIN_PAGE_TABS : PAGE_TABS;
+  // why: if admin is lost while on "Importados", fall back to the roster instead of an empty tab
+  const visibleTab = pageTabs.some((tab) => tab.id === activeTab) ? activeTab : STUDENTS_TAB;
+
   const toolbar = (
     <StudentsToolbar
       search={search}
@@ -439,10 +459,12 @@ const Students = () => {
         </div>
         {canEdit && (
           <div className="ds-page-header__actions">
-            <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
-              <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
-              Importar alunos
-            </button>
+            {showAdminImport && (
+              <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
+                <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
+                Importar alunos
+              </button>
+            )}
             {students.length > 0 && (
               <button type="button" className="btn btn--primary btn--lg" onClick={handleOpenLinkModal}>
                 <Plus size={20} strokeWidth={2} aria-hidden="true" />
@@ -453,13 +475,19 @@ const Students = () => {
         )}
       </header>
 
-      <StudentsTabs activeTab={activeTab} onChange={setActiveTab} />
+      <StudentsTabs tabs={pageTabs} activeTab={visibleTab} onChange={setActiveTab} />
 
-      {activeTab === INVITES_TAB ? (
+      {visibleTab === IMPORTED_TAB && (
+        <div id={`students-tabpanel-${IMPORTED_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${IMPORTED_TAB}`}>
+          <ImportedStudentsPanel refreshKey={importedRefreshKey} />
+        </div>
+      )}
+      {visibleTab === INVITES_TAB && (
         <div id={`students-tabpanel-${INVITES_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${INVITES_TAB}`}>
           <StudentInvitesPanel refreshKey={invitesRefreshKey} />
         </div>
-      ) : (
+      )}
+      {visibleTab === STUDENTS_TAB && (
         <div id={`students-tabpanel-${STUDENTS_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${STUDENTS_TAB}`}>
           {students.length > 0 && <StudentsMetrics counts={counts} />}
           <StudentsBody
@@ -517,7 +545,7 @@ const Students = () => {
           selectedEmails={studentImport.selectedEmails}
           onToggleStudent={studentImport.toggleStudent}
           onToggleAll={studentImport.toggleAll}
-          onSendInvites={studentImport.sendInvites}
+          onImport={studentImport.importSelected}
         />
       )}
     </div>

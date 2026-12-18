@@ -37,7 +37,8 @@ describe('useStudentCapUpgrade', () => {
   it.each([
     [3, 'STARTER'],
     [10, 'PRO'],
-    [30, 'PLATINUM'],
+    [30, 'PRO'],
+    [50, 'DIAMOND'],
     [100, 'DIAMOND'],
   ])('offers for a cap of %i the next plan above it: %s', async (cap, tier) => {
     const { result } = renderHook(() => useStudentCapUpgrade());
@@ -55,7 +56,7 @@ describe('useStudentCapUpgrade', () => {
 
     await offerFor(result, capError({ cap: 10 }));
 
-    expect(result.current.offer.plan.monthly).toEqual({ listAmount: 49.9, amount: 29.9 });
+    expect(result.current.offer.plan.monthly).toEqual({ listAmount: 79.9, amount: 47.9 });
   });
 
   it('makes no offer, and reads no catalog, for another error', async () => {
@@ -106,7 +107,7 @@ describe('useStudentCapUpgrade', () => {
     getPlanCatalog.mockResolvedValue({ trialDays: 14, plans: [makeCatalogPlan('STARTER'), makeCatalogPlan('PRO')] });
     const { result } = renderHook(() => useStudentCapUpgrade());
 
-    const offered = await offerFor(result, capError({ cap: 30 }));
+    const offered = await offerFor(result, capError({ cap: 50 }));
 
     expect(offered).toBe(false);
     expect(result.current.offer).toBeNull();

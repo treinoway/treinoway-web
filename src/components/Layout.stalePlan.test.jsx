@@ -97,7 +97,7 @@ describe('Layout: plan of the signed-in trainer kept current', () => {
       server.me = makeMe(makePlan());
       renderShell(<span>Conteúdo da página</span>, '/trainer/students');
 
-      await waitFor(() => expect(within(sidebar()).getByText('Platinum')).toHaveClass('badge'));
+      await waitFor(() => expect(within(sidebar()).getByText('Pro')).toHaveClass('badge'));
       expect(within(sidebar()).queryByText('Beta')).not.toBeInTheDocument();
       expect(screen.queryByText(BETA_BANNER)).not.toBeInTheDocument();
       expect(api.get.mock.calls.some(([url]) => isMeRequest(url))).toBe(true);
@@ -110,7 +110,7 @@ describe('Layout: plan of the signed-in trainer kept current', () => {
 
       expect(await screen.findByText(BETA_BANNER)).toBeInTheDocument();
       expect(within(sidebar()).getByText('Beta')).toHaveClass('badge');
-      expect(within(sidebar()).queryByText('Platinum')).not.toBeInTheDocument();
+      expect(within(sidebar()).queryByText('Pro')).not.toBeInTheDocument();
     });
 
     it('keeps the cached plan and the session when /me fails (regression guard)', async () => {
@@ -129,31 +129,31 @@ describe('Layout: plan of the signed-in trainer kept current', () => {
   describe('"Já paguei" after a plan change with a charge', () => {
     it('shows the new plan in the sidebar badge without a reload', async () => {
       const user = userEvent.setup();
-      const proPlan = makePlan({ tier: 'PRO', priceAmount: 29.9 });
-      cacheSession(makeMe(proPlan));
-      server.me = makeMe(proPlan);
-      server.plan = proPlan;
-      server.preview = { tier: 'PLATINUM', kind: 'UPGRADE', amount: 29.05, effectiveAt: '2026-12-04' };
+      const starterPlan = makePlan({ tier: 'STARTER', priceAmount: 19.9 });
+      cacheSession(makeMe(starterPlan));
+      server.me = makeMe(starterPlan);
+      server.plan = starterPlan;
+      server.preview = { tier: 'PRO', kind: 'UPGRADE', amount: 29.05, effectiveAt: '2026-12-04' };
       api.post.mockResolvedValue({
-        data: { tier: 'PRO', pendingTier: 'PLATINUM', checkoutUrl: null, qrCode: null, pixCopyPaste: PIX_CODE, amount: 29.05 },
+        data: { tier: 'STARTER', pendingTier: 'PRO', checkoutUrl: null, qrCode: null, pixCopyPaste: PIX_CODE, amount: 29.05 },
       });
       renderShell(<Assinatura />, '/assinatura');
 
-      const card = await screen.findByRole('article', { name: 'Platinum' });
-      await user.click(within(card).getByRole('button', { name: 'Mudar para Platinum' }));
+      const card = await screen.findByRole('article', { name: 'Pro' });
+      await user.click(within(card).getByRole('button', { name: 'Mudar para Pro' }));
       await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mudar de plano' })).toBeEnabled());
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mudar de plano' }));
       const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
       await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      expect(within(sidebar()).getByText('Pro')).toBeInTheDocument();
-      const platinum = makePlan({ tier: 'PLATINUM', priceAmount: 59.9 });
-      server.me = makeMe(platinum);
-      server.plan = platinum;
+      expect(within(sidebar()).getByText('Starter')).toBeInTheDocument();
+      const proPlan = makePlan({ tier: 'PRO', priceAmount: 47.9 });
+      server.me = makeMe(proPlan);
+      server.plan = proPlan;
 
       await user.click(within(modal).getByRole('button', { name: 'Já paguei' }));
 
-      await waitFor(() => expect(within(sidebar()).getByText('Platinum')).toHaveClass('badge'));
-      expect(within(sidebar()).queryByText('Pro')).not.toBeInTheDocument();
+      await waitFor(() => expect(within(sidebar()).getByText('Pro')).toHaveClass('badge'));
+      expect(within(sidebar()).queryByText('Starter')).not.toBeInTheDocument();
     });
   });
 });

@@ -76,7 +76,6 @@ import PrescriptionGuidance from './pages/nutritionist/PrescriptionGuidance';
 import MyFoods from './pages/nutritionist/MyFoods';
 import NutritionistRoute from './components/NutritionistRoute';
 import RequireRole from './components/RequireRole';
-import useConsistencyRankingAccess from './hooks/useConsistencyRankingAccess';
 import useStudentFeedbackAccess from './hooks/useStudentFeedbackAccess';
 import { t } from './i18n';
 
@@ -99,17 +98,6 @@ const RedirectWithId = ({ to }) => {
 
 RedirectWithId.propTypes = {
   to: PropTypes.string.isRequired,
-};
-
-// Renders the Ranking de Constância route only when the rollout gate allows it, otherwise sends the user home.
-const ConsistencyRankingRoute = ({ children }) => {
-  const canSeeConsistencyRanking = useConsistencyRankingAccess();
-  if (!canSeeConsistencyRanking) return <Navigate to="/" replace />;
-  return children;
-};
-
-ConsistencyRankingRoute.propTypes = {
-  children: PropTypes.node.isRequired,
 };
 
 // Renders a student feedback route only when the rollout gate allows it, otherwise sends the user home.
@@ -629,11 +617,9 @@ function App() {
             path="/trainer/consistency-ranking"
             element={
               <ProtectedRoute>
-                <ConsistencyRankingRoute>
-                  <Layout>
-                    <ConsistencyRanking />
-                  </Layout>
-                </ConsistencyRankingRoute>
+                <Layout>
+                  <ConsistencyRanking />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -641,11 +627,9 @@ function App() {
             path="/trainer/consistency-ranking/settings"
             element={
               <ProtectedRoute>
-                <ConsistencyRankingRoute>
-                  <Layout>
-                    <ConsistencyRankingSettings />
-                  </Layout>
-                </ConsistencyRankingRoute>
+                <Layout>
+                  <ConsistencyRankingSettings />
+                </Layout>
               </ProtectedRoute>
             }
           />

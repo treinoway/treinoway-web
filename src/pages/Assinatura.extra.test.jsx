@@ -162,7 +162,7 @@ describe('Assinatura extras', () => {
 
     it('posts the tier and opens the payment Modal with the Pix code of the prorated charge', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
@@ -180,7 +180,7 @@ describe('Assinatura extras', () => {
 
     it('opens the payment Modal with the link to the hosted page for a card charge', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: CARD_PAGE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: CARD_PAGE, amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
@@ -194,7 +194,7 @@ describe('Assinatura extras', () => {
 
     it('closes the payment Modal from its secondary "Já paguei" button', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
       await renderPage();
       await changeTo(user, 'Diamond');
       const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
@@ -209,7 +209,7 @@ describe('Assinatura extras', () => {
 
     it('closes the payment Modal from the "Fechar" icon button too', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
       await renderPage();
       await changeTo(user, 'Diamond');
       const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
@@ -221,7 +221,7 @@ describe('Assinatura extras', () => {
 
     it('reads plan and charges again and refreshes the signed-in user after an upgrade with a charge', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
       await renderPage();
       await findCard('Diamond');
       await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(1));
@@ -238,25 +238,25 @@ describe('Assinatura extras', () => {
 
     it('confirms a scheduled downgrade with the date in a success toast, with no payment Modal, and refreshes', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'PRO', effectiveAt: '2027-01-04T15:00:00.000Z' } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'STARTER', effectiveAt: '2027-01-04T15:00:00.000Z' } });
       const { summary } = await renderPage();
-      await findCard('Pro');
-      server.plan = makePlan({ pendingTier: 'PRO' });
+      await findCard('Starter');
+      server.plan = makePlan({ pendingTier: 'STARTER' });
 
-      await changeTo(user, 'Pro');
+      await changeTo(user, 'Starter');
 
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Seu plano muda para Pro em 04/01/2027.', 'success'));
-      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PRO' });
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Seu plano muda para Starter em 04/01/2027.', 'success'));
+      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'STARTER' });
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
       await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
       expect(refreshUser).toHaveBeenCalledTimes(1);
-      expect(await within(summary).findByText('Mudança para o Pro pendente.')).toBeInTheDocument();
+      expect(await within(summary).findByText('Mudança para o Starter pendente.')).toBeInTheDocument();
     });
 
     it('says "na próxima renovação" when the downgrade has no date', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PLATINUM', pendingTier: 'STARTER', effectiveAt: null } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'STARTER', effectiveAt: null } });
       await renderPage();
 
       await changeTo(user, 'Starter');
@@ -301,18 +301,18 @@ describe('Assinatura extras', () => {
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(getCount(PLAN_URL)).toBe(1);
-      expect(screen.getByRole('article', { name: 'Platinum' })).toHaveClass('plan-card--current');
+      expect(screen.getByRole('article', { name: 'Pro' })).toHaveClass('plan-card--current');
     });
   });
 
   describe('pending tier', () => {
     it('tags the card of the pending plan and says it in the summary', async () => {
-      const { summary } = await renderPage({ plan: makePlan({ pendingTier: 'PRO' }) });
+      const { summary } = await renderPage({ plan: makePlan({ pendingTier: 'STARTER' }) });
 
-      const badge = within(await findCard('Pro')).getByText('Mudança pendente');
+      const badge = within(await findCard('Starter')).getByText('Mudança pendente');
       expect(badge).toHaveClass(DS.Badge, 'badge--warning');
       expect(screen.getAllByText('Mudança pendente')).toHaveLength(1);
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
+      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
     });
 
     it('shows neither without a pending change', async () => {
@@ -328,11 +328,11 @@ describe('Assinatura extras', () => {
     it('says "Assinatura registrada", with a "Fechar" button and no "Já paguei", when the charge is not created yet', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, amount: 59.9, dueDate: '2027-03-30', firstChargeDate: '2027-03-30', billingCycle: 'MONTHLY' },
+        data: { subscriptionId: 'sub-1', ...NO_LINKS, amount: 47.9, dueDate: '2027-03-30', firstChargeDate: '2027-03-30', billingCycle: 'MONTHLY' },
       });
       await renderPage({ plan: makeBetaPlan(), payments: [] });
 
-      await checkoutOf(user, 'Platinum');
+      await checkoutOf(user, 'Pro');
 
       const modal = await screen.findByRole('dialog', { name: 'Assinatura registrada' });
       expect(modal).toHaveClass(DS.Modal);
@@ -350,12 +350,12 @@ describe('Assinatura extras', () => {
     it('reads plan and charges again and refreshes the signed-in user when the checkout closes after a charge was created', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 59.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
+        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 47.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
       });
       await renderPage({ plan: makeBetaPlan(), payments: [] });
-      await checkoutOf(user, 'Platinum');
+      await checkoutOf(user, 'Pro');
       const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-      expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, expect.objectContaining({ tier: 'PLATINUM' }));
+      expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, expect.objectContaining({ tier: 'PRO' }));
       expect(getCount(PLAN_URL)).toBe(1);
       server.plan = makeBetaPlan({ paymentMethod: { billingType: 'PIX' } });
 
@@ -371,10 +371,10 @@ describe('Assinatura extras', () => {
     it('refreshes too when the checkout with a charge is closed from the "Fechar" icon button', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 59.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
+        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 47.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
       });
       await renderPage({ plan: makeBetaPlan(), payments: [] });
-      await checkoutOf(user, 'Platinum');
+      await checkoutOf(user, 'Pro');
       const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
 
       await user.click(within(modal).getByRole('button', { name: 'Fechar' }));
@@ -387,7 +387,7 @@ describe('Assinatura extras', () => {
       const user = userEvent.setup();
       await renderPage({ plan: makeBetaPlan(), payments: [] });
 
-      await user.click(within(await findCard('Platinum')).getByRole('button', { name: 'Assinar Platinum' }));
+      await user.click(within(await findCard('Pro')).getByRole('button', { name: 'Assinar Pro' }));
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agora não' }));
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -399,8 +399,8 @@ describe('Assinatura extras', () => {
       const user = userEvent.setup();
       api.post.mockRejectedValue(makeApiError({ status: 400, messageCode: 'platformPlan.invalidTaxId', userMessage: 'CPF ou CNPJ inválido.' }));
       await renderPage({ plan: makeBetaPlan(), payments: [] });
-      await checkoutOf(user, 'Platinum');
-      const dialog = screen.getByRole('dialog', { name: 'Assinar Platinum' });
+      await checkoutOf(user, 'Pro');
+      const dialog = screen.getByRole('dialog', { name: 'Assinar Pro' });
       await within(dialog).findByText('CPF ou CNPJ inválido.');
 
       await user.click(within(dialog).getByRole('button', { name: 'Agora não' }));
@@ -417,7 +417,7 @@ describe('Assinatura extras', () => {
       const plans = screen.getByRole('region', { name: 'Planos' });
       expect(within(plans).getByRole('status')).toHaveTextContent('Carregando...');
       expect(screen.queryByRole('article')).not.toBeInTheDocument();
-      expect(within(summary).getByRole('heading', { name: 'Platinum' })).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
     });
 
     it('shows error.userMessage in an error Banner with a retry, never the raw server message', async () => {
@@ -431,7 +431,7 @@ describe('Assinatura extras', () => {
       expect(plans).not.toHaveTextContent(RAW_SERVER_MESSAGE);
       expect(within(banner).getByRole('button', { name: 'Tentar novamente' })).toHaveClass('btn', 'btn--secondary');
       expect(screen.queryByRole('article')).not.toBeInTheDocument();
-      expect(within(summary).getByRole('heading', { name: 'Platinum' })).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
       expect(await screen.findByRole('region', { name: 'Cobranças' })).toBeInTheDocument();
     });
 
@@ -444,7 +444,7 @@ describe('Assinatura extras', () => {
 
       await user.click(within(banner).getByRole('button', { name: 'Tentar novamente' }));
 
-      expect(await screen.findAllByRole('article')).toHaveLength(4);
+      expect(await screen.findAllByRole('article')).toHaveLength(3);
       expect(within(plans).queryByRole('alert')).not.toBeInTheDocument();
       expect(getCount(CATALOG_URL)).toBe(2);
       expect(getCount(PLAN_URL)).toBe(1);

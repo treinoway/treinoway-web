@@ -1284,7 +1284,10 @@ button.auth-forgot-link:disabled {
    Mobile: the window is the only scroller, so .main-content declares no overflow
    (position: sticky in pages works against the viewport). From 768px the layout is
    height-locked and .main-content is the vertical scroller; overflow-x: clip keeps
-   negative-margin children from painting over the sidebar without adding a scroller. */
+   negative-margin children from painting over the sidebar without adding a scroller.
+   position: relative makes it the containing block of absolutely positioned descendants
+   that have no positioned ancestor (e.g. .visually-hidden), so they stay inside the
+   scroller instead of stretching the document past the locked viewport. */
 .main-content {
   flex: 1;
   min-width: 0;
@@ -1293,6 +1296,7 @@ button.auth-forgot-link:disabled {
 
 @media (min-width: 768px) {
   .main-content {
+    position: relative;
     overflow-y: auto;
     overflow-x: clip;
   }
@@ -5523,15 +5527,6 @@ button.auth-forgot-link:disabled {
   }
 }
 
-/* Import Summary */
-.import-summary {
-  padding: var(--spacing-sm) var(--spacing-lg);
-  background: var(--color-surface-container);
-  border-radius: var(--radius-md);
-  margin-bottom: var(--spacing-lg);
-  font-size: var(--font-body-small-size);
-}
-
 @keyframes slide-up {
   from {
     transform: translateY(100%);
@@ -6335,50 +6330,6 @@ button.auth-forgot-link:disabled {
   min-width: 0;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
-}
-
-/* ── Import Platform Card ─────────────────────────────────────────── */
-.import-platform-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  padding: var(--spacing-lg);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface-variant);
-  cursor: pointer;
-  text-align: left;
-  gap: var(--spacing-xs);
-  transition: background-color 0.2s;
-}
-
-.import-platform-card:hover {
-  background: var(--color-primary-container);
-}
-
-.import-platform-card__name {
-  font-weight: var(--font-medium);
-  font-size: var(--font-body-size);
-}
-
-/* ── Import Security Notice ───────────────────────────────────────── */
-.import-security-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-sm) var(--spacing-lg);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-container);
-  color: var(--color-on-surface);
-  font-size: var(--font-body-small-size);
-  line-height: 1.4;
-  margin: 0;
-}
-
-.import-security-notice svg {
-  flex-shrink: 0;
-  margin-top: 2px;
 }
 
 /* ── iArnold (Teufit): chat page ───────────────────────────── */
@@ -8423,92 +8374,6 @@ button.auth-forgot-link:disabled {
 }
 
 /* ─── Championship Template Modal ────────────────────────────────────────── */
-.championship-template-card {
-  border: 0.5px solid var(--color-outline-variant);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-lg);
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.championship-template-card--selected {
-  border: 2px solid var(--color-primary);
-}
-
-.championship-template-card__header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.championship-template-card__name {
-  font-size: var(--font-body-size);
-  font-weight: var(--font-h3-weight);
-  color: var(--color-on-surface);
-}
-
-.championship-template-card__description {
-  font-size: var(--font-body-small-size);
-  color: var(--color-on-surface-variant);
-  margin-top: var(--spacing-xs);
-}
-
-.championship-template-card__collapsed-rules {
-  font-size: var(--font-caption-size);
-  color: var(--color-on-surface-variant);
-  margin-top: var(--spacing-xs);
-}
-
-.championship-scoring-cards {
-  display: flex;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-lg);
-}
-
-.championship-scoring-card {
-  flex: 1;
-  background: var(--color-surface-container);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-sm);
-  text-align: center;
-}
-
-.championship-scoring-card__label {
-  font-size: 11px;
-  color: var(--color-on-surface-variant);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.championship-scoring-card__value {
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--color-on-surface);
-  margin-top: var(--spacing-xs);
-}
-
-.championship-actions {
-  display: flex;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-lg);
-}
-
-.championship-actions .btn-secondary {
-  flex: 1;
-}
-
-.championship-actions .btn-primary {
-  flex: 2;
-}
-
-.championship-templates-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
 .btn-customize-scratch {
   width: 100%;
   padding: var(--spacing-lg);
@@ -17110,8 +16975,15 @@ select.input { cursor: pointer; }
   color: var(--text-primary);
 }
 
+/* Truncated-sheet warning between the summary and the preview table. */
+.import-summary + .ds-banner {
+  margin-bottom: var(--spacing-lg);
+}
+
 .import-summary__muted { color: var(--text-secondary); }
 .import-summary__right { margin-left: auto; }
+
+.import-upload-form { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 
 .import-table-wrap { overflow-x: auto; }
 
@@ -17146,6 +17018,7 @@ select.input { cursor: pointer; }
 .import-table__sub,
 .invites-table__sub { display: block; color: var(--text-secondary); }
 .invites-table__number { font-variant-numeric: tabular-nums; }
+.imported-students__reason { color: var(--text-secondary); }
 .invites-table-wrap { padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); overflow-x: auto; }
 
 .pagination-bar {

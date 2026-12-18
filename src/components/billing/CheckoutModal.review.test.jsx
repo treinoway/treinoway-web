@@ -22,17 +22,17 @@ const makeDeferredCheckout = (overrides = {}) => ({
   checkoutUrl: null,
   qrCode: null,
   pixCopyPaste: null,
-  amount: 59.9,
+  amount: 47.9,
   dueDate: '2027-03-30',
   billingCycle: 'MONTHLY',
   firstChargeDate: '2027-03-30',
   ...overrides,
 });
 
-// Renders the checkout of PLATINUM, submits it with a valid tax id and returns the close callback.
+// Renders the checkout of PRO, submits it with a valid tax id and returns the close callback.
 const submitCheckout = async (user) => {
   const onClose = vi.fn();
-  render(<CheckoutModal plan={makeCatalogPlan('PLATINUM', { founder: true })} initialCycle="MONTHLY" onClose={onClose} />);
+  render(<CheckoutModal plan={makeCatalogPlan('PRO', { founder: true })} initialCycle="MONTHLY" onClose={onClose} />);
   const form = screen.getByRole('dialog');
   await user.type(within(form).getByLabelText('CPF ou CNPJ'), VALID_CPF_TYPED);
   await user.click(within(form).getByRole('button', { name: 'Continuar' }));

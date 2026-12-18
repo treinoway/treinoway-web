@@ -160,17 +160,9 @@
       "count": 3
     }
   },
-  "src/components/CreateChampionshipModal.jsx": {
-    "local/function-header-comment": {
-      "count": 6
-    }
-  },
   "src/components/CreateChampionshipModal.test.jsx": {
     "local/function-header-comment": {
       "count": 1
-    },
-    "local/no-comments-in-function": {
-      "count": 4
     }
   },
   "src/components/CreateExerciseTemplateModal.test.jsx": {
@@ -1165,16 +1157,6 @@
       "count": 1
     }
   },
-  "src/components/students/ImportPreviewTable.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
-  "src/components/students/ImportStudentsModal.jsx": {
-    "local/function-header-comment": {
-      "count": 6
-    }
-  },
   "src/components/students/LinkStudentModal.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1704,11 +1686,6 @@
     },
     "local/no-comments-in-function": {
       "count": 5
-    }
-  },
-  "src/hooks/useStudentImport.js": {
-    "local/function-header-comment": {
-      "count": 1
     }
   },
   "src/hooks/useStudentInvites.js": {
@@ -2263,7 +2240,7 @@
   },
   "src/pages/trainer/Students.jsx": {
     "local/function-header-comment": {
-      "count": 9
+      "count": 8
     },
     "local/no-comments-in-function": {
       "count": 5

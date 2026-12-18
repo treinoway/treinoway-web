@@ -29,7 +29,7 @@ const PAID_NOT_REFUNDED = 'O valor pago não é devolvido.';
 
 const BOUGHT_OUT_OF_GUARANTEE = 'Seu plano Pro começa em 30/03/2027 e não será renovado. O valor pago não é devolvido.';
 const BOUGHT_OUT_OF_GUARANTEE_NO_DATE = 'Seu plano Pro não será renovado. O valor pago não é devolvido.';
-const CURRENT_PAID = 'Cancelar assinatura? Você continua no Platinum até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.';
+const CURRENT_PAID = 'Cancelar assinatura? Você continua no Pro até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.';
 const FOUNDER_RULE = 'O preço de Fundador é perdido após 30 dias sem assinatura.';
 const PLAIN_SUCCESS = 'Assinatura cancelada.';
 
@@ -50,7 +50,7 @@ let showToast;
 const makeBoughtDuringBeta = (overrides = {}) => makeBetaPlan({
   pendingTier: 'PRO',
   billingCycle: 'MONTHLY',
-  priceAmount: 29.9,
+  priceAmount: 47.9,
   currentPeriodStart: '2027-03-30T00:00:00.000Z',
   currentPeriodEnd: '2027-04-30T00:00:00.000Z',
   betaEndsAt: '2027-03-01T02:59:59.000Z',

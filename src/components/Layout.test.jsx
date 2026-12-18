@@ -326,8 +326,8 @@ describe('Layout', () => {
   // iArnold sidebar link — plan-based gate
   // ---------------------------------------------------------------------------
 
-  it('shows iArnold sidebar link when aiActionsPerStudent > 0 (PLATINUM = 3)', () => {
-    setupTrainerWithAi({ aiActionsPerStudent: 3 });
+  it('shows iArnold sidebar link when aiActionsPerStudent > 0 (PRO = 5)', () => {
+    setupTrainerWithAi({ aiActionsPerStudent: 5 });
 
     renderWithRouter(
       <Layout>
@@ -1083,7 +1083,7 @@ describe('Layout', () => {
       expect(screen.getByText('Pro')).toBeInTheDocument();
     });
 
-    it('shows "Platinum" badge for PLATINUM tier', () => {
+    it('still shows the "Platinum" badge for a legacy PLATINUM tier, out of sale', () => {
       useAuth.mockReturnValue({
         user: { firstName: 'Ana', lastName: 'Lima', email: 'ana@example.com', platformPlan: { tier: 'PLATINUM', status: 'ACTIVE' } },
         logout: mockLogout,

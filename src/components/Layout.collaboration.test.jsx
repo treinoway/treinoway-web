@@ -206,5 +206,28 @@ describe('Layout — collaborations', () => {
       expect(nav.getByRole('link', { name: 'Campeonatos' })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/colaboradores');
     });
+
+    it('hides "Ranking de Constância" while acting without challenges access', () => {
+      mockUseCollaboration.mockReturnValue(actingAs(ANA));
+      renderLayout('/trainer/students');
+
+      expect(within(sidebar()).queryByRole('link', { name: 'Ranking de Constância' })).not.toBeInTheDocument();
+    });
+
+    it('shows "Ranking de Constância" while acting with challenges: view', () => {
+      mockUseCollaboration.mockReturnValue(actingAs(makeCollaboration({ permissions: makePermissions({ challenges: 'view' }) })));
+      renderLayout('/trainer/challenges');
+
+      const nav = within(sidebar());
+      expect(nav.getByRole('link', { name: 'Ranking de Constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
+      expect(nav.getByRole('link', { name: 'Campeonatos' })).toBeInTheDocument();
+    });
+
+    it('shows "Ranking de Constância" to a non-admin trainer on the own profile', () => {
+      mockUseCollaboration.mockReturnValue(notActing());
+      renderLayout('/');
+
+      expect(within(sidebar()).getByRole('link', { name: 'Ranking de Constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
+    });
   });
 });
