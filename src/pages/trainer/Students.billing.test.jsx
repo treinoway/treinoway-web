@@ -8,6 +8,8 @@ import { makeApiError, makeCatalog, RAW_SERVER_MESSAGE } from '../../test/platfo
 
 vi.mock('../../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAdmin: false }) }));
+
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   onNetworkError: vi.fn(() => vi.fn()),
