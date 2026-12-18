@@ -9,7 +9,9 @@ import LibraryListView from '../../components/LibraryListView';
 import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
+import { canAssignAnamnesis } from '../../utils/collaboration';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 
@@ -69,6 +71,9 @@ const TrainerAnamneses = () => {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { dialogProps, requestConfirm } = useConfirmDialog();
+  const { can } = useCollaboration();
+  const canEdit = can('anamneses', 'edit');
+  const canAssign = canAssignAnamnesis(can);
 
   const [anamneses, setAnamneses] = useState([]);
   const [status, setStatus] = useState('loading');
@@ -199,7 +204,7 @@ const TrainerAnamneses = () => {
 
   const buildRowMenuProps = (anamnesis) => {
     const extraItems = [
-      { label: 'Enviar para alunos', onClick: () => handleAssign(anamnesis) },
+      ...(canAssign ? [{ label: 'Enviar para alunos', onClick: () => handleAssign(anamnesis) }] : []),
       { label: 'Duplicar', onClick: () => handleCopy(anamnesis) },
     ];
     if (anamnesis.isGeneral) return { ariaLabel: `Opções de ${anamnesis.title}`, extraItems };
@@ -214,7 +219,7 @@ const TrainerAnamneses = () => {
 
   const openCreateForm = () => setFormState({ anamnesis: null });
   const isEmptyLibrary = anamneses.length === 0;
-  const canCreate = status === 'ready' && !isEmptyLibrary;
+  const canCreate = canEdit && status === 'ready' && !isEmptyLibrary;
 
   const filterCounts = Object.fromEntries(
     FILTERS.map(({ value }) => [value, anamneses.filter((a) => matchesFilter(a, value)).length]),
@@ -257,14 +262,14 @@ const TrainerAnamneses = () => {
           icon: FileText,
           title: 'Sem anamneses ainda',
           description: 'Crie o primeiro modelo de anamnese para aplicar aos seus alunos. Depois de salvar, você poderá adicionar seções e perguntas.',
-          actionLabel: 'Criar primeira anamnese',
-          onAction: openCreateForm,
+          actionLabel: canEdit ? 'Criar primeira anamnese' : undefined,
+          onAction: canEdit ? openCreateForm : undefined,
         }}
         toolbar={toolbar}
         nameLabel="Anamnese"
         columns={COLUMNS}
-        selectable
-        batch={deletableIds.length > 0 ? {
+        selectable={canEdit}
+        batch={canEdit && deletableIds.length > 0 ? {
           allSelected,
           selectedCount: selectedIds.length,
           onToggleSelectAll: () => setSelectedIds(allSelected ? [] : deletableIds),
@@ -278,7 +283,7 @@ const TrainerAnamneses = () => {
             key={anamnesis.id}
             title={anamnesis.title}
             cells={buildCells(anamnesis)}
-            selectable
+            selectable={canEdit}
             selectDisabled={anamnesis.isGeneral}
             selected={selectedIds.includes(anamnesis.id)}
             onToggleSelect={() => toggleSelect(anamnesis.id)}
@@ -287,7 +292,7 @@ const TrainerAnamneses = () => {
               : `Selecionar ${anamnesis.title}`}
             onOpen={() => navigate(`/trainer/anamneses/${anamnesis.id}`)}
             ariaLabel={`Abrir ${anamnesis.title}`}
-            rowMenuProps={buildRowMenuProps(anamnesis)}
+            rowMenuProps={canEdit ? buildRowMenuProps(anamnesis) : undefined}
           />
         ))}
       </LibraryListView>

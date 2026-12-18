@@ -23,9 +23,9 @@ NoPlanOfKindSheet.propTypes = { serviceKind: PropTypes.string.isRequired, onClos
 
 /**
  * StudentDetail "Assinatura" block plus its sheets and dialogs, rendered from
- * `useStudentSubscriptionManager`'s state. No API calls here.
+ * `useStudentSubscriptionManager`'s state; `readOnly` offers no mutation. No API calls here.
  */
-const StudentSubscriptionSection = ({ manager, onViewHistory }) => {
+const StudentSubscriptionSection = ({ manager, onViewHistory, readOnly = false }) => {
   const { paymentActions } = manager;
   const activePlans = manager.plans.filter((plan) => !plan.isArchived);
   const isOtherKindOnly = activePlans.length === 0 && Boolean(manager.serviceKind) && Boolean(manager.hasAnyPlan);
@@ -45,6 +45,7 @@ const StudentSubscriptionSection = ({ manager, onViewHistory }) => {
         onReplace={manager.openReplace}
         onCancel={manager.requestCancel}
         onViewHistory={onViewHistory}
+        readOnly={readOnly}
       />
 
       {manager.assignMode && isOtherKindOnly && (
@@ -109,6 +110,7 @@ StudentSubscriptionSection.propTypes = {
     handleConfirmCancel: PropTypes.func.isRequired,
   }).isRequired,
   onViewHistory: PropTypes.func.isRequired,
+  readOnly: PropTypes.bool,
 };
 
 export default StudentSubscriptionSection;

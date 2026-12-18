@@ -9,6 +9,7 @@ import {
   isEmailVerificationRequired,
 } from '../lib/emailVerificationGate';
 import API_BASE_URL from './baseUrl';
+import { COLLABORATION_HEADER, clearActiveCollaborationId, collaborationHeadersFor, handleActingRefusal } from './activeCollaboration';
 
 const BASE_URL = API_BASE_URL;
 
@@ -46,6 +47,19 @@ api.interceptors.request.use(
     return Promise.reject(error);
   }
 );
+
+// Sends the acting header on owner routes while acting, read per request; scrubs a stale one carried by a retried config.
+const attachCollaborationHeader = (config) => {
+  const actingId = collaborationHeadersFor(config.url)[COLLABORATION_HEADER];
+  if (actingId) {
+    config.headers[COLLABORATION_HEADER] = actingId;
+  } else {
+    delete config.headers[COLLABORATION_HEADER];
+  }
+  return config;
+};
+
+api.interceptors.request.use(attachCollaborationHeader);
 
 // Request interceptor to attach the device timezone (resolved per-request, never cached).
 // Guarded on the same auth source the Authorization interceptor uses, so it never leaks
@@ -89,6 +103,7 @@ export function clearAuthAndRedirect() {
   localStorage.removeItem('accessToken');
   localStorage.removeItem('refreshToken');
   localStorage.removeItem('user');
+  clearActiveCollaborationId();
   window.location.href = '/login';
 }
 
@@ -120,6 +135,12 @@ export function refreshAccessToken() {
   }
   return refreshPromise;
 }
+
+// Drops the acting state when the service refuses the collaboration a request carried (membership ended or owner plan inactive).
+const endActingIfRevoked = (error, request) => {
+  if (error.response?.status !== 403) return;
+  handleActingRefusal(request?.headers?.[COLLABORATION_HEADER], error.errorInfo?.messageCode);
+};
 
 // Response interceptor to handle token refresh and detect HTML responses
 api.interceptors.response.use(
@@ -175,6 +196,7 @@ api.interceptors.response.use(
     // Attach user-friendly message and structured error info
     error.userMessage = getErrorMessage(error);
     error.errorInfo = extractErrorInfo(error);
+    endActingIfRevoked(error, originalRequest);
 
     // Report only UNEXPECTED failures (5xx + network/transport) to Sentry.
     // Expected 4xx business/validation errors are skipped to avoid noise.

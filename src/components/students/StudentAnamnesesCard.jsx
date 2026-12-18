@@ -23,7 +23,7 @@ const buildMeta = (link, status) => {
 };
 
 const buildActions = (link, { onFill, onViewResponses }) => [
-  ...(canFillLink(link) ? [{ label: td('anamneses.fill'), onClick: () => onFill(link) }] : []),
+  ...(onFill && canFillLink(link) ? [{ label: td('anamneses.fill'), onClick: () => onFill(link) }] : []),
   ...(canViewLinkResponses(link) ? [{ label: td('anamneses.viewResponses'), onClick: () => onViewResponses(link) }] : []),
 ];
 
@@ -78,15 +78,17 @@ const AnamnesesEmpty = ({ onLink }) => (
       <p className="type-body-strong">{td('anamneses.emptyTitle')}</p>
       <p className="type-caption">{td('anamneses.emptyDescription')}</p>
     </div>
-    <button type="button" className="btn btn--primary" onClick={onLink}>
-      {td('anamneses.link')}
-    </button>
+    {onLink && (
+      <button type="button" className="btn btn--primary" onClick={onLink}>
+        {td('anamneses.link')}
+      </button>
+    )}
   </div>
 );
 
-AnamnesesEmpty.propTypes = { onLink: PropTypes.func.isRequired };
+AnamnesesEmpty.propTypes = { onLink: PropTypes.func };
 
-/** "Anamneses" card: linked questionnaires and their response status from GET /trainer/students/:id/anamneses. */
+/** "Anamneses" card: linked questionnaires and their response status from GET /trainer/students/:id/anamneses; without `onLink` it offers no "Vincular anamnese", without `onFill` no "Preencher com o aluno". */
 const StudentAnamnesesCard = ({ anamneses, loading, onViewAll, onLink, onFill, onViewResponses }) => {
   const preview = sortLinksByResponseStatus(anamneses).slice(0, PREVIEW_LIMIT);
   const hasLinks = preview.length > 0;
@@ -104,7 +106,7 @@ const StudentAnamnesesCard = ({ anamneses, loading, onViewAll, onLink, onFill, o
           >
             {td('anamneses.viewAll', { count: anamneses.length })}
           </button>
-          {hasLinks && (
+          {hasLinks && onLink && (
             <button type="button" className="btn btn--secondary" onClick={onLink}>
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
               {td('anamneses.link')}
@@ -129,8 +131,8 @@ StudentAnamnesesCard.propTypes = {
   anamneses: PropTypes.array.isRequired,
   loading: PropTypes.bool,
   onViewAll: PropTypes.func.isRequired,
-  onLink: PropTypes.func.isRequired,
-  onFill: PropTypes.func.isRequired,
+  onLink: PropTypes.func,
+  onFill: PropTypes.func,
   onViewResponses: PropTypes.func.isRequired,
 };
 

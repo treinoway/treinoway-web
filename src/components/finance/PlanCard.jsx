@@ -27,9 +27,9 @@ const buildSubtitle = (plan, recurrenceLabel, copy) => {
 /**
  * Plan card (section card): name + menu, "{recorrência} · {n} alunos", the
  * net price and the discount line. The subscriber count comes from the plan
- * list (`activeSubscriptionCount`) and is hidden when absent.
+ * list (`activeSubscriptionCount`) and is hidden when absent; `readOnly` drops the menu.
  */
-const PlanCard = ({ plan, onEdit, onArchiveToggle }) => {
+const PlanCard = ({ plan, onEdit, onArchiveToggle, readOnly = false }) => {
   const copy = useFinanceCopy();
   const recurrenceLabel = plan.recurrenceLabel || RECURRENCE_LABEL[plan.recurrence] || '';
   const menuItems = [
@@ -46,7 +46,7 @@ const PlanCard = ({ plan, onEdit, onArchiveToggle }) => {
         <h3 className="finance-plan-card__title type-h4" title={plan.name}>{plan.name}</h3>
         {copy.isDualRole && <ServiceTypeBadge serviceType={plan.serviceType} label={plan.serviceTypeLabel} />}
         {plan.isArchived && <Badge tone="neutral">{t('finance.plans.archivedBadge')}</Badge>}
-        <RowMenu ariaLabel={tf('finance.plans.menuAria', { name: plan.name })} extraItems={menuItems} />
+        {!readOnly && <RowMenu ariaLabel={tf('finance.plans.menuAria', { name: plan.name })} extraItems={menuItems} />}
       </div>
       <p className="finance-plan-card__meta type-caption">{buildSubtitle(plan, recurrenceLabel, copy)}</p>
       <PlanPrice entity={plan} />
@@ -74,6 +74,7 @@ PlanCard.propTypes = {
   }).isRequired,
   onEdit: PropTypes.func.isRequired,
   onArchiveToggle: PropTypes.func.isRequired,
+  readOnly: PropTypes.bool,
 };
 
 export default PlanCard;

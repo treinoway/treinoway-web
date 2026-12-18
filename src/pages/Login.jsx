@@ -6,8 +6,23 @@ import GoogleIcon from '../components/GoogleIcon';
 import AuthEmailField from '../components/AuthEmailField';
 import AuthLegalFooter from '../components/AuthLegalFooter';
 import PasswordField from '../components/PasswordField';
+import { COLLABORATION_TOKEN_PARAM, COLLABORATOR_INVITE_PATH } from '../constants/collaboration';
 
-// Login screen; a `?code=` from an old invite link is carried to /invite after sign-in.
+// Where the user goes after signing in: the collaborator invite, the beta invite or the dashboard.
+const resolveLoginDestination = ({ inviteCode, collaborationToken }) => {
+  if (collaborationToken) return `${COLLABORATOR_INVITE_PATH}?token=${encodeURIComponent(collaborationToken)}`;
+  if (inviteCode) return `/invite?code=${encodeURIComponent(inviteCode)}`;
+  return '/';
+};
+
+// "Criar conta" link, carrying the invite token or code the login came with.
+const resolveSignupLink = ({ inviteCode, collaborationToken }) => {
+  if (collaborationToken) return `/signup?${COLLABORATION_TOKEN_PARAM}=${encodeURIComponent(collaborationToken)}`;
+  if (inviteCode) return `/signup?code=${encodeURIComponent(inviteCode)}`;
+  return '/signup';
+};
+
+// Login screen; a `?code=` from an old invite link is carried to /invite, and a `?collaborationToken=` back to the collaborator invite, after sign-in.
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,9 +33,10 @@ const Login = () => {
   const [searchParams] = useSearchParams();
 
   const inviteCode = searchParams.get('code') || '';
-  const signupLink = inviteCode ? `/signup?code=${encodeURIComponent(inviteCode)}` : '/signup';
+  const collaborationToken = searchParams.get(COLLABORATION_TOKEN_PARAM) || '';
+  const signupLink = resolveSignupLink({ inviteCode, collaborationToken });
 
-  const resolveDestination = () => (inviteCode ? `/invite?code=${encodeURIComponent(inviteCode)}` : '/');
+  const resolveDestination = () => resolveLoginDestination({ inviteCode, collaborationToken });
 
   const { startGoogleAuth, isExchanging } = useGoogleAuth({
     loginWithGoogle,

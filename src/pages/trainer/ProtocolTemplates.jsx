@@ -9,6 +9,7 @@ import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
 import Select from '../../components/Select';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLibraryList from '../../hooks/useLibraryList';
 import { PROTOCOL_TYPE_OPTIONS, getProtocolTypeLabel } from '../../constants/protocolTypes';
@@ -89,7 +90,8 @@ const ProtocolTemplates = () => {
   // so it only shows with no active filters.
   const showDraftRow = !!visibleDraft && !hasActiveFilters;
   const isEmptyLibrary = list.total === 0 && !visibleDraft && !hasActiveFilters;
-  const canCreate = list.status === 'ready' && !isEmptyLibrary;
+  const canEdit = useCollaboration().can('library', 'edit');
+  const canCreate = canEdit && list.status === 'ready' && !isEmptyLibrary;
 
   const goToNew = () => navigate(NEW_ROUTINE_PATH);
 
@@ -184,15 +186,15 @@ const ProtocolTemplates = () => {
           icon: ClipboardList,
           title: 'Sem rotinas ainda',
           description: 'Comece pelo treino, não pelo dia: crie o Treino A, B, C… O dia da semana é opcional e você atribui depois.',
-          actionLabel: 'Criar primeira rotina',
-          onAction: goToNew,
+          actionLabel: canEdit ? 'Criar primeira rotina' : undefined,
+          onAction: canEdit ? goToNew : undefined,
         }}
         toolbar={toolbar}
         refetching={list.refetching}
         nameLabel="Rotina"
         columns={COLUMNS}
-        selectable
-        batch={list.items.length > 0 ? {
+        selectable={canEdit}
+        batch={canEdit && list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
           onToggleSelectAll: list.toggleSelectAll,
@@ -216,13 +218,13 @@ const ProtocolTemplates = () => {
             title={template.name}
             titleBadge={buildExampleBadge(template)}
             cells={buildTemplateCells(template)}
-            selectable
+            selectable={canEdit}
             selected={list.selectedIds.includes(template.id)}
             onToggleSelect={() => list.toggleSelect(template.id)}
             selectAriaLabel={`Selecionar ${template.name}`}
             onOpen={() => navigate(`/trainer/routines/${template.id}`)}
             ariaLabel={`Abrir rotina ${template.name}`}
-            rowMenuProps={{
+            rowMenuProps={canEdit ? {
               ariaLabel: `Ações da rotina ${template.name}`,
               onEdit: () => navigate(`/trainer/routines/${template.id}/edit`),
               onDelete: () => list.deleteOne({
@@ -230,7 +232,7 @@ const ProtocolTemplates = () => {
                 message: `Excluir "${template.name}"? Esta ação não pode ser desfeita.`,
                 successMessage: 'Rotina excluída.',
               }),
-            }}
+            } : undefined}
           />
         ))}
       </LibraryListView>

@@ -7,6 +7,7 @@ import LibraryListView from '../../components/LibraryListView';
 import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLibraryList from '../../hooks/useLibraryList';
 import { getYoutubeVideoId } from '../../utils/youtube';
@@ -64,7 +65,9 @@ const AdvancedTechniques = () => {
   const hasActiveFilters = !!list.q;
   const hasOwnTechniques = list.items.some((technique) => !technique.isSystem);
   const showOwnHint = list.status === 'ready' && !hasActiveFilters && !hasOwnTechniques;
-  const canCreate = list.status === 'ready';
+  const canEditOwn = (technique) => canEdit && !technique.isSystem;
+  const canEdit = useCollaboration().can('library', 'edit');
+  const canCreate = canEdit && list.status === 'ready';
 
   const toolbar = (
     <LibraryFilterBar
@@ -117,16 +120,16 @@ const AdvancedTechniques = () => {
             cells={buildCells(technique, isAdmin)}
             onOpen={() => handleOpen(technique)}
             ariaLabel={`Abrir técnica ${technique.name}`}
-            rowMenuProps={technique.isSystem ? undefined : {
+            rowMenuProps={canEditOwn(technique) ? {
               ariaLabel: `Ações da técnica ${technique.name}`,
               onEdit: () => handleOpen(technique),
               onDelete: () => handleDelete(technique),
-            }}
+            } : undefined}
           />
         ))}
       </LibraryListView>
 
-      {showOwnHint && (
+      {showOwnHint && canEdit && (
         <div className="library-own-hint">
           <p className="library-own-hint__text">Você ainda não criou técnicas próprias.</p>
           <button type="button" className="btn btn--secondary" onClick={handleCreate}>

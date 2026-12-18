@@ -17,6 +17,8 @@ import useAnamnesisMutationError from '../../hooks/useAnamnesisMutationError';
 import useSectionReorder from '../../hooks/useSectionReorder';
 import { EDITOR_TABS } from '../../constants/anamnesisEditor';
 import { sortSections, deriveEditorView } from '../../utils/anamnesisEditor';
+import { canAssignAnamnesis } from '../../utils/collaboration';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 
 const TAB_ITEMS = [
   { id: EDITOR_TABS.OUTLINE, label: 'Seções' },
@@ -69,6 +71,7 @@ const useEditorState = ({ anamnesis, setAnamnesis, refetch, setActiveTab }) => {
 /** Three-panel editor (outline / canvas / question types) of a loaded anamnesis. */
 const AnamnesisEditorWorkspace = ({ anamnesis, setAnamnesis, refetch }) => {
   const navigate = useNavigate();
+  const canAssign = canAssignAnamnesis(useCollaboration().can);
   const [activeTab, setActiveTab] = useState(EDITOR_TABS.OUTLINE);
   const [showPreview, setShowPreview] = useState(false);
   const state = useEditorState({ anamnesis, setAnamnesis, refetch, setActiveTab });
@@ -77,6 +80,9 @@ const AnamnesisEditorWorkspace = ({ anamnesis, setAnamnesis, refetch }) => {
   const sections = sortSections(anamnesis.sections);
   const isGeneral = Boolean(anamnesis.isGeneral);
   const view = deriveEditorView(sections, selection.selectedSectionId, selection.selectedQuestionId);
+  const handleAssign = () => navigate(`/trainer/anamneses/${anamnesis.id}/assign`, {
+    state: { from: `/trainer/anamneses/${anamnesis.id}` },
+  });
 
   return (
     <>
@@ -86,9 +92,7 @@ const AnamnesisEditorWorkspace = ({ anamnesis, setAnamnesis, refetch }) => {
         forking={versions.forking}
         copying={versions.copying}
         onPreview={() => setShowPreview(true)}
-        onAssign={() => navigate(`/trainer/anamneses/${anamnesis.id}/assign`, {
-          state: { from: `/trainer/anamneses/${anamnesis.id}` },
-        })}
+        onAssign={canAssign ? handleAssign : undefined}
         onFork={versions.handleFork}
         onCopy={versions.handleCopy}
       />
