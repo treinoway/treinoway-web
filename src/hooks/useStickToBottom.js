@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { getPageScroller } from '../utils/pageScroller';
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
@@ -12,6 +13,8 @@ const useStickToBottom = ({ threshold = 80 } = {}) => {
   const bottomRef = useRef(null);
 
   const getScrollInfo = useCallback(() => {
+    const scroller = getPageScroller();
+    if (scroller) return { distanceFromBottom: scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight };
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
     const windowHeight = window.innerHeight;
     const docHeight = document.documentElement.scrollHeight;
@@ -33,7 +36,8 @@ const useStickToBottom = ({ threshold = 80 } = {}) => {
       if (bottomRef.current) {
         bottomRef.current.scrollIntoView({ behavior, block: 'end' });
       } else {
-        window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+        const scroller = getPageScroller();
+        (scroller ?? window).scrollTo({ top: (scroller ?? document.documentElement).scrollHeight, behavior });
       }
 
       setIsNearBottom(true);
@@ -53,9 +57,12 @@ const useStickToBottom = ({ threshold = 80 } = {}) => {
   }, [getScrollInfo, threshold]);
 
   useEffect(() => {
+    const scroller = getPageScroller();
     window.addEventListener('scroll', onScroll, { passive: true });
+    scroller?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
+      scroller?.removeEventListener('scroll', onScroll);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }

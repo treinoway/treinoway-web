@@ -49,27 +49,26 @@ afterEach(() => {
   globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
 });
 
-describe('PAN-61 App routes: Ranking de Constância rollout gate', () => {
-  it('PAN-61 redirects a non-admin trainer on production from /trainer/consistency-ranking to the dashboard', () => {
+describe('App routes: Ranking de Constância open to every trainer', () => {
+  it('renders the ranking page for a non-admin trainer on production', () => {
     mockRoles(['TRAINER']);
     visit('app.teufit.com.br', '/trainer/consistency-ranking');
 
     render(<App />);
 
-    expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
-    expect(screen.queryByText('Consistency Ranking Page')).not.toBeInTheDocument();
-    expect(window.location.pathname).toBe('/');
+    expect(screen.getByText('Consistency Ranking Page')).toBeInTheDocument();
+    expect(screen.queryByText('Dashboard Page')).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/trainer/consistency-ranking');
   });
 
-  it('PAN-61 redirects a non-admin trainer on production from /trainer/consistency-ranking/settings to the dashboard', () => {
+  it('renders the settings page for a non-admin trainer on production', () => {
     mockRoles(['TRAINER']);
     visit('app.teufit.com.br', '/trainer/consistency-ranking/settings');
 
     render(<App />);
 
-    expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
-    expect(screen.queryByText('Consistency Ranking Settings Page')).not.toBeInTheDocument();
-    expect(window.location.pathname).toBe('/');
+    expect(screen.getByText('Consistency Ranking Settings Page')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/trainer/consistency-ranking/settings');
   });
 
   it('PAN-61 renders the ranking page for an admin on production', () => {

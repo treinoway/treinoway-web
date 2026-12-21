@@ -71,6 +71,7 @@ const InviteStatusFilter = ({ value, onChange }) => (
       }))}
       value={value}
       onChange={onChange}
+      wrap
     />
   </div>
 );

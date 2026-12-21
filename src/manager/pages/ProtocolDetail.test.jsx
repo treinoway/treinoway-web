@@ -120,9 +120,9 @@ describe('ProtocolDetail', () => {
     expect(within(table).getByText('12/12/12')).toBeInTheDocument();
     expect(within(table).getByText('40 kg')).toBeInTheDocument();
     expect(within(table).getByText('12 kg')).toBeInTheDocument();
-    expect(within(table).getByText('90s')).toBeInTheDocument();
-    expect(within(table).getByText('60s')).toBeInTheDocument();
-    expect(within(table).getByText('Controle a descida')).toBeInTheDocument();
+    expect(within(table).getAllByText('90s').length).toBeGreaterThan(0);
+    expect(within(table).getAllByText('60s').length).toBeGreaterThan(0);
+    expect(within(table).getAllByText('Controle a descida').length).toBeGreaterThan(0);
     expect(cards[1].querySelector('table.admin-table')).toBeInTheDocument();
     expect(within(cards[1]).getByText('Remada curvada')).toBeInTheDocument();
     expect(within(cards[1]).getAllByText('—').length).toBeGreaterThanOrEqual(1);

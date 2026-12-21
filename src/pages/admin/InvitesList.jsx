@@ -20,7 +20,6 @@ import { formatDateForDisplay } from '../../utils/dateFormat';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
-const MAGIC_LINK_BASE = 'https://teufit.com.br/invite?code=';
 
 const STATUS_FILTER_VALUES = ['pending', 'accepted', 'revoked', 'expired'];
 
@@ -32,7 +31,7 @@ const STATUS_BADGE_TONE = {
 };
 
 // Builds the shareable invite link for a code.
-const buildMagicLink = (code) => `${MAGIC_LINK_BASE}${code}`;
+const buildMagicLink = (code) => `${window.location.origin}/invite?code=${code}`;
 
 // Label + value + copy button for the freshly created invite.
 const CopyField = ({ label, value, copyLabel, onCopy, isCode = false }) => (
@@ -179,6 +178,13 @@ InviteFilters.propTypes = {
   onEmailChange: PropTypes.func.isRequired,
 };
 
+// Date line under the email on mobile: expiry while pending, acceptance once accepted, otherwise the send date.
+const mobileDateLine = (invite) => {
+  if (invite.status === 'pending') return tf('adminInvites.mobileExpires', { date: formatDateForDisplay(invite.expiresAt) });
+  if (invite.status === 'accepted') return tf('adminInvites.mobileAccepted', { date: formatDateForDisplay(invite.acceptedAt) });
+  return tf('adminInvites.mobileSent', { date: formatDateForDisplay(invite.createdAt) });
+};
+
 // One invite row; only pending invites can be revoked or copied.
 const InviteRow = ({ invite, onRevoke, onCopy }) => {
   const extraItems = invite.code
@@ -191,9 +197,7 @@ const InviteRow = ({ invite, onRevoke, onCopy }) => {
     <tr>
       <td>
         <span className="type-body-strong">{invite.email}</span>
-        <span className="table-col-mobile-only admin-table__sub type-caption">
-          {formatDateForDisplay(invite.createdAt)}
-        </span>
+        <span className="table-col-mobile-only admin-table__sub type-caption">{mobileDateLine(invite)}</span>
       </td>
       <td><Badge tone={STATUS_BADGE_TONE[invite.status] || 'neutral'}>{invite.statusLabel}</Badge></td>
       <td className="table-col-desktop-only">{formatDateForDisplay(invite.createdAt)}</td>

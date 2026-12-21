@@ -326,8 +326,8 @@ describe('Layout', () => {
   // iArnold sidebar link — plan-based gate
   // ---------------------------------------------------------------------------
 
-  it('shows iArnold sidebar link when aiActionsPerStudent > 0 (PLATINUM = 3)', () => {
-    setupTrainerWithAi({ aiActionsPerStudent: 3 });
+  it('shows iArnold sidebar link when aiActionsPerStudent > 0 (PRO = 5)', () => {
+    setupTrainerWithAi({ aiActionsPerStudent: 5 });
 
     renderWithRouter(
       <Layout>
@@ -957,16 +957,17 @@ describe('Layout', () => {
       });
     };
 
-    it('shows the Administração section with its four links for admins', () => {
+    it('shows the Administração section with the single Manager link for admins', () => {
       setupRoles(['ADMIN']);
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
       const sidebar = document.querySelector('.sidebar');
       expect(within(sidebar).getByText('Administração')).toBeInTheDocument();
-      expect(within(sidebar).getByRole('link', { name: 'Convites do beta' })).toHaveAttribute('href', '/admin/invites');
-      expect(within(sidebar).getByRole('link', { name: 'Trainers e planos' })).toHaveAttribute('href', '/admin/trainers');
-      expect(within(sidebar).getByRole('link', { name: 'Uso do iArnold' })).toHaveAttribute('href', '/admin/ai-usage');
-      expect(within(sidebar).getByRole('link', { name: 'Tutoriais' })).toHaveAttribute('href', '/admin/tutorials');
+      expect(within(sidebar).getByRole('link', { name: /^Manager/ })).toHaveAttribute('href', '/manager');
+      expect(within(sidebar).queryByRole('link', { name: 'Convites do beta' })).not.toBeInTheDocument();
+      expect(within(sidebar).queryByRole('link', { name: 'Trainers e planos' })).not.toBeInTheDocument();
+      expect(within(sidebar).queryByRole('link', { name: 'Uso do iArnold' })).not.toBeInTheDocument();
+      expect(within(sidebar).queryByRole('link', { name: 'Tutoriais' })).not.toBeInTheDocument();
     });
 
     it('renders Administração before Treinador for an admin trainer', () => {
@@ -984,8 +985,7 @@ describe('Layout', () => {
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
       expect(screen.queryByText('Administração')).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Convites do beta' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Tutoriais' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^Manager/ })).not.toBeInTheDocument();
     });
   });
 
@@ -1013,39 +1013,44 @@ describe('Layout', () => {
       expect(screen.queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
 
-    it('turns the mobile Perfil item into a menu with Meu Perfil and Como usar for trainers', async () => {
+    it('turns the mobile Perfil item into a sheet with Meu Perfil and Como usar for trainers', async () => {
       setupRoles(['TRAINER']);
       const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
-      expect(within(bottomNav).queryByRole('menuitem', { name: 'Como usar' })).not.toBeInTheDocument();
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
 
-      expect(within(bottomNav).getByRole('menuitem', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
-      expect(within(bottomNav).getByRole('menuitem', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).getByRole('link', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
     });
 
-    it('closes the mobile Perfil menu after choosing Como usar', async () => {
+    it('closes the mobile Perfil sheet after choosing Como usar', async () => {
       setupRoles(['TRAINER']);
       const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
-      await user.click(within(bottomNav).getByRole('menuitem', { name: 'Como usar' }));
+      await user.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Como usar' }));
 
-      expect(within(bottomNav).queryByRole('menuitem', { name: 'Como usar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('keeps the mobile Perfil item a plain link to /profile for non-trainers', () => {
-      setupRoles([]);
+    it('opens the Perfil sheet for non-trainers too, without Como usar', async () => {
+      setupRoles(['ADMIN']);
+      const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
-      const bottomNav = document.querySelector('.bottom-nav');
-      expect(within(bottomNav).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
-      expect(within(bottomNav).queryByRole('button', { name: 'Perfil' })).not.toBeInTheDocument();
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+      await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
+
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
   });
 
@@ -1078,7 +1083,7 @@ describe('Layout', () => {
       expect(screen.getByText('Pro')).toBeInTheDocument();
     });
 
-    it('shows "Platinum" badge for PLATINUM tier', () => {
+    it('still shows the "Platinum" badge for a legacy PLATINUM tier, out of sale', () => {
       useAuth.mockReturnValue({
         user: { firstName: 'Ana', lastName: 'Lima', email: 'ana@example.com', platformPlan: { tier: 'PLATINUM', status: 'ACTIVE' } },
         logout: mockLogout,

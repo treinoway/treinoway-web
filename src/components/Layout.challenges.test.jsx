@@ -61,13 +61,13 @@ describe('Layout', () => {
     expect(screen.getByRole('link', RANKING_LINK)).not.toHaveClass('sidebar-link--active');
   });
 
-  it('CAMP-69 keeps Campeonatos in the menu of a non-admin trainer in production', () => {
+  it('shows Campeonatos and the ranking in the menu of a non-admin trainer in production', () => {
     mockRoles(['TRAINER']);
     globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
 
     renderWithRouter(<Layout><span>Content</span></Layout>);
 
     expect(screen.getByRole('link', CHALLENGES_LINK)).toHaveAttribute('href', '/trainer/challenges');
-    expect(screen.queryByRole('link', RANKING_LINK)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', RANKING_LINK)).toHaveAttribute('href', '/trainer/consistency-ranking');
   });
 });

@@ -45,7 +45,7 @@ const trainerBruno = {
   subscriptionStatus: 'ACTIVE',
   hasAsaasSubscription: true,
   activeStudents: 12,
-  studentCap: 20,
+  studentCap: 50,
 };
 
 const trainerCarla = {
@@ -135,7 +135,7 @@ describe('TrainersList', () => {
     await waitFor(() => screen.getByText('Ana Silva'));
 
     expect(within(getRow('Ana Silva')).getByText('2 / 3')).toBeInTheDocument();
-    expect(within(getRow('bruno@example.com')).getByText('12 / 20')).toBeInTheDocument();
+    expect(within(getRow('bruno@example.com')).getByText('12 / 50')).toBeInTheDocument();
     expect(within(getRow('Carla Souza')).getByText('150 / Ilimitado')).toBeInTheDocument();
   });
 
@@ -192,28 +192,28 @@ describe('TrainersList', () => {
         data: {
           trainerId: 'trainer-1',
           previousTier: 'FREE',
-          tier: 'PLATINUM',
+          tier: 'PRO',
           changed: true,
           subscriptionStatus: 'ACTIVE',
           hasAsaasSubscription: false,
           activeStudents: 2,
-          studentCap: 80,
+          studentCap: 50,
         },
       });
       renderWithRouter(<TrainersList />);
 
       const dialog = await openChangeDialog(user, 'Ana Silva');
-      await selectOption(user, within(dialog).getByRole('combobox', { name: 'Novo plano' }), 'PLATINUM');
+      await selectOption(user, within(dialog).getByRole('combobox', { name: 'Novo plano' }), 'PRO');
       await user.click(within(dialog).getByRole('button', { name: 'Confirmar alteração' }));
 
       await waitFor(() => {
-        expect(api.patch).toHaveBeenCalledWith('/admin/trainers/trainer-1/platform-plan', { tier: 'PLATINUM' });
+        expect(api.patch).toHaveBeenCalledWith('/admin/trainers/trainer-1/platform-plan', { tier: 'PRO' });
       });
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
-      expect(within(getRow('Ana Silva')).getByText('Platinum')).toBeInTheDocument();
-      expect(within(getRow('Ana Silva')).getByText('2 / 80')).toBeInTheDocument();
+      expect(within(getRow('Ana Silva')).getByText('Pro')).toBeInTheDocument();
+      expect(within(getRow('Ana Silva')).getByText('2 / 50')).toBeInTheDocument();
       expect(mockShowToast).toHaveBeenCalledWith('Plano alterado com sucesso.', 'success');
     });
 
@@ -282,7 +282,7 @@ describe('TrainersList', () => {
 
       expect(within(dialog).queryByText(downgradeWarning)).not.toBeInTheDocument();
 
-      await selectOption(user, select, 'PLATINUM');
+      await selectOption(user, select, 'DIAMOND');
       expect(within(dialog).queryByText(downgradeWarning)).not.toBeInTheDocument();
 
       await selectOption(user, select, 'FREE');

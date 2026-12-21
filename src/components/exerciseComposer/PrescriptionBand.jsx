@@ -14,6 +14,7 @@ const RestGroup = ({ restInterval, onFieldChange, onRestChip }) => {
           id="composer-rest"
           className="input"
           type="number"
+          inputMode="numeric"
           min="0"
           value={restInterval}
           onChange={(e) => onFieldChange('restInterval', e.target.value)}
@@ -69,6 +70,7 @@ const LoadGroup = ({ hasLoad, suggestedLoad, onFieldChange, onLoadToggle }) => (
             id="composer-load"
             className="input"
             type="number"
+            inputMode="decimal"
             min="0"
             step="0.5"
             value={suggestedLoad}

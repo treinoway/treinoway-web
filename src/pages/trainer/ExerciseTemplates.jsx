@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, Plus } from 'lucide-react';
+import Badge from '../../components/ds/Badge';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import LibraryPageHeader from '../../components/LibraryPageHeader';
 import LibraryListView from '../../components/LibraryListView';
@@ -25,15 +26,37 @@ const TYPE_FILTERS = [
   ...EXERCISE_TYPE_OPTIONS,
 ];
 
-const buildBadges = (template) => {
+const COLUMNS = [
+  { key: 'type', label: 'Tipo' },
+  { key: 'media', label: 'Mídia' },
+];
+
+const VISIBILITY_COLUMN = { key: 'visibility', label: 'Visibilidade' };
+
+// Table columns: "Visibilidade" only for admins, the only ones who can publish items.
+const buildColumns = (isAdmin) => (isAdmin ? [...COLUMNS, VISIBILITY_COLUMN] : COLUMNS);
+
+// Media badges of an exercise ("Vídeo" and/or "GIF"), or null (rendered as "—") when it has none.
+const buildMediaCell = (template) => {
   const hasVideo = !!template.videoFileUrl || !!getYoutubeVideoId(template.videoUrl);
+  const hasGif = shouldShowGif(template);
+  if (!hasVideo && !hasGif) return null;
+  return (
+    <span className="library-table__badges">
+      {hasVideo && <Badge tone="neutral">Vídeo</Badge>}
+      {hasGif && <Badge tone="neutral">GIF</Badge>}
+    </span>
+  );
+};
+
+// Table cells of an exercise template, keyed by column (visibility only for admins).
+const buildCells = (template, isAdmin) => {
   const typeLabel = template.type ? getExerciseTypeLabel(template.type) : null;
-  return [
-    typeLabel && { label: typeLabel, tone: 'brand' },
-    template.isPublic && { label: 'Público', tone: 'success' },
-    hasVideo && { label: 'Vídeo', tone: 'neutral' },
-    shouldShowGif(template) && { label: 'GIF', tone: 'neutral' },
-  ].filter(Boolean);
+  return {
+    type: typeLabel ? <Badge tone="brand">{typeLabel}</Badge> : null,
+    media: buildMediaCell(template),
+    ...(isAdmin && { visibility: template.isPublic ? <Badge tone="success">Público</Badge> : null }),
+  };
 };
 
 const ExerciseTemplates = () => {
@@ -103,6 +126,9 @@ const ExerciseTemplates = () => {
         }}
         toolbar={toolbar}
         refetching={list.refetching}
+        nameLabel="Exercício"
+        columns={buildColumns(isAdmin)}
+        selectable
         batch={list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
@@ -124,7 +150,7 @@ const ExerciseTemplates = () => {
           <LibraryListRow
             key={template.id}
             title={template.name}
-            badges={buildBadges(template)}
+            cells={buildCells(template, isAdmin)}
             selectable
             selectDisabled={!canDeleteTemplate(template, isAdmin)}
             selected={list.selectedIds.includes(template.id)}

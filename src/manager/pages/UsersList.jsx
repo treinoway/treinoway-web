@@ -30,7 +30,7 @@ const UserRow = ({ user, onOpen }) => {
         </button>
         <span className="table-col-mobile-only admin-table__sub type-caption">{user.email}</span>
       </td>
-      <td className="table-col-desktop-only">{user.email}</td>
+      <td className="table-col-desktop-only admin-table__email">{user.email}</td>
       <td>
         <RoleBadges roles={user.roles} isStudent={user.isStudent} deletedAt={user.deletedAt} />
       </td>

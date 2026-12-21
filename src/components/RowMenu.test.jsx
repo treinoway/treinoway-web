@@ -258,3 +258,27 @@ describe('RowMenu triggerDisabled', () => {
     expect(screen.getByRole('button', { name: 'Item' })).toHaveAttribute('title', 'Motivo');
   });
 });
+
+describe('RowMenu mouse open then Tab', () => {
+  it('Tab with focus still on the trigger closes a menu opened by mouse, running no action', async () => {
+    const user = userEvent.setup();
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    const onResend = vi.fn();
+    render(<RowMenu ariaLabel="Ações" onEdit={onEdit} onDelete={onDelete} extraItems={[{ label: 'Reenviar', onClick: onResend }]} />);
+    const trigger = screen.getByRole('button', { name: 'Ações' });
+
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveFocus();
+
+    await user.tab();
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(onResend).not.toHaveBeenCalled();
+  });
+});

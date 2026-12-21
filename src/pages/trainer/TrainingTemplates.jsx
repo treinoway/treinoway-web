@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Dumbbell, Plus } from 'lucide-react';
 import Select from '../../components/Select';
 import RowMenu from '../../components/RowMenu';
+import Badge from '../../components/ds/Badge';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import LibraryPageHeader from '../../components/LibraryPageHeader';
 import LibraryListView from '../../components/LibraryListView';
@@ -25,6 +26,26 @@ const ALL_FILTER = 'all';
 
 // Public templates belong to the shared library: only admins may delete them.
 const canDeleteTemplate = (template, isAdmin) => isAdmin || !template.isPublic;
+
+const COLUMNS = [
+  { key: 'category', label: 'Categoria' },
+  { key: 'segment', label: 'Segmento' },
+];
+
+const VISIBILITY_COLUMN = { key: 'visibility', label: 'Visibilidade' };
+
+// Table columns: "Visibilidade" only for admins, the only ones who can publish items.
+const buildColumns = (isAdmin) => (isAdmin ? [...COLUMNS, VISIBILITY_COLUMN] : COLUMNS);
+
+// Badge for a categorical label, or null (rendered as "—") when the label is missing.
+const buildLabelBadge = (label, tone) => (label ? <Badge tone={tone}>{label}</Badge> : null);
+
+// Table cells of a training template, keyed by column (visibility only for admins).
+const buildCells = (template, isAdmin) => ({
+  category: buildLabelBadge(CATEGORY_LABEL[template.category], 'brand'),
+  segment: buildLabelBadge(BODY_SEGMENT_LABEL[template.bodySegment], 'neutral'),
+  ...(isAdmin && { visibility: template.isPublic ? <Badge tone="success">Público</Badge> : null }),
+});
 
 const CATEGORY_FILTERS = [
   { value: ALL_FILTER, label: 'Todos' },
@@ -90,12 +111,6 @@ const TrainingTemplates = () => {
     />
   );
 
-  const buildBadges = (template) => [
-    CATEGORY_LABEL[template.category] && { label: CATEGORY_LABEL[template.category], tone: 'brand' },
-    BODY_SEGMENT_LABEL[template.bodySegment] && { label: BODY_SEGMENT_LABEL[template.bodySegment], tone: 'neutral' },
-    template.isPublic && { label: 'Público', tone: 'success' },
-  ].filter(Boolean);
-
   return (
     <div>
       <LibraryPageHeader
@@ -124,6 +139,9 @@ const TrainingTemplates = () => {
         }}
         toolbar={toolbar}
         refetching={list.refetching}
+        nameLabel="Treino"
+        columns={buildColumns(isAdmin)}
+        selectable
         batch={list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
@@ -145,7 +163,7 @@ const TrainingTemplates = () => {
           <LibraryListRow
             key={template.id}
             title={template.name}
-            badges={buildBadges(template)}
+            cells={buildCells(template, isAdmin)}
             selectable
             selectDisabled={!canDeleteTemplate(template, isAdmin)}
             selected={list.selectedIds.includes(template.id)}

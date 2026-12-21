@@ -47,7 +47,25 @@ const HeaderRow = ({ columns }) => (
 
 HeaderRow.propTypes = { columns: PropTypes.arrayOf(PropTypes.array).isRequired };
 
-// One logged set row; RPE, rest and notes are hidden on mobile.
+// RPE, rest and notes of a set repeated under its status on mobile, where their columns are hidden.
+const SetMobileDetails = ({ set }) => {
+  const figures = [
+    set.rpe != null && `${t('manager.session.colRpe')} ${set.rpe}`,
+    set.restSeconds != null && `${t('manager.session.colRest')} ${formatRest(set.restSeconds)}`,
+  ].filter(Boolean);
+  return (
+    <>
+      {figures.length > 0 && (
+        <span className="table-col-mobile-only admin-table__sub type-caption">{figures.join(' · ')}</span>
+      )}
+      {set.notes && <span className="table-col-mobile-only admin-table__sub type-caption">{set.notes}</span>}
+    </>
+  );
+};
+
+SetMobileDetails.propTypes = { set: PropTypes.object.isRequired };
+
+// One logged set row; RPE, rest and notes move under the status on mobile.
 const SetRow = ({ set }) => (
   <tr>
     <td className="admin-table__number">{set.setNumber}</td>
@@ -59,6 +77,7 @@ const SetRow = ({ set }) => (
       <Badge tone={set.completed ? 'success' : 'neutral'}>
         {t(`manager.session.setStatus.${set.completed ? 'completed' : 'incomplete'}`)}
       </Badge>
+      <SetMobileDetails set={set} />
     </td>
     <td className={DESKTOP_ONLY}>{formatValue(set.notes)}</td>
   </tr>

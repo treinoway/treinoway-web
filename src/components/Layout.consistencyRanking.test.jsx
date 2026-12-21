@@ -44,15 +44,14 @@ afterEach(() => {
   globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
 });
 
-describe('PAN-61 Layout: Ranking de Constância rollout gate', () => {
-  it('PAN-61 hides the ranking link from a non-admin trainer on the production hostname', () => {
+describe('Layout: Ranking de Constância link for every trainer', () => {
+  it('shows the ranking link to a non-admin trainer on the production hostname', () => {
     mockRoles(['TRAINER']);
     setProductionHostname();
 
     renderWithRouter(<Layout><span>Content</span></Layout>);
 
-    expect(screen.getAllByRole('link', { name: 'Meus Alunos' }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', RANKING_LINK)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', RANKING_LINK)).toHaveAttribute('href', '/trainer/consistency-ranking');
   });
 
   it('PAN-61 shows the ranking link to an admin trainer on the production hostname', () => {

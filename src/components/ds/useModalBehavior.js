@@ -13,10 +13,28 @@ const restoreFocus = (previouslyFocused, fallbackSelector) => {
   if (target && typeof target.focus === 'function') target.focus();
 };
 
+let scrollLockCount = 0;
+let overflowBeforeLock = '';
+
+// Locks the page scroll behind overlays; stacked overlays share one lock, released when the last one closes.
+const lockBodyScroll = () => {
+  if (scrollLockCount === 0) {
+    overflowBeforeLock = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  scrollLockCount += 1;
+};
+
+// Releases one overlay's hold on the page scroll, restoring the original overflow after the last one.
+const unlockBodyScroll = () => {
+  scrollLockCount = Math.max(0, scrollLockCount - 1);
+  if (scrollLockCount === 0) document.body.style.overflow = overflowBeforeLock;
+};
+
 /**
  * Modal a11y: close on Escape (only while focus is inside `containerRef`, so stacked
  * dialogs do not close each other), trap Tab inside `containerRef`, focus the container
- * on open and restore focus on close (to the opener, else to `returnFocusSelector`).
+ * on open and restore focus on close (to the opener, else to `returnFocusSelector`), and lock the page scroll while open.
  */
 const useModalBehavior = (containerRef, onClose, { returnFocusSelector } = {}) => {
   // Keep the latest handler without re-running the effect (which would steal focus on every render).
@@ -55,8 +73,10 @@ const useModalBehavior = (containerRef, onClose, { returnFocusSelector } = {}) =
     };
 
     document.addEventListener('keydown', handleKeyDown);
+    lockBodyScroll();
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      unlockBodyScroll();
       restoreFocus(previouslyFocused, returnFocusSelectorRef.current);
     };
   }, [containerRef]);

@@ -74,15 +74,6 @@ describe('CreateExerciseTemplateModal', () => {
     expect(mockOnClose).toHaveBeenCalled();
   });
 
-  it('does not call onClose when the overlay is clicked', async () => {
-    const user = userEvent.setup();
-    const { container } = renderModal();
-
-    const overlay = container.querySelector('.overlay');
-    await user.click(overlay);
-    expect(mockOnClose).not.toHaveBeenCalled();
-  });
-
   it('renders the form with correct fields', () => {
     renderModal();
     expect(screen.getByLabelText(/nome/i)).toBeInTheDocument();

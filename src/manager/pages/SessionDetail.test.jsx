@@ -116,6 +116,13 @@ const renderSession = () =>
     </MemoryRouter>
   );
 
+// Text of a table cell without its mobile-only repeat line (table-col-mobile-only).
+const cellTextWithoutMobileLine = (cell) => {
+  const copy = cell.cloneNode(true);
+  copy.querySelectorAll('.table-col-mobile-only').forEach((element) => element.remove());
+  return copy.textContent;
+};
+
 // Waits for the page to load and returns the exercise cards in render order.
 const findExerciseCards = async (container) => {
   await screen.findByRole('heading', { level: 1, name: 'Treino A - Peito' });
@@ -287,11 +294,11 @@ describe('SessionDetail', () => {
       const table = cards[0].querySelector('table.admin-table');
       const [, firstSet, secondSet] = within(table).getAllByRole('row');
 
-      const firstCells = within(firstSet).getAllByRole('cell').map((cell) => cell.textContent);
+      const firstCells = within(firstSet).getAllByRole('cell').map(cellTextWithoutMobileLine);
       expect(firstCells).toEqual(['1', '80 kg', '8', '9', '90s', 'Concluída', 'Forte']);
       expect(within(firstSet).getByText('Concluída')).toHaveClass('badge');
 
-      const secondCells = within(secondSet).getAllByRole('cell').map((cell) => cell.textContent);
+      const secondCells = within(secondSet).getAllByRole('cell').map(cellTextWithoutMobileLine);
       expect(secondCells).toEqual(['2', '82 kg', '6', '—', '—', 'Não concluída', '—']);
       expect(within(secondSet).getByText('Não concluída')).toHaveClass('badge');
     });

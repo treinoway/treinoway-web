@@ -14,7 +14,7 @@ describe('StudentFeedbackCard', () => {
   it('says what the trainer finds in the feedback history', () => {
     render(<StudentFeedbackCard onViewAll={vi.fn()} />);
 
-    expect(screen.getByText('Veja o que o aluno respondeu em cada envio e envie um feedback quando quiser.')).toBeInTheDocument();
+    expect(screen.getByText('Veja o que o aluno respondeu em cada envio e peça um feedback quando quiser.')).toBeInTheDocument();
   });
 
   it('offers "Ver feedbacks" as a secondary button and does nothing until it is used', () => {

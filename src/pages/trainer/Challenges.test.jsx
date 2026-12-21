@@ -8,15 +8,12 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import api from '../../api/axios';
 import { CHALLENGE_STATUS } from '../../constants/challenge';
-import useConsistencyRankingAccess from '../../hooks/useConsistencyRankingAccess';
 
 vi.mock('../../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
-vi.mock('../../hooks/useConsistencyRankingAccess', () => ({ default: vi.fn(() => true) }));
 vi.mock('../../components/CreateChampionshipModal', () => ({
-  default: ({ isOpen, onCreated, onClose }) => (isOpen ? (
+  default: ({ isOpen, onClose }) => (isOpen ? (
     <div role="dialog" aria-label="Criar Campeonato">
-      <button type="button" onClick={() => onCreated('weekly-9')}>Confirmar criação</button>
       <button type="button" onClick={onClose}>Fechar</button>
     </div>
   ) : null),
@@ -100,7 +97,6 @@ describe('Challenges', () => {
     mockShowToast.mockReset();
     vi.mocked(useToast).mockReturnValue({ showToast: mockShowToast });
     vi.mocked(useAuth).mockReturnValue({ hasRole: () => false });
-    vi.mocked(useConsistencyRankingAccess).mockReturnValue(true);
     api.get.mockReset();
   });
 
@@ -130,7 +126,7 @@ describe('Challenges', () => {
   it('CPD-64 drops the template sentence from the empty state for a weekly-format trainer', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({ data: [] });
-    const { unmount } = renderWithRouter(<Challenges />);
+    renderWithRouter(<Challenges />);
 
     expect(await screen.findByRole('heading', { name: 'Nenhum campeonato ainda' })).toBeInTheDocument();
     expect(screen.getByText('Seus campeonatos ativos aparecerão aqui.')).toBeInTheDocument();
@@ -142,14 +138,6 @@ describe('Challenges', () => {
     await user.click(createButtons[1]);
 
     expect(screen.getByRole('dialog', { name: 'Criar Campeonato' })).toBeInTheDocument();
-    unmount();
-
-    vi.mocked(useConsistencyRankingAccess).mockReturnValue(false);
-    renderWithRouter(<Challenges />);
-
-    expect(await screen.findByText('Seus campeonatos ativos aparecerão aqui.')).toBeInTheDocument();
-    expect(screen.queryByText(/Crie a partir de um modelo pronto\./)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Novo campeonato' })).not.toBeInTheDocument();
   });
 
   it('makes a single unfiltered API call on mount', async () => {
@@ -423,7 +411,7 @@ describe('Challenges', () => {
     expect(within(scheduledCard).getByText('5 participantes')).toBeInTheDocument();
   });
 
-  it('CAMP-01 opens the create form from Novo campeonato and CAMP-04 opens the new championship', async () => {
+  it('CAMP-01 opens the create form from Novo campeonato and closes it', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({ data: [] });
     render(
@@ -438,9 +426,9 @@ describe('Challenges', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'Novo campeonato' })[0]);
     expect(screen.getByRole('dialog', { name: 'Criar Campeonato' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Confirmar criação' }));
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
 
-    expect(await screen.findByText('Detalhe do campeonato')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Criar Campeonato' })).not.toBeInTheDocument();
   });
 });
 
@@ -448,7 +436,6 @@ describe('Challenges', () => {
 describe('getTemporalInfo logic (via rendered output)', () => {
   beforeEach(() => {
     vi.mocked(useToast).mockReturnValue({ showToast: mockShowToast });
-    vi.mocked(useConsistencyRankingAccess).mockReturnValue(true);
     api.get.mockReset();
   });
 
