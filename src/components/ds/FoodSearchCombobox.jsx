@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import FoodSourceBadge from './FoodSourceBadge';
 import Segmented from './Segmented';
 import { formatDecimal, formatInteger } from '../../utils/nutritionFormat';
+import { isCoarsePointer } from '../../utils/pointer';
 
 const ALL_GROUPS = 'all';
 const VIEW_PORTION = 'portion';
@@ -157,6 +158,7 @@ const FoodSearchCombobox = ({
   const [activeIndex, setActiveIndex] = useState(-1);
   const hasList = foods.length > 0;
   const activeId = hasList && activeIndex >= 0 ? `${baseId}-opt-${activeIndex}` : undefined;
+  const showKeyboardHint = !isCoarsePointer();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -229,7 +231,7 @@ const FoodSearchCombobox = ({
           onPick={onPick}
           emptyAction={emptyAction}
         />
-        <p className="food-combobox__hint type-caption">↑↓ navega · Enter adiciona com a porção · Esc fecha</p>
+        {showKeyboardHint && <p className="food-combobox__hint type-caption">↑↓ navega · Enter adiciona com a porção · Esc fecha</p>}
       </div>
     </div>
   );

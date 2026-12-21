@@ -28,8 +28,8 @@ const activeChallenge = {
   updatedAt: null,
 };
 
-// why: since CAMP-01/AD-049 the create entry exists only where the weekly format is released; a non-admin in production keeps today's screen (CAMP-69)
-describe('Challenges - no championship creation entry points for a non-admin in production', () => {
+// why: the weekly championship is released to every trainer, so a non-admin in production also gets the create entry points
+describe('Challenges - championship creation entry points for a non-admin in production', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useToast).mockReturnValue({ showToast: vi.fn() });
@@ -43,24 +43,21 @@ describe('Challenges - no championship creation entry points for a non-admin in 
     globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
   });
 
-  it('has no create button in the header when there are championships', async () => {
+  it('shows the create button in the header when there are championships', async () => {
     api.get.mockResolvedValue({ data: [activeChallenge] });
     renderWithRouter(<Challenges />);
 
     await screen.findByText('Verao 2026');
 
-    expect(screen.queryByRole('button', { name: /^criar$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /novo campeonato/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo campeonato' })).toBeInTheDocument();
   });
 
-  it('has no create button in the empty state nor the create hint', async () => {
+  it('shows the create button in the header and in the empty state', async () => {
     api.get.mockResolvedValue({ data: [] });
     renderWithRouter(<Challenges />);
 
     await screen.findByText(/nenhum campeonato/i);
 
-    expect(screen.queryByRole('button', { name: /criar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /novo campeonato/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/crie campeonatos|crie um campeonato|crie a partir de um modelo/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Novo campeonato' })).toHaveLength(2);
   });
 });

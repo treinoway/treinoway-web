@@ -1,28 +1,35 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Plus, CloudUpload, ArrowRight, Search, SearchX, ArrowUp, CircleAlert, Users } from 'lucide-react';
+import { Plus, CloudUpload, ArrowRight, Search, SearchX, CircleAlert, Users } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { t, translateError, extractErrorInfo } from '../../i18n';
+import { isEmailVerificationRequired } from '../../lib/emailVerificationGate';
 import api from '../../api/axios';
 import { inviteStudent } from '../../api/studentInvites';
 import { STUDENTS_PAGE_SIZE } from '../../constants/student';
 import { StudentInviteOutcome, StudentInviteMessageCode } from '../../constants/studentInvite';
 import StudentInvitesPanel from './StudentInvitesPanel';
+import ImportedStudentsPanel from './ImportedStudentsPanel';
 import { formatRetryAfterDuration } from '../../utils/studentInvite';
 import { getStudentDisplayName } from '../../utils/studentRow';
 import { STUDENT_STATUSES, StudentStatus, countStudentsByStatus, getStudentStatus } from '../../utils/studentStatus';
 import { markOnboardingStepOptimistic } from '../../hooks/useOnboardingStatus';
 import useStudentImport from '../../hooks/useStudentImport';
+import useStudentCapUpgrade from '../../hooks/useStudentCapUpgrade';
+import { BILLING_PATH } from '../../constants/platformPlan';
 import Segmented from '../../components/ds/Segmented';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
-import StudentRow, { PLATFORM_BLOCKER } from '../../components/students/StudentRow';
+import StudentsTable from '../../components/students/StudentsTable';
 import LinkStudentModal from '../../components/students/LinkStudentModal';
 import ImportStudentsModal from '../../components/students/ImportStudentsModal';
+import UpgradeModal from '../../components/billing/UpgradeModal';
 
 const STUDENTS_TAB = 'students';
 const INVITES_TAB = 'invites';
+const IMPORTED_TAB = 'imported';
 const STATUS_ORDER = {
   [StudentStatus.ACTIVE]: 0,
   [StudentStatus.PENDING]: 1,
@@ -41,6 +48,8 @@ const PAGE_TABS = [
   { id: INVITES_TAB, labelKey: 'studentInvites.tabInvites' },
 ];
 
+const ADMIN_PAGE_TABS = [...PAGE_TABS, { id: IMPORTED_TAB, labelKey: 'studentInvites.tabImported' }];
+
 const readInitialStatusFilter = (searchParams) => {
   const status = searchParams.get('status');
   return STUDENT_STATUSES.includes(status) ? status : 'all';
@@ -58,35 +67,6 @@ const getLinkErrorMessage = (error) => {
     return t('studentInvites.dailyLimit').replace('{duration}', formatRetryAfterDuration(details.retryAfterSeconds));
   }
   return error.userMessage || translateError(error);
-};
-
-/* ─── Quota banner ──────────────────────────────────────────────────────── */
-/* Surfaces the platform seat-quota problem once, at list level, with a single
-   upgrade CTA — never per row. Shown only when ≥1 student is blocked_on_plan. */
-
-const QuotaBanner = ({ count, onUpgrade }) => {
-  const bodyKey = count === 1 ? 'students.quotaBanner.bodyOne' : 'students.quotaBanner.bodyOther';
-  const body = (t(bodyKey) || '').replace('{count}', String(count));
-
-  return (
-    <div className="ds-banner" role="status">
-      <span className="ds-banner__icon" aria-hidden="true">
-        <ArrowUp size={20} strokeWidth={2} />
-      </span>
-      <div className="ds-banner__text">
-        <strong className="type-body-strong">{t('students.quotaBanner.title')}</strong>
-        <span className="type-body">{body}</span>
-      </div>
-      <button type="button" className="btn btn--primary" onClick={onUpgrade}>
-        {t('students.quotaBanner.cta')}
-      </button>
-    </div>
-  );
-};
-
-QuotaBanner.propTypes = {
-  count: PropTypes.number.isRequired,
-  onUpgrade: PropTypes.func.isRequired,
 };
 
 /* ─── Metrics ───────────────────────────────────────────────────────────── */
@@ -146,6 +126,7 @@ const StudentsToolbar = ({ search, onSearch, statusFilter, onStatusFilter, sortB
       items={STATUS_FILTERS.map((filter) => ({ ...filter, count: counts[filter.id] }))}
       value={statusFilter}
       onChange={onStatusFilter}
+      wrap
     />
     <select
       className="input students-bar__sort"
@@ -171,11 +152,12 @@ StudentsToolbar.propTypes = {
 
 /* ─── Page tabs ─────────────────────────────────────────────────────────── */
 
-const StudentsTabs = ({ activeTab, onChange }) => (
+// Page sections (Alunos | Convites, plus Importados for admins) as the DS Segmented tablist.
+const StudentsTabs = ({ tabs, activeTab, onChange }) => (
   <div className="students-tabs">
     <Segmented
       ariaLabel={t('studentInvites.tabsAria')}
-      items={PAGE_TABS.map((tab) => ({
+      items={tabs.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey),
         domId: `students-tab-${tab.id}`,
@@ -188,7 +170,8 @@ const StudentsTabs = ({ activeTab, onChange }) => (
 );
 
 StudentsTabs.propTypes = {
-  activeTab: PropTypes.oneOf([STUDENTS_TAB, INVITES_TAB]).isRequired,
+  tabs: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, labelKey: PropTypes.string })).isRequired,
+  activeTab: PropTypes.oneOf([STUDENTS_TAB, INVITES_TAB, IMPORTED_TAB]).isRequired,
   onChange: PropTypes.func.isRequired,
 };
 
@@ -247,11 +230,7 @@ const StudentsBody = ({ students, filtered, visibleCount, onShowMore, loadError,
       {filtered.length === 0 ? (
         <EmptyBlock icon={SearchX} title="Sem resultados" description="Nenhum aluno corresponde aos filtros atuais." />
       ) : (
-        <div className="students-list-ds">
-          {visible.map((student) => (
-            <StudentRow key={student.id} student={student} onOpen={onOpen} onUnlink={onUnlink} />
-          ))}
-        </div>
+        <StudentsTable students={visible} onOpen={onOpen} onUnlink={onUnlink} />
       )}
       {filtered.length > 0 && (
         <StudentsFooter shown={visible.length} total={filtered.length} onShowMore={onShowMore} />
@@ -277,6 +256,7 @@ StudentsBody.propTypes = {
 
 const Students = () => {
   const { showToast } = useToast();
+  const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -295,8 +275,15 @@ const Students = () => {
 
   const [activeTab, setActiveTab] = useState(STUDENTS_TAB);
   const [invitesRefreshKey, setInvitesRefreshKey] = useState(0);
+  const [importedRefreshKey, setImportedRefreshKey] = useState(0);
 
-  const studentImport = useStudentImport(showToast);
+  const showImportedTab = () => {
+    setActiveTab(IMPORTED_TAB);
+    setImportedRefreshKey((key) => key + 1);
+  };
+
+  const studentImport = useStudentImport(showToast, { onImported: showImportedTab });
+  const capUpgrade = useStudentCapUpgrade();
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
@@ -321,11 +308,6 @@ const Students = () => {
     all: students.length,
     ...countStudentsByStatus(students),
   }), [students]);
-
-  const blockedByQuotaCount = useMemo(
-    () => students.filter((s) => Array.isArray(s.blockers) && s.blockers.includes(PLATFORM_BLOCKER)).length,
-    [students]
-  );
 
   const filtered = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -381,7 +363,14 @@ const Students = () => {
     showInvitesTab();
   };
 
-  const handleLinkError = (error) => {
+  const handleLinkError = async (error) => {
+    // why: the app shell opens the e-mail confirmation modal for this refusal, so a toast would repeat it
+    if (isEmailVerificationRequired(error)) return;
+    // why: at the student cap the upgrade modal replaces both the link modal and the error toast
+    if (await capUpgrade.offerUpgradeFor(error)) {
+      setShowLinkModal(false);
+      return;
+    }
     showToast(getLinkErrorMessage(error), 'error');
     if (extractErrorInfo(error).messageCode !== StudentInviteMessageCode.ALREADY_PENDING) return;
     setShowLinkModal(false);
@@ -400,7 +389,7 @@ const Students = () => {
         handleStudentLinked(result.student, wasFirstStudent);
       }
     } catch (error) {
-      handleLinkError(error);
+      await handleLinkError(error);
     } finally {
       setLinking(false);
     }
@@ -441,6 +430,10 @@ const Students = () => {
     );
   }
 
+  const pageTabs = isAdmin ? ADMIN_PAGE_TABS : PAGE_TABS;
+  // why: if admin is lost while on "Importados", fall back to the roster instead of an empty tab
+  const visibleTab = pageTabs.some((tab) => tab.id === activeTab) ? activeTab : STUDENTS_TAB;
+
   const toolbar = (
     <StudentsToolbar
       search={search}
@@ -461,10 +454,12 @@ const Students = () => {
           <h1 className="ds-page-header__title type-h1">Meus alunos</h1>
         </div>
         <div className="ds-page-header__actions">
-          <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
-            <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
-            Importar alunos
-          </button>
+          {isAdmin && (
+            <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
+              <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
+              Importar alunos
+            </button>
+          )}
           {students.length > 0 && (
             <button type="button" className="btn btn--primary btn--lg" onClick={handleOpenLinkModal}>
               <Plus size={20} strokeWidth={2} aria-hidden="true" />
@@ -474,18 +469,21 @@ const Students = () => {
         </div>
       </header>
 
-      <StudentsTabs activeTab={activeTab} onChange={setActiveTab} />
+      <StudentsTabs tabs={pageTabs} activeTab={visibleTab} onChange={setActiveTab} />
 
-      {activeTab === INVITES_TAB ? (
+      {visibleTab === IMPORTED_TAB && (
+        <div id={`students-tabpanel-${IMPORTED_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${IMPORTED_TAB}`}>
+          <ImportedStudentsPanel refreshKey={importedRefreshKey} />
+        </div>
+      )}
+      {visibleTab === INVITES_TAB && (
         <div id={`students-tabpanel-${INVITES_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${INVITES_TAB}`}>
           <StudentInvitesPanel refreshKey={invitesRefreshKey} />
         </div>
-      ) : (
+      )}
+      {visibleTab === STUDENTS_TAB && (
         <div id={`students-tabpanel-${STUDENTS_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${STUDENTS_TAB}`}>
           {students.length > 0 && <StudentsMetrics counts={counts} />}
-          {blockedByQuotaCount > 0 && (
-            <QuotaBanner count={blockedByQuotaCount} onUpgrade={() => navigate('/profile')} />
-          )}
           <StudentsBody
             students={students}
             filtered={filtered}
@@ -518,6 +516,15 @@ const Students = () => {
         />
       )}
 
+      {capUpgrade.offer && (
+        <UpgradeModal
+          plan={capUpgrade.offer.plan}
+          cap={capUpgrade.offer.cap}
+          onClose={capUpgrade.closeOffer}
+          onUpgrade={() => navigate(BILLING_PATH)}
+        />
+      )}
+
       {studentImport.isOpen && (
         <ImportStudentsModal
           onClose={studentImport.close}
@@ -532,7 +539,7 @@ const Students = () => {
           selectedEmails={studentImport.selectedEmails}
           onToggleStudent={studentImport.toggleStudent}
           onToggleAll={studentImport.toggleAll}
-          onSendInvites={studentImport.sendInvites}
+          onImport={studentImport.importSelected}
         />
       )}
     </div>

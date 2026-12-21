@@ -23,6 +23,7 @@ import { t, translateError } from '../i18n';
 import { getGifUrlError } from '../utils/gif';
 import { haveSameTechniqueIds, sortTechniquesByOrder, toTechniqueIds, toTechniqueRefs, withoutDeletedTechniques } from '../utils/advancedTechniques';
 import { EXERCISE_INTENSITY_OPTIONS } from '../constants/exerciseIntensity';
+import { isCoarsePointer } from '../utils/pointer';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -616,7 +617,7 @@ const ExerciseComposer = ({
               onChange={(e) => handleFieldChange('name', e.target.value)}
               placeholder="Ex: Remada unilateral"
               required
-              autoFocus={!isEditMode}
+              autoFocus={!isEditMode && !isCoarsePointer()}
             />
             {errors.name && (
               <span className="field-error type-caption" role="alert">{errors.name}</span>

@@ -2,6 +2,7 @@ import { useId, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { X } from 'lucide-react';
 import useModalBehavior from './useModalBehavior';
+import useVisualViewportHeight from '../../hooks/useVisualViewportHeight';
 
 // Dialog with a scrollable body and a sticky footer: layout 'side' is a right panel and 'modal' a centred dialog at >=1024px, both a bottom sheet below that; 'fullscreen' fills the screen; `width` 'wide' widens the side panel. Optional leading node and subtitle sit beside and under the title.
 const Drawer = ({ title, subtitle, leading, onClose, children, footer, busy = false, layout = 'side', width = 'default', returnFocusSelector, closeLabel = 'Fechar' }) => {
@@ -11,6 +12,7 @@ const Drawer = ({ title, subtitle, leading, onClose, children, footer, busy = fa
     if (!busy) onClose();
   };
   useModalBehavior(dialogRef, handleClose, { returnFocusSelector });
+  useVisualViewportHeight(dialogRef);
 
   return (
     <div className={`ds-overlay ds-drawer-overlay ds-drawer-overlay--${layout} ds-drawer-overlay--${width}`} onClick={handleClose}>

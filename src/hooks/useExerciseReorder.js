@@ -34,6 +34,7 @@ import buildExerciseRenderEntries from '../utils/exerciseRenderEntries';
  *   handleDragStart: Function,
  *   handleDragEnd:   Function,
  *   handleDragCancel:Function,
+ *   moveEntry:       Function,  - (entryId, -1 | 1) moves one entry a step up/down (row-menu fallback to drag).
  * }}
  */
 const useExerciseReorder = ({ exercises, readOnly, onReorder, onRefetchTraining }) => {
@@ -71,53 +72,47 @@ const useExerciseReorder = ({ exercises, readOnly, onReorder, onRefetchTraining 
     [localEntries, readOnly]
   );
 
-  const handleDragEnd = useCallback(
-    async ({ active, over }) => {
-      setActiveEntry(null);
-      if (readOnly || !over || active.id === over.id) return;
-
-      const fromIdx = entryIds.indexOf(active.id);
-      const toIdx = entryIds.indexOf(over.id);
-      if (fromIdx === -1 || toIdx === -1) return;
-
-      // Reorder entries, then flatten — bi-set members stay contiguous.
+  const commitMove = useCallback(
+    async (fromIdx, toIdx) => {
       const reorderedEntries = arrayMove(localEntries, fromIdx, toIdx);
       const reorderedExercises = reorderedEntries.flatMap((entry) =>
         entry.kind === 'single' ? [entry.ex] : entry.members
       );
-
-      // Optimistic update.
       const previousExercises = localExercises;
       setLocalExercises(reorderedExercises);
-
-      // Build the payload: non-substitute IDs in the new order.
-      // Substitute exercises are children of a principal and are excluded
-      // from the order endpoint (the backend enforces this).
-      const exerciseIds = reorderedExercises
-        .filter((ex) => !ex.isSubstitute)
-        .map((ex) => ex.id);
-
+      // why: substitutes are children of a principal; the order endpoint rejects them.
+      const exerciseIds = reorderedExercises.filter((ex) => !ex.isSubstitute).map((ex) => ex.id);
       try {
         if (onReorder) await onReorder(exerciseIds, reorderedExercises);
         if (onRefetchTraining) await onRefetchTraining();
       } catch (err) {
-        // Rollback on failure.
         setLocalExercises(previousExercises);
-        showToast(
-          err.userMessage || 'Não foi possível reordenar os exercícios.',
-          'error'
-        );
+        showToast(err.userMessage || 'Não foi possível reordenar os exercícios.', 'error');
       }
     },
-    [
-      readOnly,
-      entryIds,
-      localEntries,
-      localExercises,
-      onReorder,
-      onRefetchTraining,
-      showToast,
-    ]
+    [localEntries, localExercises, onReorder, onRefetchTraining, showToast]
+  );
+
+  const handleDragEnd = useCallback(
+    async ({ active, over }) => {
+      setActiveEntry(null);
+      if (readOnly || !over || active.id === over.id) return;
+      const fromIdx = entryIds.indexOf(active.id);
+      const toIdx = entryIds.indexOf(over.id);
+      if (fromIdx === -1 || toIdx === -1) return;
+      await commitMove(fromIdx, toIdx);
+    },
+    [readOnly, entryIds, commitMove]
+  );
+
+  const moveEntry = useCallback(
+    async (entryId, offset) => {
+      const fromIdx = entryIds.indexOf(entryId);
+      const toIdx = fromIdx + offset;
+      if (readOnly || fromIdx === -1 || toIdx < 0 || toIdx >= entryIds.length) return;
+      await commitMove(fromIdx, toIdx);
+    },
+    [readOnly, entryIds, commitMove]
   );
 
   const handleDragCancel = useCallback(() => {
@@ -132,6 +127,7 @@ const useExerciseReorder = ({ exercises, readOnly, onReorder, onRefetchTraining 
     handleDragStart,
     handleDragEnd,
     handleDragCancel,
+    moveEntry,
   };
 };
 

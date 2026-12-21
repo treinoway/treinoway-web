@@ -41,14 +41,14 @@ const PlanCard = ({ plan, onEdit, onArchiveToggle }) => {
   ];
 
   return (
-    <article className={`section-card plan-card${plan.isArchived ? ' plan-card--archived' : ''}`}>
-      <div className="plan-card__header">
-        <h3 className="plan-card__title type-h4" title={plan.name}>{plan.name}</h3>
+    <article className={`section-card finance-plan-card${plan.isArchived ? ' finance-plan-card--archived' : ''}`}>
+      <div className="finance-plan-card__header">
+        <h3 className="finance-plan-card__title type-h4" title={plan.name}>{plan.name}</h3>
         {copy.isDualRole && <ServiceTypeBadge serviceType={plan.serviceType} label={plan.serviceTypeLabel} />}
         {plan.isArchived && <Badge tone="neutral">{t('finance.plans.archivedBadge')}</Badge>}
         <RowMenu ariaLabel={tf('finance.plans.menuAria', { name: plan.name })} extraItems={menuItems} />
       </div>
-      <p className="plan-card__meta type-caption">{buildSubtitle(plan, recurrenceLabel, copy)}</p>
+      <p className="finance-plan-card__meta type-caption">{buildSubtitle(plan, recurrenceLabel, copy)}</p>
       <PlanPrice entity={plan} />
     </article>
   );

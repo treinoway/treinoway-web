@@ -72,6 +72,26 @@ describe('Modal eyebrow and close options', () => {
   });
 });
 
+describe('Modal subtitle', () => {
+  it('renders the subtitle in the header, under the title and outside the body', () => {
+    render(
+      <Modal title="Criar exercício" subtitle={<p>Treino A · Força</p>} onClose={vi.fn()}>
+        <p>Corpo do diálogo</p>
+      </Modal>
+    );
+    const heading = screen.getByRole('heading', { name: 'Criar exercício' });
+    const subtitle = screen.getByText('Treino A · Força');
+    expect(heading.parentElement).toContainElement(subtitle);
+    expect(heading.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(subtitle.parentElement).not.toContainElement(screen.getByText('Corpo do diálogo'));
+  });
+
+  it('renders no subtitle when none is given', () => {
+    render(<Modal title="Criar exercício" onClose={vi.fn()}>x</Modal>);
+    expect(screen.getByRole('heading', { name: 'Criar exercício' }).parentElement.children).toHaveLength(1);
+  });
+});
+
 describe('Modal focus stability', () => {
   it('does not steal focus from an input when the parent re-renders with a new onClose', async () => {
     const user = userEvent.setup();

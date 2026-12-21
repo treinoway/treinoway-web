@@ -260,11 +260,11 @@ const AnamnesisPreviewModal = ({ anamnesis, open, onClose }) => {
           </div>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="icon-button"
             onClick={onClose}
             aria-label="Fechar pré-visualização"
           >
-            <X size={16} strokeWidth={2} />
+            <X size={20} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 

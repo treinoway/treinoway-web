@@ -11,6 +11,18 @@ const NavigatorHarness = ({ onReady }) => {
   return <div />;
 };
 
+// Stubs matchMedia as a desktop viewport, where .main-content is the scroll container.
+const stubDesktopViewport = () => {
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({
+    matches: /min-width:\s*768px/.test(query),
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  })));
+};
+
 const renderHarness = (onReady) => {
   render(
     <MemoryRouter initialEntries={['/page-a']}>
@@ -22,7 +34,7 @@ const renderHarness = (onReady) => {
   );
 };
 
-describe('ScrollToTop', () => {
+describe('ScrollToTop (desktop viewport)', () => {
   let mainContent;
 
   beforeEach(() => {
@@ -32,11 +44,13 @@ describe('ScrollToTop', () => {
     mainContent.scrollTo = vi.fn();
     document.body.appendChild(mainContent);
     window.scrollTo = vi.fn();
+    stubDesktopViewport();
   });
 
   afterEach(() => {
     document.body.removeChild(mainContent);
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('scrolls .main-content to top on pathname change', async () => {

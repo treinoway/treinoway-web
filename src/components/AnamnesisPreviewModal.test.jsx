@@ -119,6 +119,39 @@ describe('AnamnesisPreviewModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('close control is a non-submit button named only by its label', () => {
+    renderModal();
+    const close = screen.getByRole('button', { name: 'Fechar pré-visualização' });
+    expect(close.tagName).toBe('BUTTON');
+    expect(close).toHaveAttribute('type', 'button');
+    expect(close).toHaveTextContent('');
+    // deviation: class query guards the S5 swap to the DS icon-button (44px tap target); no role exposes it.
+    expect(close).toHaveClass('icon-button');
+  });
+
+  it('close button closes the modal from the keyboard', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderModal({ onClose });
+    screen.getByRole('button', { name: 'Fechar pré-visualização' }).focus();
+    await user.keyboard('{Enter}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes when the parent drops `open` after the close button is clicked', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <AnamnesisPreviewModal anamnesis={makeAnamnesis()} open={true} onClose={vi.fn()} />
+    );
+    const onClose = vi.fn(() =>
+      rerender(<AnamnesisPreviewModal anamnesis={makeAnamnesis()} open={false} onClose={onClose} />)
+    );
+    rerender(<AnamnesisPreviewModal anamnesis={makeAnamnesis()} open={true} onClose={onClose} />);
+    await user.click(screen.getByRole('button', { name: 'Fechar pré-visualização' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('calls onClose when overlay backdrop is clicked', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

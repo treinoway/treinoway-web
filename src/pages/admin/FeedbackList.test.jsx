@@ -68,7 +68,7 @@ describe('FeedbackList', () => {
     await screen.findByText('Ana Silva');
     expect(container.querySelector('table.admin-table')).toBeInTheDocument();
     expect(screen.getByText('ana@example.com')).toBeInTheDocument();
-    expect(screen.getByText('/trainer/routines')).toBeInTheDocument();
+    expect(screen.getAllByText('/trainer/routines').length).toBeGreaterThan(0);
     expect(screen.getByText('O botão de salvar não responde na tela de rotinas.')).toBeInTheDocument();
     expect(screen.getByText('Bruno Costa')).toBeInTheDocument();
 

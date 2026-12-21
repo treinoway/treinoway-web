@@ -10,10 +10,27 @@ import { getProtocol } from '../api';
 import { getNameOrDash, formatPrescription, formatLoad, formatRest, formatValue } from '../format';
 import useManagerQuery from '../useManagerQuery';
 
-// One read-only exercise row; every value is a single text node in its own cell.
+// Rest and notes repeated under the exercise name on mobile, where their columns are hidden.
+const ExerciseMobileDetails = ({ exercise }) => (
+  <>
+    {exercise.restInterval != null && (
+      <span className="table-col-mobile-only admin-table__sub type-caption">
+        {`${t('manager.colRest')} ${formatRest(exercise.restInterval)}`}
+      </span>
+    )}
+    {exercise.notes && <span className="table-col-mobile-only admin-table__sub type-caption">{exercise.notes}</span>}
+  </>
+);
+
+ExerciseMobileDetails.propTypes = { exercise: PropTypes.object.isRequired };
+
+// One read-only exercise row; rest and notes get their own columns from tablet up.
 const ExerciseRow = ({ exercise }) => (
   <tr>
-    <td className="type-body-strong">{exercise.name}</td>
+    <td>
+      <span className="type-body-strong">{exercise.name}</span>
+      <ExerciseMobileDetails exercise={exercise} />
+    </td>
     <td className="admin-table__number">{formatValue(exercise.sets)}</td>
     <td className="admin-table__number">{formatPrescription(exercise)}</td>
     <td className="admin-table__number">{formatLoad(exercise.hasLoad, exercise.suggestedLoad)}</td>

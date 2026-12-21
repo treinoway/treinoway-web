@@ -177,6 +177,7 @@ const PrescriptionField = ({
           <input
             id={setsId}
             type="number"
+            inputMode="numeric"
             min="1"
             value={formData.sets}
             onChange={(e) => handleSetsChange(e.target.value)}
@@ -195,6 +196,7 @@ const PrescriptionField = ({
                 ref={durationInputRef}
                 id={durationId}
                 type="number"
+                inputMode={isMinutes ? 'decimal' : 'numeric'}
                 min="1"
                 max={MAX_DURATION_SECONDS / unitFactor}
                 step={isMinutes ? 'any' : undefined}
@@ -226,6 +228,7 @@ const PrescriptionField = ({
                 ref={repsMinInputRef}
                 id={repsMinId}
                 type="number"
+                inputMode="numeric"
                 min="1"
                 max={MAX_REPS}
                 value={formData.repetitionsMin}
@@ -238,6 +241,7 @@ const PrescriptionField = ({
               <input
                 id={repsMaxId}
                 type="number"
+                inputMode="numeric"
                 min="1"
                 max={MAX_REPS}
                 value={formData.repetitionsMax}

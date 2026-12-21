@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AiChatProvider } from './contexts/AiChatContext';
 import { ToastProvider } from './contexts/ToastContext';
+import { ResendCooldownProvider } from './contexts/ResendCooldownContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './components/ScrollToTop';
@@ -22,6 +23,7 @@ import AccountDeletion from './pages/AccountDeletion';
 // Protected pages
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
+import Assinatura from './pages/Assinatura';
 import Trainers from './pages/Trainers';
 
 // Trainer pages
@@ -31,7 +33,6 @@ import TrainingTemplateEditor from './pages/trainer/TrainingTemplateEditor';
 import ExerciseTemplateEditor from './pages/trainer/ExerciseTemplateEditor';
 import AdvancedTechniques from './pages/trainer/AdvancedTechniques';
 import Tutorials from './pages/trainer/Tutorials';
-import TutorialsList from './pages/admin/TutorialsList';
 import AdvancedTechniqueEditor from './pages/trainer/AdvancedTechniqueEditor';
 import ProtocolTemplateView from './pages/trainer/ProtocolTemplateView';
 import ProtocolTemplates from './pages/trainer/ProtocolTemplates';
@@ -71,15 +72,9 @@ import PrescriptionGuidance from './pages/nutritionist/PrescriptionGuidance';
 import MyFoods from './pages/nutritionist/MyFoods';
 import NutritionistRoute from './components/NutritionistRoute';
 import RequireRole from './components/RequireRole';
-import useConsistencyRankingAccess from './hooks/useConsistencyRankingAccess';
 import useStudentFeedbackAccess from './hooks/useStudentFeedbackAccess';
 import { t } from './i18n';
 
-// Admin pages
-import InvitesList from './pages/admin/InvitesList';
-import FeedbackList from './pages/admin/FeedbackList';
-import TrainersList from './pages/admin/TrainersList';
-import AiUsage from './pages/admin/AiUsage';
 
 // Student pages
 
@@ -101,17 +96,6 @@ RedirectWithId.propTypes = {
   to: PropTypes.string.isRequired,
 };
 
-// Renders the Ranking de Constância route only when the rollout gate allows it, otherwise sends the user home.
-const ConsistencyRankingRoute = ({ children }) => {
-  const canSeeConsistencyRanking = useConsistencyRankingAccess();
-  if (!canSeeConsistencyRanking) return <Navigate to="/" replace />;
-  return children;
-};
-
-ConsistencyRankingRoute.propTypes = {
-  children: PropTypes.node.isRequired,
-};
-
 // Renders a student feedback route only when the rollout gate allows it, otherwise sends the user home.
 const StudentFeedbackRoute = ({ children }) => {
   const canSeeStudentFeedback = useStudentFeedbackAccess();
@@ -120,6 +104,17 @@ const StudentFeedbackRoute = ({ children }) => {
 };
 
 StudentFeedbackRoute.propTypes = {
+  children: PropTypes.node.isRequired,
+};
+
+// Renders a trainer-only route (the platform subscription); any other user is sent home.
+const TrainerRoute = ({ children }) => {
+  const { hasRole } = useAuth();
+  if (!hasRole('TRAINER')) return <Navigate to="/" replace />;
+  return children;
+};
+
+TrainerRoute.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
@@ -135,6 +130,9 @@ const RedirectFinanceHistory = () => {
   return <Navigate to={`/financeiro/alunos/${studentId}`} replace />;
 };
 
+// Former /admin/* screens, now under /manager/*; the old URLs redirect so bookmarks keep working.
+const MOVED_ADMIN_SECTIONS = ['invites', 'feedbacks', 'trainers', 'ai-usage', 'tutorials'];
+
 // Backoffice route subtree, split into its own chunk.
 const ManagerApp = lazy(() => import('./manager/ManagerApp'));
 
@@ -143,6 +141,7 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <ToastProvider>
+        <ResendCooldownProvider>
         <ErrorBoundary>
           <AuthProvider>
             <AiChatProvider>
@@ -173,6 +172,19 @@ function App() {
                 <Layout>
                   <Profile />
                 </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/assinatura"
+            element={
+              <ProtectedRoute>
+                <TrainerRoute>
+                  <Layout>
+                    <Assinatura />
+                  </Layout>
+                </TrainerRoute>
               </ProtectedRoute>
             }
           />
@@ -572,11 +584,9 @@ function App() {
             path="/trainer/consistency-ranking"
             element={
               <ProtectedRoute>
-                <ConsistencyRankingRoute>
-                  <Layout>
-                    <ConsistencyRanking />
-                  </Layout>
-                </ConsistencyRankingRoute>
+                <Layout>
+                  <ConsistencyRanking />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -584,11 +594,9 @@ function App() {
             path="/trainer/consistency-ranking/settings"
             element={
               <ProtectedRoute>
-                <ConsistencyRankingRoute>
-                  <Layout>
-                    <ConsistencyRankingSettings />
-                  </Layout>
-                </ConsistencyRankingRoute>
+                <Layout>
+                  <ConsistencyRankingSettings />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -809,56 +817,13 @@ function App() {
             }
           />
 
-          <Route
-            path="/admin/invites"
-            element={
-              <RequireRole roles={['admin']}>
-                <Layout>
-                  <InvitesList />
-                </Layout>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/feedbacks"
-            element={
-              <RequireRole roles={['admin']}>
-                <Layout>
-                  <FeedbackList />
-                </Layout>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/trainers"
-            element={
-              <RequireRole roles={['admin']}>
-                <Layout>
-                  <TrainersList />
-                </Layout>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/ai-usage"
-            element={
-              <RequireRole roles={['admin']}>
-                <Layout>
-                  <AiUsage />
-                </Layout>
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/tutorials"
-            element={
-              <RequireRole roles={['admin']}>
-                <Layout>
-                  <TutorialsList />
-                </Layout>
-              </RequireRole>
-            }
-          />
+          {MOVED_ADMIN_SECTIONS.map((section) => (
+            <Route
+              key={section}
+              path={`/admin/${section}`}
+              element={<Navigate to={`/manager/${section}`} replace />}
+            />
+          ))}
 
           <Route
             path="/manager/*"
@@ -882,6 +847,7 @@ function App() {
             </AiChatProvider>
           </AuthProvider>
         </ErrorBoundary>
+        </ResendCooldownProvider>
       </ToastProvider>
     </BrowserRouter>
   );

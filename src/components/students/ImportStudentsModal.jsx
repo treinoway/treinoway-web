@@ -1,6 +1,9 @@
 import PropTypes from 'prop-types';
-import { Users, Zap, Info, ChevronRight } from 'lucide-react';
+import { Users, Zap, ChevronRight } from 'lucide-react';
+import { tCount, tf } from '../../i18n';
+import { IMPORT_MAX_ROWS } from '../../constants/importedStudent';
 import Modal from '../ds/Modal';
+import Banner from '../ds/Banner';
 import ImportPreviewTable from './ImportPreviewTable';
 
 const IMPORT_MODAL_TITLES = {
@@ -15,6 +18,7 @@ const STEPS = [
   { id: 'preview', label: '03 Revisar' },
 ];
 
+// Step progress of the import: platform, file, review.
 const StepIndicator = ({ step }) => (
   <ol className="import-steps type-caption-strong" aria-label="Progresso de importação">
     {STEPS.map((item) => (
@@ -33,6 +37,7 @@ StepIndicator.propTypes = {
   step: PropTypes.oneOf(['platform', 'upload', 'preview']).isRequired,
 };
 
+// Step 1: choose the source platform.
 const PlatformStep = ({ onSelectPlatform }) => (
   <>
     <p className="field-hint type-body">Selecione a plataforma de origem.</p>
@@ -51,16 +56,12 @@ const PlatformStep = ({ onSelectPlatform }) => (
 
 PlatformStep.propTypes = { onSelectPlatform: PropTypes.func.isRequired };
 
+// Step 2: how to export the spreadsheet and the file input.
 const UploadStep = ({ formId, onSubmitPreview, onFileChange, importLoading }) => (
-  <form id={formId} onSubmit={onSubmitPreview}>
-    <div className="ds-banner">
-      <span className="ds-banner__icon" aria-hidden="true">
-        <Info size={20} strokeWidth={2} />
-      </span>
-      <span className="ds-banner__text type-body">
-        Acesse o PrimeCoaching, exporte a lista de alunos em formato XLSX e faça o upload do arquivo abaixo.
-      </span>
-    </div>
+  <form id={formId} className="import-upload-form" onSubmit={onSubmitPreview}>
+    <Banner>
+      Acesse o PrimeCoaching, exporte a lista de alunos em formato XLSX e faça o upload do arquivo abaixo.
+    </Banner>
     <div className="field">
       <label className="field-label type-caption-strong" htmlFor="import-file">
         Arquivo XLSX do PrimeCoaching
@@ -85,6 +86,7 @@ UploadStep.propTypes = {
   importLoading: PropTypes.bool.isRequired,
 };
 
+// Step 3 header: students found, duplicates and how many are selected.
 const PreviewSummary = ({ summary, selectedCount }) => (
   <div className="import-summary type-body" role="status">
     <Users size={16} strokeWidth={2} aria-hidden="true" />
@@ -107,7 +109,8 @@ PreviewSummary.propTypes = {
 
 const UPLOAD_FORM_ID = 'import-upload-form';
 
-const buildFooter = ({ importStep, importFile, importLoading, selectedEmails, onGoBack, onSendInvites }) => {
+// Footer actions of the current step: back + continue on upload, back + import on preview.
+const buildFooter = ({ importStep, importFile, importLoading, selectedEmails, onGoBack, onImport }) => {
   if (importStep === 'platform') return null;
   const back = (
     <button type="button" className="btn btn--secondary" onClick={onGoBack} disabled={importLoading}>
@@ -128,13 +131,14 @@ const buildFooter = ({ importStep, importFile, importLoading, selectedEmails, on
   return (
     <>
       {back}
-      <button type="button" className="btn btn--primary" disabled={count === 0} onClick={onSendInvites}>
-        Enviar {count} convite{count !== 1 ? 's' : ''}
+      <button type="button" className="btn btn--primary" disabled={importLoading || count === 0} onClick={onImport}>
+        {importLoading ? 'Carregando...' : tCount('importedStudents.importAction', count)}
       </button>
     </>
   );
 };
 
+// Modal of the PrimeCoaching import (admin only): platform → upload → preview.
 const ImportStudentsModal = (props) => {
   const { onClose, importStep, onSelectPlatform, onFileChange, importLoading, onSubmitPreview, importData } = props;
   const { selectedEmails, onToggleStudent, onToggleAll } = props;
@@ -159,6 +163,9 @@ const ImportStudentsModal = (props) => {
       {importStep === 'preview' && importData && (
         <>
           <PreviewSummary summary={importData.summary} selectedCount={selectedEmails.size} />
+          {importData.summary.truncated && (
+            <Banner tone="warning">{tf('importedStudents.truncatedWarning', { n: IMPORT_MAX_ROWS })}</Banner>
+          )}
           <ImportPreviewTable
             students={importData.students}
             selectedEmails={selectedEmails}
@@ -185,12 +192,13 @@ ImportStudentsModal.propTypes = {
     summary: PropTypes.shape({
       total: PropTypes.number.isRequired,
       duplicateEmails: PropTypes.number.isRequired,
+      truncated: PropTypes.bool,
     }).isRequired,
   }),
   selectedEmails: PropTypes.instanceOf(Set).isRequired,
   onToggleStudent: PropTypes.func.isRequired,
   onToggleAll: PropTypes.func.isRequired,
-  onSendInvites: PropTypes.func.isRequired,
+  onImport: PropTypes.func.isRequired,
 };
 
 export default ImportStudentsModal;

@@ -96,6 +96,28 @@ function extractAuthData(data) {
   return { token, refresh, userData };
 }
 
+// Re-reads `/me` once on load when a session is stored, so the cached user (and its plan) is not stale; a failure keeps the cache.
+const useStoredUserReload = (setUser) => {
+  useEffect(() => {
+    if (!loadStoredToken()) return undefined;
+    let active = true;
+    const reloadUser = async () => {
+      try {
+        const response = await api.get('/me?include=address,socials');
+        if (!active || !response?.data || !loadStoredToken()) return;
+        setUser(response.data);
+        localStorage.setItem('user', JSON.stringify(response.data));
+      } catch (error) {
+        console.error('Failed to refresh user on load:', error);
+      }
+    };
+    reloadUser();
+    return () => {
+      active = false;
+    };
+  }, [setUser]);
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(loadStoredUser);
   const [accessToken, setAccessToken] = useState(loadStoredToken);
@@ -191,6 +213,20 @@ export const AuthProvider = ({ children }) => {
         error: translateError(error, 'Não foi possível criar a conta. Tente novamente.'),
         messageCode: error.errorInfo?.messageCode ?? null,
         details: error.errorInfo?.details ?? null,
+      };
+    }
+  };
+
+  const signupDirect = async ({ email, password, firstName, lastName }) => {
+    try {
+      const body = { email, password, firstName, ...(lastName ? { lastName } : {}) };
+      const response = await api.post('/auth/signup/direct', body);
+      return await establishSession(response.data);
+    } catch (error) {
+      return {
+        success: false,
+        error: error.userMessage || translateError(error),
+        errorCode: error.errorInfo?.errorCode ?? null,
       };
     }
   };
@@ -307,6 +343,8 @@ export const AuthProvider = ({ children }) => {
     setSentryUser(user?.id ?? null);
   }, [user]);
 
+  useStoredUserReload(setUser);
+
   // Keep React state in sync when axios interceptor refreshes the token
   useEffect(() => {
     const handleTokensRefreshed = (e) => {
@@ -328,6 +366,7 @@ export const AuthProvider = ({ children }) => {
     signup,
     verifySignup,
     signupWithInvite,
+    signupDirect,
     resendSignupCode,
     forgotPassword,
     resetPassword,

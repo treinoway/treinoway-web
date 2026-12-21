@@ -1,0 +1,182 @@
+import PropTypes from 'prop-types';
+import Badge from '../ds/Badge';
+import MetricCard from '../ds/MetricCard';
+import Meter from '../ds/Meter';
+import { PlanStatus } from '../../constants/platformPlan';
+import {
+  formatCyclePrice,
+  formatPlanDate,
+  formatPlanEnd,
+  formatTrialEnd,
+  getBoughtPlanStart,
+  getPaymentMethodLabel,
+  getPlanStatusBadge,
+  getTierLabel,
+  getUsagePercent,
+  getUsageTone,
+  hasBoughtPlanDuringBeta,
+  hasSubscription,
+  isCheckoutDiscardable,
+} from '../../utils/platformPlan';
+import { t, tf, tCount } from '../../i18n';
+
+// True when the plan has a price of its own to show: a BETA trainer with an unpaid checkout still pays nothing, so the price of that checkout is not theirs.
+const showsOwnPrice = (plan) =>
+  typeof plan.priceAmount === 'number' && Boolean(plan.billingCycle) && !(plan.tier === 'BETA' && isCheckoutDiscardable(plan));
+
+// What the trainer pays per cycle, or why the plan is free right now.
+const getPriceText = (plan) => {
+  if (showsOwnPrice(plan)) return formatCyclePrice(plan.priceAmount, plan.billingCycle);
+  // why: the end of the beta and of the trial is an instant, shown on its day in São Paulo and not on the day of the machine.
+  const freeUntil = plan.tier === 'BETA' ? formatPlanEnd(plan.betaEndsAt) : formatTrialEnd(plan.trialEndsAt);
+  const freeForNow = plan.tier === 'BETA' || plan.status === PlanStatus.TRIALING;
+  if (freeForNow && freeUntil !== '-') return tf('billing.summary.freeUntil', { date: freeUntil });
+  if (plan.tier === 'BETA') return t('billing.summary.freeDuringBeta');
+  return freeForNow || plan.tier === 'FREE' ? t('billing.summary.free') : '-';
+};
+
+// When the next charge happens, or what replaces it: overdue date, end of a cancelled plan, no charge.
+const getNextChargeText = (plan) => {
+  const periodEnd = plan.currentPeriodEnd ? formatPlanDate(plan.currentPeriodEnd) : null;
+  if (plan.status === PlanStatus.PAST_DUE && periodEnd) return tf('billing.summary.overdueSince', { date: periodEnd });
+  if (plan.cancelAtPeriodEnd && periodEnd) return tf('billing.summary.endsAt', { date: periodEnd });
+  if (hasSubscription(plan) && periodEnd) return periodEnd;
+  if (plan.tier === 'BETA') return t('billing.summary.noChargeBeta');
+  return plan.status === PlanStatus.TRIALING ? t('billing.summary.noChargeTrial') : t('billing.summary.noCharge');
+};
+
+// Sentence about the tier that comes next: a plan bought during the beta and the day it starts, or a scheduled change; null without one.
+const getPendingText = (plan) => {
+  if (!plan.pendingTier) return null;
+  const planName = getTierLabel(plan.pendingTier);
+  if (!hasBoughtPlanDuringBeta(plan)) return tf('billing.summary.pendingChange', { plan: planName });
+  const date = getBoughtPlanStart(plan);
+  return date
+    ? tf('billing.summary.boughtStartsOn', { plan: planName, date })
+    : tf('billing.summary.boughtStartsAfterBeta', { plan: planName });
+};
+
+// One labelled fact of the plan (price, next charge, payment method).
+const Fact = ({ label, value }) => (
+  <div className="billing-summary__fact">
+    <dt className="billing-summary__label type-caption-strong">{label}</dt>
+    <dd className="billing-summary__value type-body">{value}</dd>
+  </div>
+);
+
+Fact.propTypes = { label: PropTypes.string.isRequired, value: PropTypes.string.isRequired };
+
+// Usage of one plan limit: the count, the cap (or "sem limite") and a meter while the plan has a cap.
+const UsageCard = ({ label, used, cap, support, action }) => {
+  const capped = typeof cap === 'number';
+  const meter = capped && cap > 0 ? (
+    <Meter
+      value={getUsagePercent(used, cap)}
+      tone={getUsageTone(used, cap)}
+      label={tf('billing.usage.meterLabel', { used, cap })}
+    />
+  ) : undefined;
+  return (
+    <MetricCard
+      label={label}
+      value={used}
+      valueSuffix={capped ? tf('billing.usage.ofCap', { cap }) : t('billing.usage.unlimited')}
+      pill={meter}
+      support={support}
+      action={action}
+    />
+  );
+};
+
+UsageCard.propTypes = {
+  label: PropTypes.string.isRequired,
+  used: PropTypes.number.isRequired,
+  cap: PropTypes.number,
+  support: PropTypes.string.isRequired,
+  action: PropTypes.node,
+};
+
+// Students and iArnold usage of the plan, with the way into the active-students chooser while some are paused.
+const PlanUsage = ({ plan, onChooseActive, choosing }) => {
+  const { active = 0, blocked = 0, cap = plan.limits?.studentCap ?? null } = plan.usage?.students ?? {};
+  const aiCap = plan.limits?.aiActionsTrainerCap ?? null;
+  // why: the allowance of the trial is for the whole trial, not renewed each month.
+  const aiLabel = plan.status === PlanStatus.TRIALING ? t('billing.usage.aiActionsTrial') : t('billing.usage.aiActions');
+  const chooseAction = blocked > 0 && typeof cap === 'number' ? (
+    <button type="button" className="btn btn--secondary" onClick={onChooseActive} disabled={choosing}>
+      {choosing ? t('billing.loading') : t('billing.usage.chooseActive')}
+    </button>
+  ) : undefined;
+  return (
+    <div className="billing-usage">
+      <UsageCard
+        label={t('billing.usage.students')}
+        used={active}
+        cap={cap}
+        support={blocked > 0 ? tCount('billing.usage.studentsPaused', blocked) : t('billing.usage.studentsSupport')}
+        action={chooseAction}
+      />
+      <UsageCard
+        label={aiLabel}
+        used={plan.usage?.aiActions?.total ?? 0}
+        cap={aiCap}
+        support={aiCap === 0 ? t('billing.usage.aiNotIncluded') : t('billing.usage.aiSupport')}
+      />
+    </div>
+  );
+};
+
+const planShape = PropTypes.shape({
+  tier: PropTypes.string.isRequired,
+  status: PropTypes.string,
+  pendingTier: PropTypes.string,
+  limits: PropTypes.object,
+  usage: PropTypes.object,
+  founder: PropTypes.object,
+  paymentMethod: PropTypes.object,
+});
+
+PlanUsage.propTypes = {
+  plan: planShape.isRequired,
+  onChooseActive: PropTypes.func.isRequired,
+  choosing: PropTypes.bool.isRequired,
+};
+
+// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled).
+const BillingSummary = ({ plan, onCancel, cancelLabel, onChooseActive, choosing }) => {
+  const status = getPlanStatusBadge(plan.status);
+  const pendingText = getPendingText(plan);
+  return (
+    <section className="section-card billing-section" aria-label={t('billing.summary.aria')}>
+      <div className="billing-summary__head">
+        <div className="billing-summary__plan">
+          <h2 className="billing-section__title type-h3">{getTierLabel(plan.tier)}</h2>
+          {plan.founder?.active && <Badge tone="brand" variant="tag">{t('billing.summary.founderTag')}</Badge>}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </div>
+        {onCancel && (
+          <button type="button" className="btn btn--ghost" onClick={onCancel}>
+            {cancelLabel ?? t('billing.summary.cancel')}
+          </button>
+        )}
+      </div>
+      {pendingText && <p className="billing-section__text type-body">{pendingText}</p>}
+      <dl className="billing-summary__facts">
+        <Fact label={t('billing.summary.price')} value={getPriceText(plan)} />
+        <Fact label={t('billing.summary.nextCharge')} value={getNextChargeText(plan)} />
+        <Fact label={t('billing.summary.method')} value={getPaymentMethodLabel(plan.paymentMethod?.billingType)} />
+      </dl>
+      <PlanUsage plan={plan} onChooseActive={onChooseActive} choosing={choosing} />
+    </section>
+  );
+};
+
+BillingSummary.propTypes = {
+  plan: planShape.isRequired,
+  onCancel: PropTypes.func,
+  cancelLabel: PropTypes.string,
+  onChooseActive: PropTypes.func.isRequired,
+  choosing: PropTypes.bool.isRequired,
+};
+
+export default BillingSummary;

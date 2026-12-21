@@ -386,6 +386,8 @@ Iniciais (first + last name initial, UPPERCASE) ou foto. `.avatar`: circle `--ra
 - Hover border `--border-strong`; focus border `--border-focus` + `--focus-ring`; error border `--border-error` + message in `--feedback-error-text`; disabled bg `--background-surface-elevated`, text `--text-disabled`.
 - Search variant `.input--search`: leading `Search` icon 16px `--icon-default`; may sit on `--background-surface-elevated` with no border inside a section card.
 - Select and textarea share the same tokens (`.input` applied to `<select>`/`<textarea>`).
+- Password: `PasswordField` (`src/components/PasswordField.jsx`: `id`, `label`, `value`, `onChange`, `error`, `hint`) — `.input` inside `.input-reveal` with a trailing show/hide IconButton (`Eye`/`EyeOff`, "Mostrar senha"/"Ocultar senha"). Don't hand-roll password toggles.
+- Link inside a sentence (e.g. "Entrar" after an error message): `.text-link` (`--text-link`, 600, underline on hover, `--focus-ring`).
 
 ### 4.7 Toggle
 
@@ -446,17 +448,17 @@ Isolated performance number used **inside** cards/sections (no own container).
 
 ### 4.12 Linha de aluno (Student Row)
 
-Card de aluno da lista Meus Alunos. Anatomy (left → right):
+Row of the Meus Alunos table (`StudentsTable` + `StudentRow` in `src/components/students/`), built on `ListTable` (§4.19). Columns: **Aluno · Status · Aderência · Último treino · ⋮**.
 
-1. **Avatar** 40px (§4.5).
-2. **Identity block**: name H4 `--text-primary` + Status Badge (ATIVO/INATIVO/…) inline; email Caption `--text-secondary`; tag badges (Warning/Neutral Tag: "Sem plano", "Sem rotina ativa") on the next line, gap `--spacing-xs`.
-3. **KPI Aderência**: value `75%` (H4) + support `3/4 treinos` (Caption) + label `ADERÊNCIA` (OVERLINE).
-4. **KPI Último treino**: value `Há 2 dias` (Body/Default Strong) + label `ÚLTIMO TREINO` (OVERLINE).
-5. **Trailing action**: IconButton — `ChevronRight` if the row only navigates, or `MoreVertical` row menu if 2+ actions (§4.15).
+1. **Aluno** (name cell): Avatar 40px (§4.5) as `lead`; name as the title button (opens the student); email Caption `--text-secondary` as subtitle; tag badges (Warning/Neutral Tag: "Sem plano", "Sem rotina ativa") as `nameExtra`.
+2. **Status**: Status Badge (ATIVO/PENDENTE/VENCIDO).
+3. **Aderência**: value `75%` (Body Strong, `kpi-value--*` tone) + support `3/4 treinos` (Caption).
+4. **Último treino**: value `Há 2 dias` (Body Strong, tone by recency).
+5. **⋮**: `RowMenu` (§4.15).
 
-- Row: bg `--background-surface`, `--radius-lg`, padding `--spacing-lg`, gap `--spacing-lg`, whole row clickable (navigates to student) with hover bg `--background-surface-elevated` and `--focus-ring`.
-- Mobile (375): avatar + identity block on top; KPIs on a second line side by side; trailing action stays top-right. KPIs never get hidden — they're the reason the list exists.
-- Missing values: adherence `–`, último treino `Nunca treinou` (`--text-tertiary`). Never `Invalid Date`.
+- Whole row clickable (navigates to the student); hover bg `--background-surface-elevated`, `--focus-ring` on the title button.
+- Stacked layout (<1280px): avatar + name + menu on top, data cells below; Aderência/Último treino get their column name as a caption prefix (`data-label`) because headers are hidden. KPIs never get hidden — they're the reason the list exists.
+- Missing values: adherence `–`, último treino `Nunca`. Never `Invalid Date`.
 - Person name: `firstName + " " + lastName`, fallback email.
 
 ### 4.13 Accordion Header
@@ -497,7 +499,8 @@ Optional `children` render between the message and the actions (`.ds-dialog__bod
 ### 4.16b Biblioteca patterns
 
 - `LibraryListView` (`src/components/LibraryListView.jsx`): body of a Biblioteca list. Resolves loading → error → empty library (CTA) → toolbar + batch bar + list + footer, in that order; props `status`, `isEmptyLibrary`/`empty`, `toolbar`, `batch`, `footer`, `isNoResults`.
-- `LibraryListRow` (`src/components/LibraryList.jsx`): `title`, `subtitle`, `badges` (`{ label, tone, variant: 'status' | 'tag' }`), `stats`, `rowMenuProps` (→ `RowMenu`), `onOpen` (makes the title a stretched link covering the row, so the menu/checkbox stay clickable), `selectable`/`selected`/`onToggleSelect`/`selectAriaLabel` for batch selection.
+- `LibraryListView` also takes `nameLabel`, `columns` (`[{ key, label }]`) and `selectable`, forwarded to `LibraryList`, which renders a `ListTable` (§4.19) or the `EmptyBlock` when there are no rows / no results.
+- `LibraryListRow` (`src/components/LibraryList.jsx`): thin wrapper over `ListTableRow` — `title`, `titleBadge`, `subtitle`, `cells` (`{ [columnKey]: node }`, badges stay `ds/Badge`, counts are plain text), `rowMenuProps` (→ `RowMenu`), `onOpen`, `ariaLabel`, `selectable`/`selected`/`onToggleSelect`/`selectAriaLabel`/`selectDisabled` for batch selection.
 - `LibraryFooter`: "Mostrando X de Y" (`role="status"`) + ghost "Ver mais" while `shown < total`.
 - `LibraryEditorLayout`: edit-page shell: ghost "Voltar" + `type-h1` title, then skeleton (`loading`), `EmptyBlock` for `notFound`/`error`, or the children (`ready`). "Not found" only after the request ends (CLAUDE.md RULE 9).
 
@@ -511,13 +514,49 @@ Tooltip: bg `--background-inverse`, text `--text-inverse` Caption, `--radius-md`
 
 ### 4.19 Tables
 
-`--radius-none` cells; header Caption/Strong `--text-secondary`; rows Body/Default; dividers `--border-subtle`. Never overflow at 375px — `.table-col-desktop-only` / `.table-col-mobile-only` for progressive disclosure. For people lists prefer Linha de aluno over a table.
+**List tables** (Biblioteca, Meus Alunos, Financeiro cobranças) use `ListTable` + `ListTableRow` (`src/components/ds/ListTable.jsx`). Never hand-roll a list table.
+
+- Markup: `.table-card` > `table.table.library-table`. Header order: name column (`nameLabel`), data `columns` (`[{ key, label, hiddenLabel? }]`), "Ações" (visually hidden), "Selecionar" (visually hidden, only when `selectable`).
+- Row props: `title`, `titleBadge`, `subtitle`, `lead` (e.g. Avatar), `nameExtra` (e.g. tag badges), `cells` (`{ [columnKey]: node }`; blank → "—"), `rowMenuProps`, `onOpen`, `ariaLabel`, selection props, `muted` (voided/inactive row), `busy` (`aria-busy` while mutating).
+- Whole row opens via `onOpen`; clicks on the checkbox, menu or any button/link inside never open it. Checkbox is the last column.
+- Header: Caption bold UPPERCASE with overline tracking, `--text-secondary`, divider `--border-default`; cells Body/Default `--text-primary`, padding `--spacing-md` `--spacing-lg`, dividers `--border-subtle`; hover `--background-surface-elevated`; counts/money `tabular-nums`.
+- Card is `overflow: visible` (`.table-card--overflow-visible`) so the `RowMenu` dropdown of the last row is not clipped.
+- Responsive is CSS only, same DOM (never duplicate cell content): real table from **1280px**; below, rows stack (name + menu + checkbox on top, data cells wrapping below, header row and "—" cells visually hidden). Never overflow at 375px.
+- Other tables (admin, invites): `.table-col-desktop-only` / `.table-col-mobile-only` for progressive disclosure.
 
 ### 4.20 Empty, loading, toast
 
 - **Empty state**: icon 32px `--icon-default` in a 64px `--radius-full` `--background-surface-elevated` circle; title H4; description Body/Default `--text-secondary`; one Primary button. Copy: "Sem [entidade] ainda" / "[Verbo] o primeiro [entidade]…".
 - **Loading**: `.loading-screen` with "Carregando..." for whole-resource fetches; skeletons (`--background-surface-elevated` pulse, matching radius) for lists. Never show "não encontrado" before the GET completes.
 - **Toast**: `useToast()` → `showToast(msg, 'success' | 'error')`. Visual uses the `feedback/*-bg` + `-text` pair. Never a custom toast element.
+
+### 4.20b Banner
+
+Inline message that explains a rule or a pending step where it applies. Use `ds/Banner` (`src/components/ds/Banner.jsx`: `tone`, `children`, `action`, `onDismiss`); never a hand-rolled coloured box.
+
+| Tone | bg | text + icon | Role | Icon |
+|---|---|---|---|---|
+| `info` (default) | `--feedback-info-bg` | `--feedback-info-text` (icon `--feedback-info`) | `note` | `Info` |
+| `warning` | `--feedback-warning-bg` | `--feedback-warning-text` | `note` | `TriangleAlert` |
+| `error` | `--feedback-error-bg` | `--feedback-error-text` | `alert` | `CircleAlert` |
+| `success` | `--feedback-success-bg` | `--feedback-success-text` | `status` | `CircleCheck` |
+
+- Shape: `.ds-banner` — `--radius-lg`, padding `--spacing-md`, gap `--spacing-md`, icon 20px, text Body/Default. No border, no shadow, no side stripe.
+- `action` (optional): one button, or a `.ds-banner__actions` group of at most two (`btn--secondary` + `btn--ghost`; never `btn--primary`, the page keeps its own primary).
+- `onDismiss` (optional): renders a trailing IconButton (`X`, `aria-label`/`title` "Fechar aviso") and adds `.ds-banner--dismissible`; below 768px the `.ds-banner__actions` group drops to its own row under the text. The banner does not remember the dismissal — the caller decides how long it lasts (e.g. `sessionStorage` for the session).
+- `success` confirms the step the banner asked for and then goes away; do not leave it on screen.
+
+```jsx
+<Banner tone="warning" onDismiss={handleDismiss} action={(
+  <div className="ds-banner__actions">
+    <button type="button" className="btn btn--secondary">Inserir código</button>
+    <button type="button" className="btn btn--ghost">Reenviar</button>
+  </div>
+)}>
+  <strong className="type-body-strong">Confirme seu e-mail</strong>
+  <span>Use o código enviado para ana@exemplo.com.</span>
+</Banner>
+```
 
 ### 4.21 Charts
 
@@ -530,6 +569,37 @@ Read-only presentation pieces that show the trainer what the student sees in the
 - `ds/ScoreScale` (`src/components/ds/ScoreScale.jsx`: `min` = 0, `max` = 10, `minLabel`, `maxLabel`) → `.score-scale`: one cell per value (Caption/Strong, `tabular-nums`, 1px `--border-default`, `--radius-sm`, bg `--background-surface`) in a single row, and the meaning of each end below in Caption `--text-secondary` when given.
 - `ds/StarRating` (`src/components/ds/StarRating.jsx`: `max` = 5, `label`) → `.star-rating`: `max` lucide `Star` icons 24px in `--icon-default`, `role="img"` named "`max` estrelas"; the icons are `aria-hidden`.
 - `ds/PhoneFrame` (`src/components/ds/PhoneFrame.jsx`: `label` required, `children`) → `.phone-frame`: bezel `--background-surface-elevated` + 1px `--border-default`, `--radius-xl`; screen `--background-surface`, `--radius-lg`, padding `--spacing-lg`. `role="group"` named by `label`. No shadow.
+
+### 4.23 PhotoFrame
+
+Photo tile in a fixed 3:4 frame, so the layout does not move while the image loads. Use `ds/PhotoFrame` (`src/components/ds/PhotoFrame.jsx`: `src`, `alt` required, `caption`, `onOpen`, `onError`, `failed`, `emptyLabel`, `fit` = `cover` | `contain`); the round `Avatar` (§4.5) stays for people.
+
+- `.photo-frame`: `<figure>` with the media and, when given, the caption (Caption, `--text-secondary`; `<strong>` inside it is `--text-primary` 700), gap `--spacing-xs`.
+- `.photo-frame__media`: `aspect-ratio: 3 / 4`, `--radius-md`, bg `--background-default` while the image loads. Image `object-fit: cover` (`fit="contain"` → `.photo-frame--contain`, whole photo, for an enlarged view), `loading="lazy"`, `referrerPolicy="no-referrer"`.
+- `onOpen` wraps the image in a button named "Ampliar foto: `alt`" (`cursor: zoom-in`, `--focus-ring`); without it the image is not interactive.
+- No `src` → `emptyLabel` (Body/Default Strong, `--text-secondary`) inside a 1px dashed `--border-strong` frame. `failed` → `ImageOff` 20px + "Não foi possível carregar a foto" (Caption) instead of the image and the button. The caller decides when a load error (`onError`) becomes `failed`.
+- No shadow, no hover transform.
+
+### 4.24 Plan picker (PlanCard, PriceTag, FeatureList)
+
+Pieces of a screen where someone compares and picks a plan (platform subscription). Presentation only: no state, no API.
+
+- `ds/PriceTag` (`src/components/ds/PriceTag.jsx`: `amount` required, `period` required, `listAmount`, `note`) → `.price-tag`: amount in BRL (H2, `tabular-nums`) followed by the period ("por mês", Body/Default `--text-secondary`). `listAmount` higher than `amount` renders before it as `<del class="price-tag__old">` (`--text-tertiary`, line-through); equal or missing renders nothing. `note` → `.price-tag__note` (Caption, `--text-secondary`) under the price.
+- `ds/FeatureList` (`src/components/ds/FeatureList.jsx`: `items` string[]) → `ul.feature-list`: one row per item with a decorative lucide `Check` 16px in `--feedback-success` (icon, never text colour) and the text in Body/Default. Renders nothing without items.
+- `ds/PlanCard` (`src/components/ds/PlanCard.jsx`: `title`, `price` `{ amount, listAmount?, period, note? }`, `features`, `badge`, `action`, `current`) → `article.plan-card` named by its `h3` title (H4): title + optional `badge` (a `ds/Badge`, Tag style), `PriceTag`, `FeatureList`, then the `action` the caller passes (a `.btn`).
+  - Surface: `--background-surface-elevated`, `--radius-lg`, padding `--spacing-lg`, 1px transparent border. **No shadow, no hover transform.**
+  - `current` → `.plan-card--current`: `--background-surface` + 1px `--action-primary-default` border (the plan in use). It is an outline of the whole card, not a status stripe; the state itself is still said in words (disabled "Seu plano" button).
+  - One `btn--primary` in the whole grid (the recommended plan); the other cards use `btn--secondary`. Grid is the caller's: 1 column at 375px, 2 from 768px, 4 from 1280px.
+
+```jsx
+<PlanCard
+  title="Platinum"
+  price={{ amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Cobrado todo mês' }}
+  features={['Até 100 alunos ativos', 'Financeiro e cobrança dos alunos']}
+  badge={<Badge tone="brand" variant="tag">Recomendado</Badge>}
+  action={<button type="button" className="btn btn--primary">Assinar Platinum</button>}
+/>
+```
 
 ---
 
@@ -562,7 +632,7 @@ Transitions: `background-color, border-color, color` over `var(--duration-fast) 
 
 TeuFit: amigável & companheiro (constância sem neura), técnico & preciso, direto. No emoji, no hype, never a shouting coach.
 
-- Sentence case everywhere (titles, buttons, tabs). UPPERCASE only via OVERLINE style (KPI labels, status badges, date block).
+- Sentence case everywhere (titles, buttons, tabs). UPPERCASE only via OVERLINE style (KPI labels, status badges, date block, list-table headers).
 - "Você", never "tu"/"vocês".
 - Numbers lead: "3/4 treinos" > "Você fez 3 de 4 treinos".
 
@@ -637,7 +707,7 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 **Components**
 - [ ] Buttons use `.btn` + type modifier; one primary per view
 - [ ] Badges: Tone × Style correct (Status uppercase / Tag sentence case)
-- [ ] Lists of students use Linha de aluno anatomy
+- [ ] Lists (Biblioteca, students, charges) use `ListTable`; students follow the Linha de aluno columns (§4.12)
 - [ ] Row with 2+ actions → `RowMenu`
 - [ ] Charts only `--chart-*`
 
