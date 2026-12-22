@@ -512,3 +512,148 @@ describe('ChallengeDetail', () => {
     expect(api.patch).not.toHaveBeenCalled();
   });
 });
+
+const closedChallenge = { ...weeklyChallenge, status: 'completed', closedAt: '2026-11-30T00:00:00.000Z', currentWeek: null };
+
+const closedConsistency = { ...weeklyConsistency, challenge: { ...closedChallenge, participantCount: 2 }, status: 'completed', currentWeek: null, closesAt: null };
+
+// Summary of the closed weekly championship: Ana at 100% and not congratulated yet, Bruno with Sequência 4 already congratulated
+const closedSummary = (overrides = {}) => ({
+  challengeId: 'w-1',
+  name: 'Verão Semanal',
+  startDate: '2026-11-02',
+  endDate: '2026-11-29',
+  weeks: 4,
+  closedAt: '2026-11-30T00:00:00.000Z',
+  seenAt: null,
+  rankedCount: 2,
+  average: 90,
+  beforeAverage: 80,
+  fullCount: 1,
+  biggestEvolution: null,
+  full: [{ badgeId: 'b1', studentId: 's1', displayName: 'Ana L.', initials: 'AL', type: 'championship_100', level: null, detail: null, position: 1, tied: false, streak: 3, congratulatedAt: null }],
+  others: [{ badgeId: 'b2', studentId: 's2', displayName: 'Bruno M.', initials: 'BM', type: 'streak', level: 4, detail: null, position: 2, tied: false, streak: 4, congratulatedAt: '2026-11-30T10:00:00.000Z' }],
+  pendingCount: 1,
+  ...overrides,
+});
+
+// GET and POST responses of a closed weekly championship page with its summary
+const mockClosedApi = (summary = closedSummary()) => {
+  api.get.mockImplementation((url) => {
+    if (url === '/trainer/challenges/w-1') return Promise.resolve({ data: closedChallenge });
+    if (url === '/trainer/challenges/w-1/consistency') return Promise.resolve({ data: closedConsistency });
+    if (url === '/trainer/challenges/w-1/summary') return Promise.resolve({ data: summary });
+    if (url === '/trainer/challenges/w-1/participants') return Promise.resolve({ data: [] });
+    if (url === '/trainer/challenges/w-1/ranking') return Promise.resolve({ data: mockRanking });
+    if (url === '/trainer/consistency-ranking/config') return Promise.resolve({ data: { timeZone: 'America/Sao_Paulo', minPodiumWeeks: 2 } });
+    if (url === '/trainer/students') return Promise.resolve({ data: [] });
+    return Promise.reject(new Error(`unexpected ${url}`));
+  });
+  api.post.mockImplementation((url) => {
+    if (url === '/trainer/challenges/w-1/summary/seen') return Promise.resolve({ data: { seenAt: '2026-11-30T12:00:00.000Z' } });
+    return Promise.reject(new Error(`unexpected ${url}`));
+  });
+};
+
+// Whether the API received a POST to the given URL
+const posted = (url) => api.post.mock.calls.some(([calledUrl]) => calledUrl === url);
+
+describe('ChallengeDetail', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useToast).mockReturnValue({ showToast: mockShowToast });
+    vi.mocked(useAuth).mockReturnValue({ hasRole: () => false });
+    mockClosedApi();
+  });
+
+  it('GAM-28 opens the summary on the first visit to a closed weekly championship', async () => {
+    renderWeekly();
+
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    expect(within(dialog).getByRole('list', { name: 'Fecharam todas as semanas a 100%' })).toHaveTextContent('Ana L.');
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar 1 aluno' })).toBeEnabled();
+    await waitFor(() => expect(posted('/trainer/challenges/w-1/summary/seen')).toBe(true));
+  });
+
+  it('GAM-28 does not open the summary again once seen, nor for a running championship', async () => {
+    mockClosedApi(closedSummary({ seenAt: '2026-11-30T12:00:00.000Z' }));
+    const { unmount } = renderWeekly();
+
+    expect(await screen.findByText('Campeonato encerrado em 29/11. O ranking é final e não pode ser editado.')).toBeInTheDocument();
+    await waitFor(() => expect(requested('/trainer/challenges/w-1/summary')).toBe(true));
+    expect(screen.queryByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' })).not.toBeInTheDocument();
+    expect(posted('/trainer/challenges/w-1/summary/seen')).toBe(false);
+    unmount();
+
+    vi.clearAllMocks();
+    mockWeeklyApi();
+    renderWeekly();
+    await screen.findByRole('button', { name: 'Ana L.' });
+    expect(requested('/trainer/challenges/w-1/summary')).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Ver resumo' })).not.toBeInTheDocument();
+  });
+
+  it('GAM-33 shows the final standings on the Ranking tab after Ver classificação completa', async () => {
+    const user = userEvent.setup();
+    renderWeekly('/trainer/challenges/w-1?tab=participants');
+
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    await user.click(within(dialog).getByRole('button', { name: 'Ver classificação completa' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Ranking' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Classificação final')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Classificação do campeonato' })).toHaveTextContent('Ana L.');
+  });
+
+  it('GAM-51 reopens the summary from Ver resumo', async () => {
+    const user = userEvent.setup();
+    mockClosedApi(closedSummary({ seenAt: '2026-11-30T12:00:00.000Z' }));
+    renderWeekly();
+
+    await user.click(await screen.findByRole('button', { name: 'Ver resumo' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    expect(within(dialog).getByRole('button', { name: 'Bruno M. já parabenizado' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+  });
+
+  it('GAM-31 congratulates from the summary and marks the student', async () => {
+    const user = userEvent.setup();
+    renderWeekly();
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    api.post.mockResolvedValueOnce({ data: { congratulatedStudentIds: ['s1'], failedStudentIds: [] } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' }));
+
+    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { studentIds: ['s1'] });
+    expect(await within(dialog).findByRole('button', { name: 'Ana L. já parabenizado' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Todos parabenizados' })).toBeDisabled();
+    expect(mockShowToast).toHaveBeenCalledWith('Parabéns enviado.', 'success');
+  });
+
+  it('GAM-31 shows why Parabenizar failed when push is unavailable', async () => {
+    const user = userEvent.setup();
+    renderWeekly();
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    api.post.mockRejectedValueOnce({ response: { status: 503, data: { messageCode: 'consistencyRanking.push.unavailable' } } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' }));
+
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('O envio de notificações está indisponível no momento. Tente de novo mais tarde.', 'error'));
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+  });
+
+  it('GAM-32 tells which students the push did not reach', async () => {
+    const user = userEvent.setup();
+    renderWeekly();
+    const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
+    api.post.mockResolvedValueOnce({ data: { congratulatedStudentIds: [], failedStudentIds: ['s1'] } });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar 1 aluno' }));
+
+    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { all: true });
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Não foi possível enviar o push a 1 aluno. Confira se o app dele está com as notificações ligadas e tente de novo.', 'error'));
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+  });
+});

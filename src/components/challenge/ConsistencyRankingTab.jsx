@@ -52,16 +52,18 @@ AppVisibility.propTypes = {
   visibility: PropTypes.oneOf(Object.values(CHALLENGE_VISIBILITY)),
 };
 
-// Locked notice of a closed championship, with the lock icon of the design system
-const LockedNotice = ({ children }) => (
+// Locked notice of a closed championship, with the lock icon of the design system and "Ver resumo" when the summary exists
+const LockedNotice = ({ children, onViewSummary }) => (
   <div className="ds-banner ds-banner--inline challenge-locked-notice" role="note">
     <span className="ds-banner__icon" aria-hidden="true"><Lock size={20} strokeWidth={2} /></span>
     <p className="ds-banner__text type-body">{children}</p>
+    {onViewSummary && <button type="button" className="btn btn--secondary challenge-locked-notice__action" onClick={onViewSummary}>Ver resumo</button>}
   </div>
 );
 
 LockedNotice.propTypes = {
   children: PropTypes.node.isRequired,
+  onViewSummary: PropTypes.func,
 };
 
 // Small heading of a block: sentence-case eyebrow, title and an optional trailing node
@@ -311,7 +313,7 @@ StandingsBody.propTypes = {
 };
 
 // Ranking tab of a weekly championship: what the app shows of it, consistency cards, podium and classification with search, plus the loading, error, scheduled, empty and closed states (no participants wins over scheduled, CPD-47)
-const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = new Date(), onAdjustRules, onDelete, onAddParticipants, ...actions }) => {
+const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = new Date(), onAdjustRules, onDelete, onAddParticipants, onViewSummary, ...actions }) => {
   const { dialogProps, requestConfirm } = useConfirmDialog();
   if (error) return <Banner tone="error" action={<button type="button" className="btn btn--secondary" onClick={onRetry}>Tentar de novo</button>}>{error}</Banner>;
   if (loading && !data) return <SkeletonRows label="Carregando classificação" count={TABLE_SKELETON_COUNT} />;
@@ -321,7 +323,7 @@ const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = 
   return (
     <div className="championship-tab">
       <AppVisibility visibility={data.challenge.visibility} />
-      {data.status === CHALLENGE_STATUS.COMPLETED && <LockedNotice>{closedNoticeOf(data.challenge)}</LockedNotice>}
+      {data.status === CHALLENGE_STATUS.COMPLETED && <LockedNotice onViewSummary={onViewSummary}>{closedNoticeOf(data.challenge)}</LockedNotice>}
       {showScheduled
         ? <ScheduledBlock challenge={data.challenge} onAdjustRules={onAdjustRules} onDelete={handleDelete} />
         : <StandingsBody data={data} timeZone={timeZone} now={now} actions={actions} onAddParticipants={onAddParticipants} />}
@@ -352,6 +354,7 @@ ConsistencyRankingTab.propTypes = {
   onAdjustRules: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onAddParticipants: PropTypes.func,
+  onViewSummary: PropTypes.func,
 };
 
 export default ConsistencyRankingTab;
