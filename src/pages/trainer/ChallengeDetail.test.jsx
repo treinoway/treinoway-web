@@ -614,21 +614,27 @@ describe('ChallengeDetail', () => {
     await user.click(await screen.findByRole('button', { name: 'Ver resumo' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
-    expect(within(dialog).getByRole('button', { name: 'Bruno M. já parabenizado' })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Bruno M. já parabenizado pelo selo Sequência 4' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Campeonato 100%' })).toBeEnabled();
   });
 
   it('GAM-31 congratulates from the summary and marks the student', async () => {
     const user = userEvent.setup();
+    const base = closedSummary();
+    const anaPodium = { badgeId: 'b3', studentId: 's1', displayName: 'Ana L.', initials: 'AL', type: 'podium', level: null, detail: { position: 1 }, position: 1, tied: false, streak: 3, congratulatedAt: null };
+    mockClosedApi(closedSummary({ others: [...base.others, anaPodium] }));
     renderWeekly();
     const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
     api.post.mockResolvedValueOnce({ data: { congratulatedStudentIds: ['s1'], failedStudentIds: [] } });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Pódio' }));
 
-    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { badgeIds: ['b1'] });
-    expect(await within(dialog).findByRole('button', { name: 'Ana L. já parabenizado' })).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: 'Todos parabenizados' })).toBeDisabled();
+    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { badgeIds: ['b3'] });
+    expect(api.post).not.toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { badgeIds: ['b1'] });
+    expect(await within(dialog).findByRole('button', { name: 'Ana L. já parabenizado pelo selo Pódio' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Campeonato 100%' })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: 'Ana L. já parabenizado pelo selo Campeonato 100%' })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar 1 aluno' })).toBeEnabled();
     expect(mockShowToast).toHaveBeenCalledWith('Parabéns enviado.', 'success');
   });
 
@@ -638,10 +644,10 @@ describe('ChallengeDetail', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Campeonato Verão Semanal encerrado' });
     api.post.mockRejectedValueOnce({ response: { status: 503, data: { messageCode: 'consistencyRanking.push.unavailable' } } });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Campeonato 100%' }));
 
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('O envio de notificações está indisponível no momento. Tente de novo mais tarde.', 'error'));
-    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Campeonato 100%' })).toBeEnabled();
   });
 
   it('GAM-32 tells which students the push did not reach', async () => {
@@ -654,6 +660,6 @@ describe('ChallengeDetail', () => {
 
     expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { all: true });
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Não foi possível enviar o push a 1 aluno. Confira se o app dele está com as notificações ligadas e tente de novo.', 'error'));
-    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Parabenizar Ana L. pelo selo Campeonato 100%' })).toBeEnabled();
   });
 });

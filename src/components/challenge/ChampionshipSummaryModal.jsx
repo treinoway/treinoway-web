@@ -61,14 +61,14 @@ const congratulateAllLabelOf = (pendingCount, congratulating) => {
 const CongratulateButton = ({ line, disabled, onCongratulate }) => {
   if (line.congratulatedAt) {
     return (
-      <button type="button" className="btn btn--neutral" disabled aria-label={`${line.displayName} já parabenizado`}>
+      <button type="button" className="btn btn--neutral" disabled aria-label={`${line.displayName} já parabenizado pelo selo ${sealLabelOf(line)}`}>
         <Check size={16} strokeWidth={2} aria-hidden="true" />
         Parabenizado
       </button>
     );
   }
   return (
-    <button type="button" className="btn btn--neutral" disabled={disabled} aria-label={`Parabenizar ${line.displayName}`} onClick={() => onCongratulate(line.badgeId)}>
+    <button type="button" className="btn btn--neutral" disabled={disabled} aria-label={`Parabenizar ${line.displayName} pelo selo ${sealLabelOf(line)}`} onClick={() => onCongratulate(line.badgeId)}>
       <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
       Parabenizar
     </button>

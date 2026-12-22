@@ -116,12 +116,12 @@ describe('ChampionshipSummaryModal', () => {
     expect(within(thiago).getByText('10 semanas a 100% no total')).toBeInTheDocument();
     expect(container.querySelectorAll('.badge--tag')).toHaveLength(7);
 
-    await user.click(within(lineOf(full, 'Bruno M.')).getByRole('button', { name: 'Parabenizar Bruno M.' }));
+    await user.click(within(lineOf(full, 'Bruno M.')).getByRole('button', { name: 'Parabenizar Bruno M. pelo selo Campeonato 100%' }));
     expect(onCongratulate).toHaveBeenCalledWith('b2');
-    await user.click(within(camila).getByRole('button', { name: 'Parabenizar Camila R.' }));
+    await user.click(within(camila).getByRole('button', { name: 'Parabenizar Camila R. pelo selo Sequência 4' }));
     expect(onCongratulate).toHaveBeenLastCalledWith('b5');
 
-    const lucas = within(lineOf(full, 'Lucas P.')).getByRole('button', { name: 'Lucas P. já parabenizado' });
+    const lucas = within(lineOf(full, 'Lucas P.')).getByRole('button', { name: 'Lucas P. já parabenizado pelo selo Campeonato 100%' });
     expect(lucas).toBeDisabled();
     expect(lucas).toHaveTextContent('Parabenizado');
   });
@@ -143,7 +143,7 @@ describe('ChampionshipSummaryModal', () => {
 
     rerender(<ChampionshipSummaryModal summary={buildSummary()} timeZone="America/Sao_Paulo" congratulating onCongratulate={vi.fn()} onCongratulateAll={vi.fn()} onViewStandings={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Carregando...' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Parabenizar Ana Beatriz S.' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Parabenizar Ana Beatriz S. pelo selo Campeonato 100%' })).toBeDisabled();
   });
 
   it('GAM-33 asks to close on Ver classificação completa', async () => {
