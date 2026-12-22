@@ -73,7 +73,7 @@ describe('ChampionshipSummaryModal', () => {
     expect(cards[0]).toHaveTextContent('4 semanas antes: 79%');
     expect(cards[1]).toHaveTextContent('Campeonato 100%');
     expect(cards[1]).toHaveTextContent('3');
-    expect(cards[1]).toHaveTextContent('todas as semanas a 100%');
+    expect(cards[1]).toHaveTextContent('todas as semanas fechadas');
     expect(cards[2]).toHaveTextContent('Maior evolução');
     expect(cards[2]).toHaveTextContent('+17');
     expect(cards[2]).toHaveTextContent('Eduarda P.: 71% → 88%');

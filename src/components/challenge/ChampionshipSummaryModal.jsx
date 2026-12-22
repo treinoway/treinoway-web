@@ -128,7 +128,7 @@ const SummaryCards = ({ summary }) => {
   return (
     <div className="metric-grid championship-summary__cards">
       <MetricCard label="Média dos participantes" value={formatScore(summary.average)} support={`${weeksOf(summary.weeks)} antes: ${formatScore(summary.beforeAverage)}`} />
-      <MetricCard label="Campeonato 100%" value={summary.fullCount} support="todas as semanas a 100%" />
+      <MetricCard label="Campeonato 100%" value={summary.fullCount} support="todas as semanas fechadas" />
       <MetricCard label="Maior evolução" value={evolution ? `+${Math.round(evolution.rise)}` : NO_VALUE} support={evolutionSupportOf(evolution)} />
     </div>
   );
