@@ -20443,7 +20443,7 @@ select.input { cursor: pointer; }
 .consistency-row { position: relative; transition: background-color var(--duration-fast) var(--ease-standard); }
 .consistency-row:hover { background: var(--background-surface-elevated); }
 .consistency-row__student { display: flex; align-items: center; gap: var(--spacing-md); }
-.consistency-row__identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: calc(var(--spacing-5xl) * 3); }
+.consistency-row__identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: calc(var(--spacing-5xl) * 4); }
 .consistency-row__open {
   padding: 0;
   border: 0;
@@ -20460,6 +20460,7 @@ select.input { cursor: pointer; }
 .consistency-row__muted { color: var(--text-secondary); white-space: nowrap; }
 .consistency-row__actions { position: relative; z-index: var(--z-base); display: flex; justify-content: flex-end; gap: var(--spacing-xs); }
 .consistency-table__legend { margin: 0; padding: var(--spacing-md) var(--spacing-lg); color: var(--text-secondary); }
+.consistency-table__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .consistency-table--compact { min-width: calc(var(--spacing-5xl) * 8); }
 .consistency-table--compact th:last-child { text-align: left; }
 
@@ -20669,6 +20670,14 @@ select.input { cursor: pointer; }
 .settings-section__eyebrow { color: var(--text-secondary); }
 .settings-card { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 .settings-card__help { margin: 0; color: var(--text-secondary); }
+/* "Recursos para o aluno" (web-configuracao.png, GAM-27): intro, then one row per feature with its switch, divided by a subtle line */
+.student-features { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.student-features__intro { margin: 0; color: var(--text-secondary); }
+.student-features__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.student-features__item { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); padding: var(--spacing-md) 0; border-top: 1px solid var(--border-subtle); }
+.student-features__text { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; color: var(--text-primary); }
+.student-features__description { color: var(--text-secondary); }
+.student-features__item .toggle { flex-shrink: 0; }
 .settings-season { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .settings-season__duration { display: flex; flex-direction: column; gap: var(--spacing-md); padding-top: var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
 .settings-season__field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-xs); }
@@ -20837,6 +20846,12 @@ select.input { cursor: pointer; }
 .championship-kpis .metric-card { background: var(--background-surface); }
 .championship-kpis .metric-card-label { font-weight: 400; color: var(--text-secondary); }
 .challenge-locked-notice { margin-bottom: 0; }
+.challenge-locked-notice__action { flex-shrink: 0; align-self: center; }
+/* Joker shield next to the streak and its legend, in the team table and the championship classification (GAM-26) */
+.consistency-row__streak { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
+.consistency-row__joker { display: inline-flex; color: var(--icon-default); }
+.consistency-joker-legend { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-xs); margin: 0; color: var(--text-secondary); }
+.consistency-joker-legend svg { flex-shrink: 0; color: var(--icon-default); }
 /* "visível no app:" line at the top of the championship Ranking tab (APP-38) */
 .championship-visibility { display: flex; align-items: center; gap: var(--spacing-xs); margin: 0; color: var(--text-secondary); }
 .championship-visibility svg { flex-shrink: 0; color: var(--icon-default); }
@@ -20898,6 +20913,26 @@ select.input { cursor: pointer; }
 .challenge-participants { display: flex; flex-direction: column; gap: var(--spacing-sm); margin: 0; padding: 0; list-style: none; }
 .challenge-participant { display: flex; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-lg); border-radius: var(--radius-lg); background: var(--background-surface); }
 .challenge-participant__identity { display: flex; flex: 1; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; color: var(--text-primary); }
+/* Championship summary of the trainer (web-fim-temporada.png on ds/Modal, GAM-28 to GAM-33): three cards, seal lines and the footer split left and right */
+.championship-summary { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.championship-summary .metric-grid { margin-bottom: 0; grid-template-columns: minmax(0, 1fr); }
+.championship-summary .metric-card-label { color: var(--text-secondary); }
+.championship-summary__period { color: var(--text-secondary); }
+.championship-summary__group { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+.championship-summary__group + .championship-summary__group { padding-top: var(--spacing-xl); border-top: 1px solid var(--border-subtle); }
+.championship-summary__heading { margin: 0; color: var(--text-secondary); }
+.championship-summary__list { display: flex; flex-direction: column; gap: var(--spacing-md); margin: 0; padding: 0; list-style: none; }
+.championship-summary__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm) var(--spacing-md); }
+.championship-summary__identity { display: flex; flex: 1; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; color: var(--text-primary); }
+.championship-summary__support { color: var(--text-secondary); }
+.championship-summary__empty { margin: 0; color: var(--text-secondary); }
+.ds-modal:has(.championship-summary) .ds-modal__footer { padding-top: var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
+@media (min-width: 768px) {
+  .ds-modal:has(.championship-summary) { max-width: 640px; }
+  .ds-modal:has(.championship-summary) .ds-modal__footer { justify-content: space-between; }
+  .championship-summary .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .championship-summary__line { flex-wrap: nowrap; }
+}
 .challenge-participant__meta { color: var(--text-secondary); }
 .challenge-participants__footer { justify-content: flex-end; }
 /* Championship list card: white rounded card, tag opposite the name, dates, progress bar, avatar stack and the stretched "Ver ranking →" */

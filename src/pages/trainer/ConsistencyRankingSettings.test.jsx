@@ -31,6 +31,10 @@ const CONFIG = {
   riskWeeks: 2,
   batchCount: 5,
   batchMinutes: 30,
+  streakThreshold: 100,
+  jokerEnabled: true,
+  badgesEnabled: true,
+  remindersEnabled: true,
 };
 
 const STANDINGS = {
@@ -126,10 +130,8 @@ describe('ConsistencyRankingSettings', () => {
     expect(screen.getByRole('heading', { name: 'Pilares e pesos' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Regras de justiça' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Temporadas anteriores' })).toBeInTheDocument();
-    expect(screen.queryByText('Recursos para o aluno')).not.toBeInTheDocument();
     expect(screen.queryByText('Visibilidade e privacidade')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sequência conta semanas a partir de')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Coringa/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Reações entre alunos')).not.toBeInTheDocument();
   });
 
   it('APP-59 has no Visibilidade e privacidade block', async () => {
@@ -252,6 +254,46 @@ describe('ConsistencyRankingSettings', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledWith(`${BASE_URL}/config`, { seasonWeeks: 8 }));
+  });
+
+  it('GAM-27 saves the threshold and the student features', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitForPage();
+
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+    expect(headings.indexOf('Recursos para o aluno')).toBe(headings.indexOf('Regras de justiça') + 1);
+    expect(headings.indexOf('Temporadas anteriores')).toBe(headings.indexOf('Recursos para o aluno') + 1);
+    const section = screen.getByRole('region', { name: 'Recursos para o aluno' });
+    expect(within(section).getByText('Gamificação')).toBeInTheDocument();
+    expect(within(section).getAllByRole('switch')).toHaveLength(3);
+    expect(screen.getByRole('combobox', { name: 'Sequência conta semanas a partir de' })).toHaveDisplayValue('100% (padrão)');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sequência conta semanas a partir de' }), '85%');
+    await user.click(within(section).getByRole('switch', { name: 'Coringa automático' }));
+    await user.click(within(section).getByRole('switch', { name: 'Selos e card para stories' }));
+    await user.click(within(section).getByRole('switch', { name: 'Lembretes para o aluno' }));
+    expect(api.put).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`${BASE_URL}/config`, { streakThreshold: 85, jokerEnabled: false, badgesEnabled: false, remindersEnabled: false }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('Configuração salva.', 'success'));
+    expect(within(section).getByRole('switch', { name: 'Coringa automático' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+  });
+
+  it('GAM-27 brings the threshold and the student features back to their defaults with Restaurar padrões', async () => {
+    mockApi({ config: { ...CONFIG, streakThreshold: 85, jokerEnabled: false, badgesEnabled: false, remindersEnabled: false } });
+    const user = userEvent.setup();
+    renderPage();
+    await waitForPage();
+
+    await user.click(screen.getByRole('button', { name: 'Restaurar padrões' }));
+
+    expect(screen.getByRole('combobox', { name: 'Sequência conta semanas a partir de' })).toHaveDisplayValue('100% (padrão)');
+    screen.getAllByRole('switch', { name: /Coringa automático|Selos e card para stories|Lembretes para o aluno/ }).forEach((item) => expect(item).toHaveAttribute('aria-checked', 'true'));
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith(`${BASE_URL}/config`, { streakThreshold: 100, jokerEnabled: true, badgesEnabled: true, remindersEnabled: true }));
   });
 
   it('PAN-42 fills the defaults without saving until "Salvar"', async () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { Calendar, Lock, Search, Smartphone, Users } from 'lucide-react';
+import { Calendar, Lock, Search, Shield, Smartphone, Users } from 'lucide-react';
 import Avatar from '../ds/Avatar';
 import Badge from '../ds/Badge';
 import Banner from '../ds/Banner';
@@ -21,6 +21,7 @@ const COLUMN_HEADERS = Object.freeze(['Posição', 'Aluno', 'Faixa', 'Média', '
 const NO_VALUE = '—';
 const TABLE_SKELETON_COUNT = 6;
 const TIE_BREAK_NOTE = 'Desempate: maior média, depois mais semanas a 100% e maior sequência';
+const JOKER_LABEL = 'coringa usado no campeonato';
 
 // "1 semana" / "N semanas"
 const weeksOf = (count) => `${count} ${count === 1 ? 'semana' : 'semanas'}`;
@@ -52,16 +53,18 @@ AppVisibility.propTypes = {
   visibility: PropTypes.oneOf(Object.values(CHALLENGE_VISIBILITY)),
 };
 
-// Locked notice of a closed championship, with the lock icon of the design system
-const LockedNotice = ({ children }) => (
+// Locked notice of a closed championship, with the lock icon of the design system and "Ver resumo" when the summary exists
+const LockedNotice = ({ children, onViewSummary }) => (
   <div className="ds-banner ds-banner--inline challenge-locked-notice" role="note">
     <span className="ds-banner__icon" aria-hidden="true"><Lock size={20} strokeWidth={2} /></span>
     <p className="ds-banner__text type-body">{children}</p>
+    {onViewSummary && <button type="button" className="btn btn--secondary challenge-locked-notice__action" onClick={onViewSummary}>Ver resumo</button>}
   </div>
 );
 
 LockedNotice.propTypes = {
   children: PropTypes.node.isRequired,
+  onViewSummary: PropTypes.func,
 };
 
 // Small heading of a block: sentence-case eyebrow, title and an optional trailing node
@@ -170,6 +173,20 @@ RowActions.propTypes = {
   actions: PropTypes.object.isRequired,
 };
 
+// Streak cell: "N semanas" (a dash without streak) and, next to a streak only, the shield when the student used a joker in the championship (GAM-26)
+const StreakCell = ({ row }) => (
+  <td className="consistency-row__number type-body-strong">
+    <span className="consistency-row__streak">
+      {row.streak > 0 ? weeksOf(row.streak) : NO_VALUE}
+      {row.jokerUsed && row.streak > 0 && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
+    </span>
+  </td>
+);
+
+StreakCell.propTypes = {
+  row: PropTypes.object.isRequired,
+};
+
 // One standings row: position, student, band, average, current week, weeks at 100%, streak and the menu
 const StandingsRow = ({ row, actions }) => (
   <tr className="consistency-row">
@@ -179,7 +196,7 @@ const StandingsRow = ({ row, actions }) => (
     <td><ScoreBar score={row.average} label="Média no campeonato" /></td>
     <td className="consistency-row__number type-body-strong">{formatScore(row.currentWeekScore)}</td>
     <td className="consistency-row__number type-body-strong">{row.weeks100}</td>
-    <td className="consistency-row__number type-body-strong">{row.streak > 0 ? weeksOf(row.streak) : NO_VALUE}</td>
+    <StreakCell row={row} />
     {actions.menu && <td className="consistency-row__actions"><RowActions row={row} actions={actions} /></td>}
   </tr>
 );
@@ -226,6 +243,14 @@ SearchField.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+// Legend of the joker shield under the classification
+const JokerLegend = () => (
+  <p className="consistency-joker-legend type-caption">
+    <Shield size={16} strokeWidth={2} aria-hidden="true" />
+    {JOKER_LABEL}
+  </p>
+);
+
 // "Classificação · Todos os participantes" with search, the rows found and "Mostrando N de M participantes"; read-only once closed
 const ClassificationBlock = ({ data, actions, closed }) => {
   const [query, setQuery] = useState('');
@@ -238,6 +263,7 @@ const ClassificationBlock = ({ data, actions, closed }) => {
       {visible.length === 0
         ? <p className="championship-block__empty type-body">Nenhum participante encontrado.</p>
         : <StandingsTable rows={visible} actions={{ ...actions, menu: !closed }} />}
+      {all.some((row) => row.jokerUsed) && <JokerLegend />}
       {!closed && <p className="championship-block__count type-body" role="status">{`Mostrando ${visible.length} de ${all.length} participantes`}</p>}
     </section>
   );
@@ -311,7 +337,7 @@ StandingsBody.propTypes = {
 };
 
 // Ranking tab of a weekly championship: what the app shows of it, consistency cards, podium and classification with search, plus the loading, error, scheduled, empty and closed states (no participants wins over scheduled, CPD-47)
-const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = new Date(), onAdjustRules, onDelete, onAddParticipants, ...actions }) => {
+const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = new Date(), onAdjustRules, onDelete, onAddParticipants, onViewSummary, ...actions }) => {
   const { dialogProps, requestConfirm } = useConfirmDialog();
   if (error) return <Banner tone="error" action={<button type="button" className="btn btn--secondary" onClick={onRetry}>Tentar de novo</button>}>{error}</Banner>;
   if (loading && !data) return <SkeletonRows label="Carregando classificação" count={TABLE_SKELETON_COUNT} />;
@@ -321,7 +347,7 @@ const ConsistencyRankingTab = ({ data, loading, error, onRetry, timeZone, now = 
   return (
     <div className="championship-tab">
       <AppVisibility visibility={data.challenge.visibility} />
-      {data.status === CHALLENGE_STATUS.COMPLETED && <LockedNotice>{closedNoticeOf(data.challenge)}</LockedNotice>}
+      {data.status === CHALLENGE_STATUS.COMPLETED && <LockedNotice onViewSummary={onViewSummary}>{closedNoticeOf(data.challenge)}</LockedNotice>}
       {showScheduled
         ? <ScheduledBlock challenge={data.challenge} onAdjustRules={onAdjustRules} onDelete={handleDelete} />
         : <StandingsBody data={data} timeZone={timeZone} now={now} actions={actions} onAddParticipants={onAddParticipants} />}
@@ -352,6 +378,7 @@ ConsistencyRankingTab.propTypes = {
   onAdjustRules: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onAddParticipants: PropTypes.func,
+  onViewSummary: PropTypes.func,
 };
 
 export default ConsistencyRankingTab;

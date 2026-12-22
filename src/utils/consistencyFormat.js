@@ -63,6 +63,12 @@ export const formatCloseDateLabel = (closesAt, timeZone) => {
   return `${parts.weekday}, ${parts.day}/${parts.month}, às ${closeHourOf(parts)}`;
 };
 
+// "Domingo, 18/10, 21h" of the instant a championship closed, in the time zone
+export const formatClosedAtLabel = (closedAt, timeZone) => {
+  const parts = closePartsOf(closedAt, timeZone);
+  return `${parts.weekday.charAt(0).toUpperCase()}${parts.weekday.slice(1)}, ${parts.day}/${parts.month}, ${closeHourOf(parts)}`;
+};
+
 const NO_ACTIVE_STUDENT_MESSAGE = 'Teu ranking aparece quando um aluno tiver plano ativo.';
 
 // Message of why no season runs, by the reason the service gives; an unknown or missing reason reads as no active student

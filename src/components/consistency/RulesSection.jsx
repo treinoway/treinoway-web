@@ -6,6 +6,11 @@ const WORKOUT_MINUTES_STEP = 5;
 const RISK_LIMIT_STEP = 5;
 const BATCH_COUNT_CHOICES = [3, 5, 8, 10, 15, 20];
 const BATCH_MINUTES_CHOICES = [10, 20, 30, 45, 60, 90, 120];
+const DEFAULT_STREAK_THRESHOLD = 100;
+const STREAK_THRESHOLD_OPTIONS = Object.freeze([
+  { value: 100, label: '100% (padrão)' },
+  { value: 85, label: '85%' },
+]);
 
 // Whole numbers from min to max, one every `step`
 const rangeOf = ({ min, max }, step = 1) => Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, index) => min + index * step);
@@ -96,7 +101,7 @@ RuleField.propTypes = {
   children: PropTypes.node.isRequired,
 };
 
-// Fairness rules of the ranking: podium minimum, close, minimum workout time, risk alert and batch registration
+// Fairness rules of the ranking: podium minimum, close, minimum workout time, risk alert, streak threshold (GAM-01) and batch registration
 const RulesSection = ({ config, onChange }) => {
   const set = (field) => (value) => onChange(field, value);
   const setPair = (firstField, secondField) => ([first, second]) => {
@@ -141,6 +146,15 @@ const RulesSection = ({ config, onChange }) => {
           onChange={setPair('riskLimit', 'riskWeeks')}
         />
       </RuleField>
+      <RuleField title="Sequência conta semanas a partir de" hint="Opção 85%: mais tolerante, em teste no beta.">
+        <RuleSelect
+          id="rule-streak-threshold"
+          label="Sequência conta semanas a partir de"
+          value={config.streakThreshold ?? DEFAULT_STREAK_THRESHOLD}
+          options={STREAK_THRESHOLD_OPTIONS}
+          onChange={set('streakThreshold')}
+        />
+      </RuleField>
       <RuleField title="Registro em lote" hint="Antes do fechamento. Só sinaliza para ti.">
         <PairSelect
           id="rule-batch"
@@ -165,6 +179,7 @@ RulesSection.propTypes = {
     riskWeeks: PropTypes.number.isRequired,
     batchCount: PropTypes.number.isRequired,
     batchMinutes: PropTypes.number.isRequired,
+    streakThreshold: PropTypes.oneOf(STREAK_THRESHOLD_OPTIONS.map((option) => option.value)),
   }).isRequired,
   onChange: PropTypes.func.isRequired,
 };
