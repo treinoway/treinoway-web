@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { IMPORT_SOURCE_PRIMECOACHING, importStudents, previewPrimeCoaching } from '../api/importedStudents';
 import { tCount, translateError } from '../i18n';
-import { IMPORT_CHUNK_SIZE, ImportSkipReason } from '../constants/importedStudent';
+import { IMPORT_CHUNK_SIZE, ImportSkipReason, PRIMECOACHING_FINISHED_STATUS } from '../constants/importedStudent';
 import { chunk } from '../utils/chunk';
 
 // A preview row can be imported when it has a unique e-mail and is not already linked, invited or imported.
@@ -9,6 +9,12 @@ const isSelectable = (student) => Boolean(student.email) && !student.duplicateEm
 
 // E-mails of the preview rows that can be imported.
 const selectableEmails = (students) => (students || []).filter(isSelectable).map((s) => s.email);
+
+// A row whose PrimeCoaching plan is finished: a former client, still selectable but not pre-selected.
+const hasFinishedPlan = (student) => student.status?.trim() === PRIMECOACHING_FINISHED_STATUS;
+
+// E-mails pre-selected when the preview loads: the selectable rows without a finished plan.
+const preselectedEmails = (students) => selectableEmails((students || []).filter((s) => !hasFinishedPlan(s)));
 
 // Body fields of one student in POST /trainer/imported-students.
 const toImportPayload = ({ email, fullName, firstName, lastName, plan, status, expirationDate }) => ({
@@ -83,7 +89,7 @@ const useStudentImport = (showToast, { onImported } = {}) => {
     await runWithLoading(async () => {
       const preview = await previewPrimeCoaching(file);
       setData(preview);
-      setSelectedEmails(new Set(selectableEmails(preview.students)));
+      setSelectedEmails(new Set(preselectedEmails(preview.students)));
       setStep('preview');
     });
   };

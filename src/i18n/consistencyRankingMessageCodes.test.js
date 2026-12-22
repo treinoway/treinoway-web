@@ -7,6 +7,10 @@ const CONSISTENCY_CODES = [
   'consistencyRanking.pause.weekNotEditable',
   'consistencyRanking.season.notFound',
   'consistencyRanking.target.notEditable',
+  'consistencyRanking.summary.notAvailable',
+  'consistencyRanking.congratulation.invalid',
+  'consistencyRanking.push.unavailable',
+  'consistencyRanking.moment.invalid',
   'trainer.notFound',
 ];
 
