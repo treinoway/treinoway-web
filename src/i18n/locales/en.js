@@ -159,6 +159,10 @@ const en = {
     'consistencyRanking.pause.weekNotEditable': 'This week has already closed or is more than 12 weeks ahead, so it cannot be paused or resumed.',
     'consistencyRanking.season.notFound': 'Season not found.',
     'consistencyRanking.target.notEditable': 'The target can only be lowered in the current week, from zero up to the original target.',
+    'consistencyRanking.summary.notAvailable': 'The summary only exists for a closed weekly championship.',
+    'consistencyRanking.congratulation.invalid': 'You can only congratulate students with a seal in this championship.',
+    'consistencyRanking.push.unavailable': 'Notifications are unavailable right now. Try again later.',
+    'consistencyRanking.moment.invalid': 'Invalid moment.',
   },
   platformPlan: {
     tier: {
