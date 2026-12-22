@@ -214,7 +214,7 @@ const useSummaryModal = (id, data) => {
     open: open && Boolean(summary.summary),
     show: () => setOpen(true),
     close: () => setOpen(false),
-    congratulate: (studentId) => reportCongratulation(() => summary.congratulate([studentId]), showToast),
+    congratulate: (badgeId) => reportCongratulation(() => summary.congratulateBadges([badgeId]), showToast),
     congratulateAll: () => reportCongratulation(summary.congratulateAll, showToast),
   };
 };

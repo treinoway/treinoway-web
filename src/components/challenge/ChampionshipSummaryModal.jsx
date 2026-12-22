@@ -68,7 +68,7 @@ const CongratulateButton = ({ line, disabled, onCongratulate }) => {
     );
   }
   return (
-    <button type="button" className="btn btn--neutral" disabled={disabled} aria-label={`Parabenizar ${line.displayName}`} onClick={() => onCongratulate(line.studentId)}>
+    <button type="button" className="btn btn--neutral" disabled={disabled} aria-label={`Parabenizar ${line.displayName}`} onClick={() => onCongratulate(line.badgeId)}>
       <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
       Parabenizar
     </button>

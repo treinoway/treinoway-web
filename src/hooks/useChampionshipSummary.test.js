@@ -118,6 +118,23 @@ describe('useChampionshipSummary', () => {
     expect(result.current.summary.pendingCount).toBe(2);
   });
 
+  it('GAM-31 congratulates one seal line and marks only that line', async () => {
+    api.post.mockResolvedValue({ data: { congratulatedStudentIds: ['s2'], failedStudentIds: [] } });
+    const { result } = renderHook(() => useChampionshipSummary('c1'));
+    await waitFor(() => expect(result.current.summary).not.toBeNull());
+
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.congratulateBadges(['b4']);
+    });
+
+    expect(api.post).toHaveBeenCalledWith(CONGRATS_URL, { badgeIds: ['b4'] });
+    expect(outcome).toEqual({ congratulatedStudentIds: ['s2'], failedStudentIds: [] });
+    const marks = Object.fromEntries([...result.current.summary.full, ...result.current.summary.others].map((line) => [line.badgeId, line.congratulatedAt]));
+    expect(marks).toEqual({ b1: null, b2: null, b3: null, b4: expect.any(String) });
+    expect(result.current.summary.pendingCount).toBe(3);
+  });
+
   it('GAM-31 leaves a student whose push failed unmarked', async () => {
     api.post.mockResolvedValue({ data: { congratulatedStudentIds: [], failedStudentIds: ['s1'] } });
     const { result } = renderHook(() => useChampionshipSummary('c1'));

@@ -10,10 +10,12 @@ const linesOf = (summary) => [...summary.full, ...summary.others];
 // Students that still hold a seal not congratulated
 const pendingCountOf = (summary) => new Set(linesOf(summary).filter((line) => line.congratulatedAt === null).map((line) => line.studentId)).size;
 
-// Summary with the seals of the congratulated students marked at the given instant and the pending count recomputed
-const markCongratulated = (summary, studentIds, at) => {
+// Summary with the seals of the congratulated students (only the given lines when badgeIds is set) marked at the given instant and the pending count recomputed
+const markCongratulated = (summary, studentIds, at, badgeIds = null) => {
   const done = new Set(studentIds);
-  const mark = (line) => (done.has(line.studentId) && line.congratulatedAt === null ? { ...line, congratulatedAt: at } : line);
+  const given = badgeIds ? new Set(badgeIds) : null;
+  const isTarget = (line) => done.has(line.studentId) && (!given || given.has(line.badgeId));
+  const mark = (line) => (isTarget(line) && line.congratulatedAt === null ? { ...line, congratulatedAt: at } : line);
   const next = { ...summary, full: summary.full.map(mark), others: summary.others.map(mark) };
   return { ...next, pendingCount: pendingCountOf(next) };
 };
@@ -24,7 +26,7 @@ const withUserMessage = (error) => {
   return error;
 };
 
-// Summary of a closed weekly championship: loads it, marks it seen and congratulates one student or every pending one, keeping the marks in sync
+// Summary of a closed weekly championship: loads it, marks it seen and congratulates students, seal lines or every pending one, keeping the marks in sync
 const useChampionshipSummary = (challengeId, { enabled = true } = {}) => {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(enabled);
@@ -69,7 +71,7 @@ const useChampionshipSummary = (challengeId, { enabled = true } = {}) => {
     try {
       const response = await api.post(`${baseUrl}/congratulations`, body);
       const at = new Date().toISOString();
-      setSummary((current) => (current ? markCongratulated(current, response.data.congratulatedStudentIds, at) : current));
+      setSummary((current) => (current ? markCongratulated(current, response.data.congratulatedStudentIds, at, body.badgeIds) : current));
       return response.data;
     } catch (err) {
       throw withUserMessage(err);
@@ -79,9 +81,10 @@ const useChampionshipSummary = (challengeId, { enabled = true } = {}) => {
   }, [baseUrl]);
 
   const congratulate = useCallback((studentIds) => send({ studentIds }), [send]);
+  const congratulateBadges = useCallback((badgeIds) => send({ badgeIds }), [send]);
   const congratulateAll = useCallback(() => send({ all: true }), [send]);
 
-  return { summary, loading, error, congratulating, reload: load, markSeen, congratulate, congratulateAll };
+  return { summary, loading, error, congratulating, reload: load, markSeen, congratulate, congratulateBadges, congratulateAll };
 };
 
 export default useChampionshipSummary;

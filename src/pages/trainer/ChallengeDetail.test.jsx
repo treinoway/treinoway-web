@@ -626,7 +626,7 @@ describe('ChallengeDetail', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Parabenizar Ana L.' }));
 
-    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { studentIds: ['s1'] });
+    expect(api.post).toHaveBeenCalledWith('/trainer/challenges/w-1/congratulations', { badgeIds: ['b1'] });
     expect(await within(dialog).findByRole('button', { name: 'Ana L. já parabenizado' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Todos parabenizados' })).toBeDisabled();
     expect(mockShowToast).toHaveBeenCalledWith('Parabéns enviado.', 'success');

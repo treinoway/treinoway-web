@@ -117,7 +117,9 @@ describe('ChampionshipSummaryModal', () => {
     expect(container.querySelectorAll('.badge--tag')).toHaveLength(7);
 
     await user.click(within(lineOf(full, 'Bruno M.')).getByRole('button', { name: 'Parabenizar Bruno M.' }));
-    expect(onCongratulate).toHaveBeenCalledWith('s2');
+    expect(onCongratulate).toHaveBeenCalledWith('b2');
+    await user.click(within(camila).getByRole('button', { name: 'Parabenizar Camila R.' }));
+    expect(onCongratulate).toHaveBeenLastCalledWith('b5');
 
     const lucas = within(lineOf(full, 'Lucas P.')).getByRole('button', { name: 'Lucas P. já parabenizado' });
     expect(lucas).toBeDisabled();
