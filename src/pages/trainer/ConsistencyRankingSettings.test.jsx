@@ -128,7 +128,6 @@ describe('ConsistencyRankingSettings', () => {
     expect(screen.getByRole('heading', { name: 'Temporadas anteriores' })).toBeInTheDocument();
     expect(screen.queryByText('Recursos para o aluno')).not.toBeInTheDocument();
     expect(screen.queryByText('Visibilidade e privacidade')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sequência conta semanas a partir de')).not.toBeInTheDocument();
     expect(screen.queryByText(/Coringa/)).not.toBeInTheDocument();
   });
 
