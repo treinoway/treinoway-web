@@ -20926,6 +20926,7 @@ select.input { cursor: pointer; }
 .championship-summary__identity { display: flex; flex: 1; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; color: var(--text-primary); }
 .championship-summary__support { color: var(--text-secondary); }
 .championship-summary__empty { margin: 0; color: var(--text-secondary); }
+.ds-modal:has(.championship-summary) .ds-modal__footer { padding-top: var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
 @media (min-width: 768px) {
   .ds-modal:has(.championship-summary) { max-width: 640px; }
   .ds-modal:has(.championship-summary) .ds-modal__footer { justify-content: space-between; }
