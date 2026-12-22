@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
-import { Calendar, Lock, Search, Smartphone, Users } from 'lucide-react';
+import { Calendar, Lock, Search, Shield, Smartphone, Users } from 'lucide-react';
 import Avatar from '../ds/Avatar';
 import Badge from '../ds/Badge';
 import Banner from '../ds/Banner';
@@ -21,6 +21,7 @@ const COLUMN_HEADERS = Object.freeze(['Posição', 'Aluno', 'Faixa', 'Média', '
 const NO_VALUE = '—';
 const TABLE_SKELETON_COUNT = 6;
 const TIE_BREAK_NOTE = 'Desempate: maior média, depois mais semanas a 100% e maior sequência';
+const JOKER_LABEL = 'coringa usado no campeonato';
 
 // "1 semana" / "N semanas"
 const weeksOf = (count) => `${count} ${count === 1 ? 'semana' : 'semanas'}`;
@@ -172,6 +173,20 @@ RowActions.propTypes = {
   actions: PropTypes.object.isRequired,
 };
 
+// Streak cell: "N semanas" (a dash without streak) and the shield when the student used a joker in the championship (GAM-26)
+const StreakCell = ({ row }) => (
+  <td className="consistency-row__number type-body-strong">
+    <span className="consistency-row__streak">
+      {row.streak > 0 ? weeksOf(row.streak) : NO_VALUE}
+      {row.jokerUsed && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
+    </span>
+  </td>
+);
+
+StreakCell.propTypes = {
+  row: PropTypes.object.isRequired,
+};
+
 // One standings row: position, student, band, average, current week, weeks at 100%, streak and the menu
 const StandingsRow = ({ row, actions }) => (
   <tr className="consistency-row">
@@ -181,7 +196,7 @@ const StandingsRow = ({ row, actions }) => (
     <td><ScoreBar score={row.average} label="Média no campeonato" /></td>
     <td className="consistency-row__number type-body-strong">{formatScore(row.currentWeekScore)}</td>
     <td className="consistency-row__number type-body-strong">{row.weeks100}</td>
-    <td className="consistency-row__number type-body-strong">{row.streak > 0 ? weeksOf(row.streak) : NO_VALUE}</td>
+    <StreakCell row={row} />
     {actions.menu && <td className="consistency-row__actions"><RowActions row={row} actions={actions} /></td>}
   </tr>
 );
@@ -228,6 +243,14 @@ SearchField.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
+// Legend of the joker shield under the classification
+const JokerLegend = () => (
+  <p className="consistency-joker-legend type-caption">
+    <Shield size={16} strokeWidth={2} aria-hidden="true" />
+    {JOKER_LABEL}
+  </p>
+);
+
 // "Classificação · Todos os participantes" with search, the rows found and "Mostrando N de M participantes"; read-only once closed
 const ClassificationBlock = ({ data, actions, closed }) => {
   const [query, setQuery] = useState('');
@@ -240,6 +263,7 @@ const ClassificationBlock = ({ data, actions, closed }) => {
       {visible.length === 0
         ? <p className="championship-block__empty type-body">Nenhum participante encontrado.</p>
         : <StandingsTable rows={visible} actions={{ ...actions, menu: !closed }} />}
+      {all.some((row) => row.jokerUsed) && <JokerLegend />}
       {!closed && <p className="championship-block__count type-body" role="status">{`Mostrando ${visible.length} de ${all.length} participantes`}</p>}
     </section>
   );

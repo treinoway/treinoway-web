@@ -20838,6 +20838,11 @@ select.input { cursor: pointer; }
 .championship-kpis .metric-card-label { font-weight: 400; color: var(--text-secondary); }
 .challenge-locked-notice { margin-bottom: 0; }
 .challenge-locked-notice__action { flex-shrink: 0; align-self: center; }
+/* Joker shield next to the streak and its legend, in the team table and the championship classification (GAM-26) */
+.consistency-row__streak { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
+.consistency-row__joker { display: inline-flex; color: var(--icon-default); }
+.consistency-joker-legend { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-xs); margin: 0; color: var(--text-secondary); }
+.consistency-joker-legend svg { flex-shrink: 0; color: var(--icon-default); }
 /* "visível no app:" line at the top of the championship Ranking tab (APP-38) */
 .championship-visibility { display: flex; align-items: center; gap: var(--spacing-xs); margin: 0; color: var(--text-secondary); }
 .championship-visibility svg { flex-shrink: 0; color: var(--icon-default); }
