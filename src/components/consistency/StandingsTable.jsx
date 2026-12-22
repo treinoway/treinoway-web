@@ -77,12 +77,12 @@ StudentCell.propTypes = {
   onOpenStudent: PropTypes.func.isRequired,
 };
 
-// Streak cell: "N sem." and the shield when the student used a joker in the season (GAM-26)
+// Streak cell: "N sem." and, next to a streak only, the shield when the student used a joker in the season (GAM-26)
 const StreakCell = ({ row }) => (
   <td className="consistency-row__number type-body-strong">
     <span className="consistency-row__streak">
       {streakLabelOf(row.streak)}
-      {row.jokerUsed && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
+      {row.jokerUsed && row.streak > 0 && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
     </span>
   </td>
 );

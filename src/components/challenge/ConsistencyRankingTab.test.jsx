@@ -159,6 +159,17 @@ describe('ConsistencyRankingTab', () => {
     expect(screen.getByText('coringa usado no campeonato', { selector: 'p, p *' })).toBeInTheDocument();
   });
 
+  it('GAM-26 draws the joker shield only next to a streak, never next to the dash', () => {
+    renderTab({ data: payload({ rows: [row({ jokerUsed: true, streak: 0 }), row({ studentId: 's2', name: 'Bia Souza', displayName: 'Bia S.', position: 2, jokerUsed: true, streak: 3 })], entering: [] }) });
+
+    const [ana, bia] = bodyRows();
+    const streakOf = (tableRow) => within(tableRow).getAllByRole('cell')[6];
+    expect(streakOf(ana)).toHaveTextContent('—');
+    expect(within(streakOf(ana)).queryByRole('img', { name: 'coringa usado no campeonato' })).not.toBeInTheDocument();
+    expect(streakOf(bia)).toHaveTextContent('3 semanas');
+    expect(within(streakOf(bia)).getByRole('img', { name: 'coringa usado no campeonato' })).toBeInTheDocument();
+  });
+
   it('GAM-26 shows no shield nor legend when nobody used a joker or the frozen rows omit it', () => {
     renderTab({ data: payload({ status: 'completed', closesAt: null, rows: [row()], entering: [] }) });
 

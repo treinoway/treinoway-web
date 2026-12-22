@@ -173,12 +173,12 @@ RowActions.propTypes = {
   actions: PropTypes.object.isRequired,
 };
 
-// Streak cell: "N semanas" (a dash without streak) and the shield when the student used a joker in the championship (GAM-26)
+// Streak cell: "N semanas" (a dash without streak) and, next to a streak only, the shield when the student used a joker in the championship (GAM-26)
 const StreakCell = ({ row }) => (
   <td className="consistency-row__number type-body-strong">
     <span className="consistency-row__streak">
       {row.streak > 0 ? weeksOf(row.streak) : NO_VALUE}
-      {row.jokerUsed && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
+      {row.jokerUsed && row.streak > 0 && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
     </span>
   </td>
 );

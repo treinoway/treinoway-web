@@ -177,6 +177,16 @@ describe('StandingsTable', () => {
     expect(screen.getByText('coringa usado na temporada', { selector: 'p, p *' })).toBeInTheDocument();
   });
 
+  it('GAM-26 draws the joker shield only next to a streak, never next to the dash', () => {
+    renderTable({ rows: [buildRow({ displayName: 'Marcos T.', studentId: 'student-6', streak: 0, jokerUsed: true }), buildRow({ displayName: 'Camila R.', studentId: 'student-8', streak: 4, jokerUsed: true })] });
+
+    const marcos = rowOf('Marcos T.');
+    expect(within(marcos).getByText('—')).toBeInTheDocument();
+    expect(within(marcos).queryByRole('img', { name: 'coringa usado na temporada' })).not.toBeInTheDocument();
+    expect(within(rowOf('Camila R.')).getByText('4 sem.')).toBeInTheDocument();
+    expect(within(rowOf('Camila R.')).getByRole('img', { name: 'coringa usado na temporada' })).toBeInTheDocument();
+  });
+
   it('GAM-26 shows no shield nor legend when nobody used a joker', () => {
     renderTable();
 
