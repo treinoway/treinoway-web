@@ -20443,7 +20443,7 @@ select.input { cursor: pointer; }
 .consistency-row { position: relative; transition: background-color var(--duration-fast) var(--ease-standard); }
 .consistency-row:hover { background: var(--background-surface-elevated); }
 .consistency-row__student { display: flex; align-items: center; gap: var(--spacing-md); }
-.consistency-row__identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: calc(var(--spacing-5xl) * 3); }
+.consistency-row__identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: calc(var(--spacing-5xl) * 4); }
 .consistency-row__open {
   padding: 0;
   border: 0;
