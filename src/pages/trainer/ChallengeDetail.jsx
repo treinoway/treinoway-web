@@ -12,11 +12,13 @@ import Tabs from '../../components/ds/Tabs';
 import StudentBonusSheet from '../../components/StudentBonusSheet';
 import ChallengePageHeader, { BackToChallenges, ChallengeLoadingHeader } from '../../components/challenge/ChallengePageHeader';
 import ChallengeSettingsTab from '../../components/challenge/ChallengeSettingsTab';
+import ChampionshipSummaryModal from '../../components/challenge/ChampionshipSummaryModal';
 import ConsistencyRankingTab from '../../components/challenge/ConsistencyRankingTab';
 import ParticipantsTab from '../../components/challenge/ParticipantsTab';
 import PointsRankingTab from '../../components/challenge/PointsRankingTab';
 import StudentPanel from '../../components/consistency/StudentPanel';
 import useChallengeConsistency from '../../hooks/useChallengeConsistency';
+import useChampionshipSummary from '../../hooks/useChampionshipSummary';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useWeeklyChampionshipSources from '../../hooks/useWeeklyChampionshipSources';
 import { todayIn } from '../../utils/challengeDisplay';
@@ -173,6 +175,50 @@ const useChallengeWrites = (id, data) => {
   };
 };
 
+// "Parabéns enviado." or "Parabéns enviados a N alunos."
+const congratulatedMessageOf = (count) => (count === 1 ? 'Parabéns enviado.' : `Parabéns enviados a ${count} alunos.`);
+
+// Why the push did not reach N students: no device with notifications on, or the push service failed
+const notReachedMessageOf = (count) => (count === 1
+  ? 'Não foi possível enviar o push a 1 aluno. Confira se o app dele está com as notificações ligadas e tente de novo.'
+  : `Não foi possível enviar o push a ${count} alunos. Confira se o app deles está com as notificações ligadas e tente de novo.`);
+
+// Sends a congratulation and reports it: who got the push, who did not, or why the request failed (e.g. push unavailable)
+const reportCongratulation = async (send, showToast) => {
+  try {
+    const { congratulatedStudentIds, failedStudentIds } = await send();
+    if (congratulatedStudentIds.length > 0) showToast(congratulatedMessageOf(congratulatedStudentIds.length), 'success');
+    if (failedStudentIds.length > 0) showToast(notReachedMessageOf(failedStudentIds.length), 'error');
+  } catch (error) {
+    showToast(error.userMessage || translateError(error), 'error');
+  }
+};
+
+// Summary of a closed weekly championship: opens by itself on the first visit (and marks it seen), reopens from Ver resumo and congratulates
+const useSummaryModal = (id, data) => {
+  const { showToast } = useToast();
+  const enabled = data.isWeekly && data.challenge?.status === CHALLENGE_STATUS.COMPLETED;
+  const summary = useChampionshipSummary(id, { enabled });
+  const [open, setOpen] = useState(false);
+  const [firstVisit, setFirstVisit] = useState(false);
+  if (!firstVisit && summary.summary?.seenAt === null) {
+    setFirstVisit(true);
+    setOpen(true);
+  }
+  const { markSeen } = summary;
+  useEffect(() => {
+    if (firstVisit) markSeen();
+  }, [firstVisit, markSeen]);
+  return {
+    ...summary,
+    open: open && Boolean(summary.summary),
+    show: () => setOpen(true),
+    close: () => setOpen(false),
+    congratulate: (badgeId) => reportCongratulation(() => summary.congratulateBadges([badgeId]), showToast),
+    congratulateAll: () => reportCongratulation(summary.congratulateAll, showToast),
+  };
+};
+
 // Page-level interactions: tab changes guarded by unsaved settings, bonus sheet, student panel, removal from a row and the bulk selection
 const usePageActions = (data, writes, navigate) => {
   const { dialogProps, requestConfirm } = useConfirmDialog();
@@ -261,6 +307,7 @@ const ConsistencyPanel = ({ view }) => {
       onAdjustRules={() => actions.changeTab(TAB.SETTINGS)}
       onDelete={writes.remove}
       onAddParticipants={() => actions.changeTab(TAB.PARTICIPANTS)}
+      onViewSummary={view.summary.summary ? view.summary.show : undefined}
     />
   );
 };
@@ -345,9 +392,14 @@ const ChallengeDetail = () => {
   const data = useChallengeDetailData(id);
   const writes = useChallengeWrites(id, data);
   const actions = usePageActions(data, writes, navigate);
+  const summary = useSummaryModal(id, data);
   const { resource, challenge, consistency } = data;
   if (resource.status !== 'ready') return <ResourceState status={resource.status} known={known} onBack={() => navigate(LIST_PATH)} />;
-  const view = { challenge, data, writes, readOnly: READ_ONLY_STATUSES.includes(challenge.status), actions };
+  const view = { challenge, data, writes, readOnly: READ_ONLY_STATUSES.includes(challenge.status), actions, summary };
+  const handleViewStandings = () => {
+    summary.close();
+    actions.changeTab(TAB.RANKING);
+  };
   const closeLabel = consistency.data?.closesAt ? formatCloseLabel(consistency.data.closesAt, data.timeZone) : undefined;
   return (
     <div className="challenge-detail">
@@ -356,6 +408,7 @@ const ChallengeDetail = () => {
       <div className="challenge-detail__panel"><TabPanel view={view} /></div>
       {actions.openStudent && <StudentPanel studentId={actions.openStudent.studentId} studentName={actions.openStudent.name} closeLabel={closeLabel} onClose={() => actions.setOpenStudent(null)} onChanged={consistency.reload} />}
       {actions.bonusStudent && <BonusSheet student={actions.bonusStudent} onGive={writes.giveSingleBonus} onClose={actions.closeBonus} />}
+      {summary.open && <ChampionshipSummaryModal summary={summary.summary} timeZone={data.timeZone} congratulating={summary.congratulating} onCongratulate={summary.congratulate} onCongratulateAll={summary.congratulateAll} onViewStandings={handleViewStandings} onClose={summary.close} />}
       {actions.dialogProps && <ConfirmDialog {...actions.dialogProps} />}
     </div>
   );
