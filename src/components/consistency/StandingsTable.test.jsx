@@ -166,6 +166,24 @@ describe('StandingsTable', () => {
     expect(onOpenStudent).not.toHaveBeenCalled();
   });
 
+  it('GAM-26 shows the joker shield and coringa usado na temporada', () => {
+    renderTable({ rows: [buildRow({ displayName: 'Sofia L.', studentId: 'student-5', streak: 1, jokerUsed: true }), buildRow({ jokerUsed: false })], entering: [ENTERING_ROW] });
+
+    const sofia = rowOf('Sofia L.');
+    expect(within(sofia).getByText('1 sem.')).toBeInTheDocument();
+    expect(within(sofia).getByRole('img', { name: 'coringa usado na temporada' })).toBeInTheDocument();
+    expect(within(rowOf('Paula G.')).queryByRole('img', { name: 'coringa usado na temporada' })).not.toBeInTheDocument();
+    expect(within(rowOf('Isabela N.')).queryByRole('img', { name: 'coringa usado na temporada' })).not.toBeInTheDocument();
+    expect(screen.getByText('coringa usado na temporada', { selector: 'p, p *' })).toBeInTheDocument();
+  });
+
+  it('GAM-26 shows no shield nor legend when nobody used a joker', () => {
+    renderTable();
+
+    expect(screen.queryByRole('img', { name: 'coringa usado na temporada' })).not.toBeInTheDocument();
+    expect(screen.queryByText('coringa usado na temporada')).not.toBeInTheDocument();
+  });
+
   it('CPD-72 explains the pillar abbreviations, first letter uppercase only, and the warning color in the legend', () => {
     renderTable();
     expect(screen.getByText('Tre treinos · Car cardio. Barra em alerta = abaixo de 70%.')).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { MessageCircle, Pause, SearchX } from 'lucide-react';
+import { MessageCircle, Pause, SearchX, Shield } from 'lucide-react';
 import Avatar from '../ds/Avatar';
 import EmptyBlock from '../ds/EmptyBlock';
 import FaixaBadge from './FaixaBadge';
@@ -12,6 +12,7 @@ import { PILLAR_ABBREVIATIONS, PILLAR_LABELS, PILLAR_ORDER, SEASON_STATUS, WARNI
 
 const COLUMN_HEADERS = ['Pos.', 'Aluno', 'Faixa', 'Temporada', 'Pilares', 'Semana atual', 'Sem. 100%', 'Sequência', 'Ações'];
 const NO_STREAK_PLACEHOLDER = '—';
+const JOKER_LABEL = 'coringa usado na temporada';
 
 // "N sem." of the weekly streak, a dash when there is none
 const streakLabelOf = (streak) => (streak > 0 ? `${streak} sem.` : NO_STREAK_PLACEHOLDER);
@@ -76,6 +77,20 @@ StudentCell.propTypes = {
   onOpenStudent: PropTypes.func.isRequired,
 };
 
+// Streak cell: "N sem." and the shield when the student used a joker in the season (GAM-26)
+const StreakCell = ({ row }) => (
+  <td className="consistency-row__number type-body-strong">
+    <span className="consistency-row__streak">
+      {streakLabelOf(row.streak)}
+      {row.jokerUsed && <span className="consistency-row__joker" role="img" aria-label={JOKER_LABEL}><Shield size={16} strokeWidth={2} aria-hidden="true" /></span>}
+    </span>
+  </td>
+);
+
+StreakCell.propTypes = {
+  row: PropTypes.object.isRequired,
+};
+
 // One student row of the standings
 const StandingsRow = ({ row, season, riskLimit, timeZone, onOpenStudent, onMessage, onPause }) => (
   <tr className={`consistency-row${row.risk ? ' consistency-row--risk' : ''}`}>
@@ -86,7 +101,7 @@ const StandingsRow = ({ row, season, riskLimit, timeZone, onOpenStudent, onMessa
     <td><PillarsCell pillars={row.seasonPillars} /></td>
     <td className="consistency-row__number type-body-strong">{formatScore(row.currentWeekScore)}</td>
     <td className="consistency-row__number type-body-strong">{row.weeks100}</td>
-    <td className="consistency-row__number type-body-strong">{streakLabelOf(row.streak)}</td>
+    <StreakCell row={row} />
     <td><RowActions row={row} canPause={season.status !== SEASON_STATUS.CLOSED} onMessage={onMessage} onPause={onPause} /></td>
   </tr>
 );
@@ -127,7 +142,15 @@ const StandingsTable = ({ rows, entering, season, riskLimit, timeZone, onOpenStu
           </tbody>
         </table>
       </div>
-      <p className="consistency-table__legend type-caption">{legendOf(allRows)}</p>
+      <div className="consistency-table__footer">
+        <p className="consistency-table__legend type-caption">{legendOf(allRows)}</p>
+        {allRows.some((row) => row.jokerUsed) && (
+          <p className="consistency-joker-legend consistency-table__legend type-caption">
+            <Shield size={16} strokeWidth={2} aria-hidden="true" />
+            {JOKER_LABEL}
+          </p>
+        )}
+      </div>
     </>
   );
 };
