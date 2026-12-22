@@ -12,6 +12,7 @@ import Segmented from '../../components/ds/Segmented';
 import SkeletonRows from '../../components/ds/SkeletonRows';
 import PreviousSeasonsList from '../../components/consistency/PreviousSeasonsList';
 import RulesSection from '../../components/consistency/RulesSection';
+import StudentFeaturesSection from '../../components/consistency/StudentFeaturesSection';
 import PillarWeightsEditor from '../../components/consistency/PillarWeightsEditor';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useHistoryBackGuard from '../../hooks/useHistoryBackGuard';
@@ -170,7 +171,7 @@ const weightsNoticeOf = (effectiveFrom, season) =>
     ? `Pesos novos valem a partir de segunda, ${dayMonthOf(effectiveFrom)}. A Temporada ${season.number} continua e as semanas fechadas mantêm o score.`
     : null;
 
-// Loaded page: header and the four sections of the design that exist today
+// Loaded page: header and the sections of the design that exist today (season, weights, rules, student features, history)
 const SettingsContent = ({ settings, overview, closeRequested, actions }) => {
   const { season, seasons } = overview;
   const { config } = settings;
@@ -190,6 +191,11 @@ const SettingsContent = ({ settings, overview, closeRequested, actions }) => {
           <RulesSection config={config} onChange={settings.setField} />
         </div>
       </SettingsSection>
+      <SettingsSection eyebrow="Gamificação" title="Recursos para o aluno">
+        <div className="section-card settings-card">
+          <StudentFeaturesSection config={config} onChange={settings.setField} />
+        </div>
+      </SettingsSection>
       <SettingsSection eyebrow="Histórico" title="Temporadas anteriores">
         <div className="section-card settings-card">
           <PreviousSeasonsList seasons={seasons} onOpenSeason={actions.onOpenSeason} />
@@ -206,7 +212,7 @@ SettingsContent.propTypes = {
   actions: PropTypes.object.isRequired,
 };
 
-// Configuration of the consistency ranking: season and duration, pillars and weights, fairness rules and previous seasons
+// Configuration of the consistency ranking: season and duration, pillars and weights, fairness rules, student features and previous seasons
 const ConsistencyRankingSettings = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
