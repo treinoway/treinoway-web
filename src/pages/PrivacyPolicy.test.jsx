@@ -75,6 +75,18 @@ describe('PrivacyPolicy', () => {
     expect(container.textContent).not.toMatch(/sujeito ao consentimento do usuário/i);
   });
 
+  it('discloses the Google measurement tools of the web version in section 11.3', () => {
+    const { container } = renderWithRouter(<PrivacyPolicy />);
+
+    expect(
+      screen.getByRole('heading', { name: /11\.3 medição de visitas e de campanhas/i })
+    ).toBeInTheDocument();
+    expect(container.textContent).toMatch(/Google Tag Manager/);
+    expect(container.textContent).toMatch(/Google Analytics/);
+    expect(container.textContent).toMatch(/Google Ads/);
+    expect(container.textContent).not.toMatch(/Não utilizamos cookies ou identificadores de rastreamento publicitário/);
+  });
+
   it('discloses that subscription and billing records survive account deletion', () => {
     renderWithRouter(<PrivacyPolicy />);
 
