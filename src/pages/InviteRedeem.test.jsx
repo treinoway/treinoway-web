@@ -6,6 +6,7 @@ import { renderWithRouter, renderWithRoute } from '../test/test-utils';
 import InviteRedeem from './InviteRedeem';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../api/axios';
+import { trackTrainerAccountCreated } from '../lib/conversions';
 
 const SignupProbe = () => {
   const [params] = useSearchParams();
@@ -19,6 +20,8 @@ vi.mock('../contexts/AuthContext', () => ({
 vi.mock('../api/axios', () => ({
   default: { post: vi.fn(), get: vi.fn() },
 }));
+
+vi.mock('../lib/conversions', () => ({ trackTrainerAccountCreated: vi.fn(), trackFirstTrainingSent: vi.fn() }));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -238,6 +241,7 @@ describe('InviteRedeem', () => {
     });
     expect(mockUpdateTokens).toHaveBeenCalledWith('acc', 'ref');
     expect(mockRefreshUser).toHaveBeenCalled();
+    expect(trackTrainerAccountCreated).toHaveBeenCalledTimes(1);
 
     // Generous timeout: the success card only appears after the minimum
     // loading-card display duration (~600ms) pads out the otherwise-instant
@@ -247,6 +251,16 @@ describe('InviteRedeem', () => {
       () => expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }),
       { timeout: 2000 }
     );
+  });
+
+  it('does not count an existing trainer redeeming the Beta plan as a new account', async () => {
+    setAuth({ user: { email: 'carolina@teufit.com.br', betaAccess: true, roles: ['TRAINER'] } });
+    api.post.mockResolvedValue({ data: { token: { accessToken: 'acc' }, refreshToken: 'ref' } });
+
+    renderWithRouter(<InviteRedeem />, { route: '/invite?code=TF-8F3K-2Q7M-04' });
+
+    await waitFor(() => expect(mockUpdateTokens).toHaveBeenCalledWith('acc', 'ref'));
+    expect(trackTrainerAccountCreated).not.toHaveBeenCalled();
   });
 
   it('keeps the minimal loading card visible for a minimum duration even when the API resolves instantly', async () => {

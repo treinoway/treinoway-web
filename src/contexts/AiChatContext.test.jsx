@@ -6,6 +6,9 @@ import { AiChatProvider, useAiChat } from './AiChatContext';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import api from '../api/axios';
+import { trackFirstTrainingSent } from '../lib/conversions';
+
+vi.mock('../lib/conversions', () => ({ trackTrainerAccountCreated: vi.fn(), trackFirstTrainingSent: vi.fn() }));
 
 vi.mock('./AuthContext', () => ({
   useAuth: vi.fn(),
@@ -172,6 +175,22 @@ describe('AiChatContext', () => {
       const el = document.querySelector('[data-info="hasNewResponse"]');
       expect(el.textContent).toBe('true');
     });
+  });
+
+  it.each([
+    ['a routine applied to a student', [{ tool: 'import_from_template', success: true }], 1],
+    ['a routine that failed to apply', [{ tool: 'import_from_template', success: false }], 0],
+    ['a routine only saved to the library', [{ tool: 'create_protocol_template', success: true }], 0],
+  ])('reports the first training for %s', async (_label, actionsExecuted, calls) => {
+    vi.mocked(trackFirstTrainingSent).mockClear();
+    const user = userEvent.setup();
+    global.fetch.mockResolvedValue(createMockSSEStream(createDefaultSSEEvents({ actionsExecuted })));
+
+    renderWithProvider();
+    await user.click(screen.getByRole('button', { name: /enviar/i }));
+
+    await waitFor(() => expect(document.querySelector('[data-info="hasNewResponse"]').textContent).toBe('true'));
+    expect(trackFirstTrainingSent).toHaveBeenCalledTimes(calls);
   });
 
   it('clearNewResponse resets the flag', async () => {

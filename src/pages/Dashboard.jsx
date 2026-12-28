@@ -20,6 +20,7 @@ import useOnboardingChecklist from '../hooks/useOnboardingChecklist';
 import usePendingCollaborationInvites from '../hooks/usePendingCollaborationInvites';
 import formatHeroDateLabel from '../utils/formatHeroDate';
 import getGreeting from '../utils/getGreeting';
+import { trackTrainerAccountCreated } from '../lib/conversions';
 
 const SKIP_STORAGE_KEY = 'treinoway.skipNoStudentsWarning';
 
@@ -98,6 +99,7 @@ const Dashboard = () => {
       const newRefreshToken = response.data.refreshToken;
 
       updateTokens(newAccessToken, newRefreshToken);
+      trackTrainerAccountCreated();
 
       showToast('Conta de treinador ativada.', 'success');
 

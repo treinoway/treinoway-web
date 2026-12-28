@@ -6,6 +6,7 @@ import { t, translateError } from '../i18n';
 import api from '../api/axios';
 import { normalizeInviteCode } from '../utils/inviteCode';
 import useInvitePreview from '../hooks/useInvitePreview';
+import { trackTrainerAccountCreated } from '../lib/conversions';
 
 const SUCCESS_REDIRECT_MS = 900;
 const ACCOUNT_MISMATCH = 'invite.emailMismatch';
@@ -15,6 +16,9 @@ const MIN_AUTO_REDEEM_LOADING_MS = 600;
 
 // Resolves after the given milliseconds.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// True when the user already has the trainer role.
+const isTrainer = (user) => Boolean(user?.roles?.some((role) => String(role).toUpperCase() === 'TRAINER'));
 
 // Title and text telling the visitor that TeuFit no longer needs an invite.
 const OpenAccessIntro = () => (
@@ -63,6 +67,8 @@ const InviteRedeem = () => {
       .then(async (response) => {
         const newAccessToken = response.data.token?.accessToken || response.data.accessToken;
         updateTokens(newAccessToken, response.data.refreshToken);
+        // why: existing trainers also redeem, to receive the Beta plan
+        if (!isTrainer(user)) trackTrainerAccountCreated();
 
         const refreshedUser = await refreshUser();
         // why: /me can lag behind the redeem, so betaAccess is forced or the success card would bounce back

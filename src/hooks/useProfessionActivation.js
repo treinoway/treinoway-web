@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../contexts/AuthContext';
+import { trackTrainerAccountCreated } from '../lib/conversions';
 
 const BECOME_TRAINER_URL = '/become-trainer';
 const BECOME_NUTRITIONIST_URL = '/become-nutritionist';
@@ -23,6 +24,7 @@ const useProfessionActivation = () => {
       for (const url of urls) {
         await grantRole(url);
         grantedCount += 1;
+        if (url === BECOME_TRAINER_URL) trackTrainerAccountCreated();
       }
       await refreshUser();
     } catch (error) {

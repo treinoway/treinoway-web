@@ -3,6 +3,7 @@ import api from '../api/axios';
 import { useToast } from '../contexts/ToastContext';
 import { getLoadDefault } from '../constants/exerciseTypes';
 import { toApiOverrides } from '../utils/exerciseOverrides';
+import { trackFirstTrainingSent } from '../lib/conversions';
 import { getLiveTechniqueIds, sortTechniquesByOrder, stripTechniqueDisplay, toTechniqueIds } from '../utils/advancedTechniques';
 
 // ─── Shape helpers ────────────────────────────────────────────────────────────
@@ -965,6 +966,8 @@ const useProtocolBuilder = (studentId, { protocolId = null } = {}) => {
         if (!newProtocolId) {
           throw new Error('Falha ao criar protocolo: ID não retornado.');
         }
+
+        trackFirstTrainingSent();
 
         return { id: newProtocolId, ...res.data };
       }),
