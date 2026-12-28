@@ -1037,6 +1037,7 @@ const ptBR = {
     },
     actions: {
       import_from_template: "Rotina aplicada",
+      create_protocol: "Rotina criada para o aluno",
       add_training_to_protocol: "Treino adicionado",
       add_exercises_to_training: "Exercícios adicionados",
       create_exercise_template: "Exercício criado",
