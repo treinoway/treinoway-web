@@ -121,8 +121,34 @@ describe('RulesSection', () => {
     expect(selectOf('Alerta de risco')).toHaveDisplayValue('Abaixo de 73% por 2 semanas');
   });
 
-  it('PAN-41 does not offer the streak start rule of a later feature', () => {
+  it('GAM-27 offers 100% and 85% in Sequência conta semanas a partir de', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Harness initialConfig={{ ...DEFAULT_CONFIG, streakThreshold: 100 }} onChange={onChange} />);
+
+    expect(screen.getAllByRole('group').map((group) => group.querySelector('legend').textContent)).toEqual([
+      'Mínimo para o pódio',
+      'Fechamento da semana',
+      'Tempo mínimo de treino',
+      'Alerta de risco',
+      'Sequência conta semanas a partir de',
+      'Registro em lote',
+    ]);
+    const select = selectOf('Sequência conta semanas a partir de');
+    expect(select.tagName).toBe('SELECT');
+    expect(select).toHaveClass('input');
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['100% (padrão)', '85%']);
+    expect(select).toHaveDisplayValue('100% (padrão)');
+    expect(screen.getByText('Opção 85%: mais tolerante, em teste no beta.')).toBeInTheDocument();
+
+    await user.selectOptions(select, '85%');
+
+    expect(onChange).toHaveBeenCalledWith('streakThreshold', 85);
+    expect(select).toHaveDisplayValue('85%');
+  });
+
+  it('GAM-27 shows 100% when the configuration has no streak threshold yet', () => {
     render(<Harness />);
-    expect(screen.queryByText('Sequência conta semanas a partir de')).not.toBeInTheDocument();
+    expect(selectOf('Sequência conta semanas a partir de')).toHaveDisplayValue('100% (padrão)');
   });
 });

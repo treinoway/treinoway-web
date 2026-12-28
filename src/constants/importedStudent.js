@@ -19,3 +19,6 @@ export const INVITE_CHUNK_SIZE = 100;
 
 // Rows the service reads from one sheet; the preview flags `summary.truncated` past it.
 export const IMPORT_MAX_ROWS = 2000;
+
+// PrimeCoaching "Status do plano" of a finished plan (a former client); the preview leaves these rows unselected.
+export const PRIMECOACHING_FINISHED_STATUS = 'Concluído';

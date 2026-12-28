@@ -114,6 +114,10 @@ export const CONFIG_DEFAULTS = Object.freeze({
   riskWeeks: 2,
   batchCount: 5,
   batchMinutes: 30,
+  streakThreshold: 100,
+  jokerEnabled: true,
+  badgesEnabled: true,
+  remindersEnabled: true,
 });
 
 /** Scores and pillar adherences below this value are drawn with the warning color */
