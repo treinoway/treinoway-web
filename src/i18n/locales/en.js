@@ -560,6 +560,7 @@ const en = {
     },
     actions: {
       import_from_template: 'Routine applied',
+      create_protocol: 'Student routine created',
       add_training_to_protocol: 'Workout added',
       add_exercises_to_training: 'Exercises added',
       create_exercise_template: 'Exercise created',
