@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useSearchParams } from 'react-router-dom';
 import { CircleAlert, Plus, Wallet } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { t, tf } from '../../i18n';
 import Segmented from '../../components/ds/Segmented';
 import EmptyBlock from '../../components/ds/EmptyBlock';
@@ -97,7 +98,7 @@ const ChargesTabBody = ({ overview, plansState, month, graceDays, chargesProps, 
   if (payments.length === 0 && plansState.loaded && plansState.plans.length === 0) {
     return (
       <EmptyBlock icon={Wallet} title={t('finance.empty.setupTitle')} description={ft('finance.empty.setupText')}
-        actionLabel={t('finance.plans.createPlan')} onAction={onCreatePlan} />
+        actionLabel={onCreatePlan ? t('finance.plans.createPlan') : undefined} onAction={onCreatePlan} />
     );
   }
   return (
@@ -119,7 +120,7 @@ ChargesTabBody.propTypes = {
   graceDays: PropTypes.number.isRequired,
   chargesProps: PropTypes.object.isRequired,
   onRetry: PropTypes.func.isRequired,
-  onCreatePlan: PropTypes.func.isRequired,
+  onCreatePlan: PropTypes.func,
 };
 
 const Financeiro = () => {
@@ -132,6 +133,7 @@ const Financeiro = () => {
   const [planSheet, setPlanSheet] = useState(null);
   const [typeFilter, setTypeFilter] = useState(SERVICE_TYPE_FILTER_ALL);
   const { isDualRole } = useFinanceCopy();
+  const canEdit = useCollaboration().can('finance', 'edit');
 
   const overview = useFinanceOverview(month);
   const isEmptyMonth = Boolean(overview.data) && overview.data.payments.length === 0;
@@ -178,6 +180,7 @@ const Financeiro = () => {
     onSearchChange: setSearchValue,
     searchQuery,
     mutatingId: paymentActions.mutatingId,
+    readOnly: !canEdit,
     rowHandlers: paymentActions.rowHandlers,
   };
 
@@ -191,7 +194,7 @@ const Financeiro = () => {
         <div className="ds-page-header__actions finance-page__actions">
           {isChargesTab ? (
             <MonthSelector value={month} max={maxMonth} disabled={overview.loading} onChange={(next) => updateUrl({ month: next })} />
-          ) : (
+          ) : canEdit && (
             <button type="button" className="btn btn--primary" onClick={() => setPlanSheet({ plan: null })}>
               <Plus size={16} strokeWidth={2} aria-hidden="true" />
               {t('finance.plans.newPlan')}
@@ -219,7 +222,7 @@ const Financeiro = () => {
             graceDays={graceDays}
             chargesProps={chargesProps}
             onRetry={overview.retry}
-            onCreatePlan={handleCreatePlanFromEmpty}
+            onCreatePlan={canEdit ? handleCreatePlanFromEmpty : undefined}
           />
         ) : (
           <PlansPanel
@@ -231,6 +234,7 @@ const Financeiro = () => {
             onCreate={() => setPlanSheet({ plan: null })}
             onEdit={(plan) => setPlanSheet({ plan })}
             onArchiveToggle={handleArchiveToggle}
+            readOnly={!canEdit}
           />
         )}
       </div>

@@ -23,6 +23,13 @@ vi.mock('../../contexts/ToastContext', () => ({
   useToast: vi.fn(),
 }));
 
+// why: the real context imports AuthContext -> firebase.js, which throws without VITE_FIREBASE_API_KEY (CI); the own profile keeps the page behaviour unchanged.
+vi.mock('../../contexts/CollaborationContext', async () => {
+  const { notActing } = await import('../../test/collaborationFixtures');
+  const ownProfile = notActing();
+  return { useCollaboration: () => ownProfile };
+});
+
 vi.mock('../../api/axios', () => ({
   default: {
     get: vi.fn(),

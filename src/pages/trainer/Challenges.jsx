@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { Trophy, Plus } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import CreateChampionshipModal from '../../components/CreateChampionshipModal';
@@ -78,13 +79,13 @@ NewChallengeButton.propTypes = {
 };
 
 // Empty list card; no template sentence, since no trainer creates in the dates format from this page (CPD-64, CAMP-69)
-const EmptyChallenges = ({ onCreate }) => (
+const EmptyChallenges = ({ canCreate, onCreate }) => (
   <section className="challenges-empty">
     <EmptyBlock
       icon={Trophy}
       title="Nenhum campeonato ainda"
       description={EMPTY_LIST_DESCRIPTION}
-      actionLabel="Novo campeonato"
+      actionLabel={canCreate ? 'Novo campeonato' : undefined}
       actionIcon={Plus}
       onAction={onCreate}
     />
@@ -92,6 +93,7 @@ const EmptyChallenges = ({ onCreate }) => (
 );
 
 EmptyChallenges.propTypes = {
+  canCreate: PropTypes.bool.isRequired,
   onCreate: PropTypes.func.isRequired,
 };
 
@@ -130,15 +132,17 @@ const Challenges = () => {
   const { challenges, loading } = useTrainerChallenges();
   const [tab, setTab] = useState(ALL_TAB);
   const [showCreate, setShowCreate] = useState(false);
-  const { timeZone } = useWeeklyChampionshipSources(true, { withStudents: false });
+  const canCreate = useCollaboration().can('challenges', 'edit');
+  const { timeZone } = useWeeklyChampionshipSources(canCreate, { withStudents: false });
   const openCreate = () => setShowCreate(true);
   const isEmpty = !loading && challenges.length === 0;
+  const createAction = canCreate ? <NewChallengeButton onClick={openCreate} /> : null;
 
   return (
     <div className="challenges-page">
-      <LibraryPageHeader icon={Trophy} title="Campeonatos" actions={<NewChallengeButton onClick={openCreate} />} />
+      <LibraryPageHeader icon={Trophy} title="Campeonatos" actions={createAction} />
       {loading && <SkeletonRows label="Carregando campeonatos" count={3} />}
-      {isEmpty && <EmptyChallenges onCreate={openCreate} />}
+      {isEmpty && <EmptyChallenges canCreate={canCreate} onCreate={openCreate} />}
       {!loading && !isEmpty && <ChallengeTabs challenges={challenges} tab={tab} onTabChange={setTab} timeZone={timeZone} />}
       <CreateChampionshipModal isOpen={showCreate} onClose={() => setShowCreate(false)} />
     </div>

@@ -13,36 +13,42 @@ const HeaderBadges = ({ anamnesis }) => (
 
 HeaderBadges.propTypes = { anamnesis: PropTypes.object.isRequired };
 
-const buildMenuItems = ({ isGeneral, forking, onAssign, onFork }) => (
-  isGeneral
-    ? [{ label: 'Enviar para alunos', onClick: onAssign }]
-    : [{ label: forking ? 'Criando...' : 'Nova versão', onClick: onFork, disabled: forking }]
-);
+// Row-menu items: send for a general anamnesis (only when onAssign is given), new version otherwise.
+const buildMenuItems = ({ isGeneral, forking, onAssign, onFork }) => {
+  if (!isGeneral) return [{ label: forking ? 'Criando...' : 'Nova versão', onClick: onFork, disabled: forking }];
+  return onAssign ? [{ label: 'Enviar para alunos', onClick: onAssign }] : [];
+};
 
-const PrimaryAction = ({ isGeneral, copying, onAssign, onCopy }) => (
-  isGeneral ? (
-    <button type="button" className="btn btn--primary" onClick={onCopy} disabled={copying}>
-      <Copy size={16} strokeWidth={2} aria-hidden="true" />
-      {copying ? 'Copiando...' : 'Copiar para minha coleção'}
-    </button>
-  ) : (
+// Primary action: copy for a general anamnesis, send to students otherwise (nothing when sending is not allowed).
+const PrimaryAction = ({ isGeneral, copying, onAssign, onCopy }) => {
+  if (isGeneral) {
+    return (
+      <button type="button" className="btn btn--primary" onClick={onCopy} disabled={copying}>
+        <Copy size={16} strokeWidth={2} aria-hidden="true" />
+        {copying ? 'Copiando...' : 'Copiar para minha coleção'}
+      </button>
+    );
+  }
+  if (!onAssign) return null;
+  return (
     <button type="button" className="btn btn--primary" onClick={onAssign}>
       <Send size={16} strokeWidth={2} aria-hidden="true" />
       Enviar para alunos
     </button>
-  )
-);
+  );
+};
 
 PrimaryAction.propTypes = {
   isGeneral: PropTypes.bool,
   copying: PropTypes.bool,
-  onAssign: PropTypes.func.isRequired,
+  onAssign: PropTypes.func,
   onCopy: PropTypes.func.isRequired,
 };
 
 /**
  * Editor header: title + badges and the actions. One primary (copy for general anamneses,
  * send to students otherwise), "Pré-visualizar" as secondary and the rest in the row menu.
+ * Without `onAssign` (sending not allowed) no send action is offered; an empty menu is not rendered.
  */
 const AnamnesisEditorHeader = ({
   anamnesis,
@@ -55,6 +61,7 @@ const AnamnesisEditorHeader = ({
   onCopy,
 }) => {
   const isGeneral = Boolean(anamnesis.isGeneral);
+  const menuItems = buildMenuItems({ isGeneral, forking, onAssign, onFork });
   return (
     <header className="anamnesis-editor__header">
       <div className="anamnesis-editor__heading">
@@ -72,10 +79,7 @@ const AnamnesisEditorHeader = ({
           Pré-visualizar
         </button>
         <PrimaryAction isGeneral={isGeneral} copying={copying} onAssign={onAssign} onCopy={onCopy} />
-        <RowMenu
-          ariaLabel="Mais ações da anamnese"
-          extraItems={buildMenuItems({ isGeneral, forking, onAssign, onFork })}
-        />
+        {menuItems.length > 0 && <RowMenu ariaLabel="Mais ações da anamnese" extraItems={menuItems} />}
       </div>
     </header>
   );
@@ -92,7 +96,7 @@ AnamnesisEditorHeader.propTypes = {
   forking: PropTypes.bool,
   copying: PropTypes.bool,
   onPreview: PropTypes.func.isRequired,
-  onAssign: PropTypes.func.isRequired,
+  onAssign: PropTypes.func,
   onFork: PropTypes.func.isRequired,
   onCopy: PropTypes.func.isRequired,
 };

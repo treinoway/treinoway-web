@@ -4,17 +4,20 @@ import { createSseParser } from '../utils/sseParser';
 import { getLocale } from '../i18n';
 import { EMAIL_VERIFICATION_REASON_AI } from '../constants/emailVerification';
 import { announceEmailVerificationRequired, isEmailVerificationRequired } from '../lib/emailVerificationGate';
+import { COLLABORATION_HEADER, collaborationHeadersFor, handleActingRefusal } from './activeCollaboration';
 
-const STREAM_URL = `${API_BASE_URL}/trainer/ai/chat/stream`;
+const STREAM_PATH = '/trainer/ai/chat/stream';
+const STREAM_URL = `${API_BASE_URL}${STREAM_PATH}`;
 
-// Posts one chat turn to the SSE endpoint.
-const postStream = (payload, token, signal) =>
+// Posts one chat turn to the SSE endpoint, with the acting header resolved when the stream opens.
+const postStream = (payload, token, signal, actingHeaders) =>
   fetch(STREAM_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
       'app-language': getLocale(),
+      ...actingHeaders,
     },
     body: JSON.stringify(payload),
     signal,
@@ -43,15 +46,17 @@ const tryRefreshToken = async () => {
 
 // Opens the chat stream, retrying once with a refreshed token on 401; rejects with an axios-like error otherwise.
 export const openChatStream = async ({ payload, token, signal }) => {
-  let response = await postStream(payload, token, signal);
+  const actingHeaders = collaborationHeadersFor(STREAM_PATH);
+  let response = await postStream(payload, token, signal, actingHeaders);
   if (response.status === 401) {
     const freshToken = await tryRefreshToken();
-    if (freshToken) response = await postStream(payload, freshToken, signal);
+    if (freshToken) response = await postStream(payload, freshToken, signal, actingHeaders);
   }
   if (response.ok) return response;
   const error = new Error(`AI chat stream failed with HTTP ${response.status}`);
   error.response = { status: response.status, data: await readErrorBody(response) };
   if (isEmailVerificationRequired(error)) announceEmailVerificationRequired(EMAIL_VERIFICATION_REASON_AI);
+  if (response.status === 403) handleActingRefusal(actingHeaders[COLLABORATION_HEADER], error.response.data?.messageCode);
   throw error;
 };
 

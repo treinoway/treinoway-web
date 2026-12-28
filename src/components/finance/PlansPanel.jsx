@@ -14,10 +14,10 @@ const PlansSkeleton = () => (
   </div>
 );
 
-const PlanGrid = ({ plans, onEdit, onArchiveToggle }) => (
+const PlanGrid = ({ plans, onEdit, onArchiveToggle, readOnly }) => (
   <div className="plan-grid">
     {plans.map((plan) => (
-      <PlanCard key={plan.id} plan={plan} onEdit={onEdit} onArchiveToggle={onArchiveToggle} />
+      <PlanCard key={plan.id} plan={plan} onEdit={onEdit} onArchiveToggle={onArchiveToggle} readOnly={readOnly} />
     ))}
   </div>
 );
@@ -26,6 +26,7 @@ PlanGrid.propTypes = {
   plans: PropTypes.array.isRequired,
   onEdit: PropTypes.func.isRequired,
   onArchiveToggle: PropTypes.func.isRequired,
+  readOnly: PropTypes.bool,
 };
 
 const PlansEmpty = ({ onCreate }) => {
@@ -35,19 +36,20 @@ const PlansEmpty = ({ onCreate }) => {
     icon={Wallet}
     title={t('finance.plans.emptyTitle')}
     description={ft('finance.plans.emptyText')}
-    actionLabel={t('finance.plans.createPlan')}
+    actionLabel={onCreate ? t('finance.plans.createPlan') : undefined}
     onAction={onCreate}
   />
   );
 };
 
-PlansEmpty.propTypes = { onCreate: PropTypes.func.isRequired };
+PlansEmpty.propTypes = { onCreate: PropTypes.func };
 
 /**
  * Planos tab: active plans grid; archived plans hidden behind
- * "Ver arquivados (n)" in a second section.
+ * "Ver arquivados (n)" in a second section; `readOnly` (view-only collaborator) hides create and the card menus.
  */
-const PlansPanel = ({ plans, hasPlansOfOtherTypes = false, loading, error, onRetry, onCreate, onEdit, onArchiveToggle }) => {
+const PlansPanel = ({ plans, hasPlansOfOtherTypes = false, loading, error, onRetry, onCreate, onEdit, onArchiveToggle, readOnly = false }) => {
+  const createPlan = readOnly ? undefined : onCreate;
   const [showArchived, setShowArchived] = useState(false);
 
   if (loading) return <PlansSkeleton />;
@@ -64,7 +66,7 @@ const PlansPanel = ({ plans, hasPlansOfOtherTypes = false, loading, error, onRet
     );
   }
   if (plans.length === 0 && hasPlansOfOtherTypes) return <p className="finance-notice type-body">{t('finance.plans.noType')}</p>;
-  if (plans.length === 0) return <PlansEmpty onCreate={onCreate} />;
+  if (plans.length === 0) return <PlansEmpty onCreate={createPlan} />;
 
   const activePlans = plans.filter((plan) => !plan.isArchived);
   const archivedPlans = plans.filter((plan) => plan.isArchived);
@@ -73,8 +75,8 @@ const PlansPanel = ({ plans, hasPlansOfOtherTypes = false, loading, error, onRet
   return (
     <>
       {activePlans.length > 0
-        ? <PlanGrid plans={activePlans} onEdit={onEdit} onArchiveToggle={onArchiveToggle} />
-        : <PlansEmpty onCreate={onCreate} />}
+        ? <PlanGrid plans={activePlans} onEdit={onEdit} onArchiveToggle={onArchiveToggle} readOnly={readOnly} />
+        : <PlansEmpty onCreate={createPlan} />}
       {archivedPlans.length > 0 && (
         <button type="button" className="btn btn--ghost finance-archived-toggle" onClick={() => setShowArchived((prev) => !prev)} aria-expanded={showArchived}>
           {toggleLabel}
@@ -83,7 +85,7 @@ const PlansPanel = ({ plans, hasPlansOfOtherTypes = false, loading, error, onRet
       {showArchived && archivedPlans.length > 0 && (
         <section className="finance-section" aria-labelledby="plans-archived-title">
           <h2 id="plans-archived-title" className="finance-section__title type-body-lg-strong">{t('finance.plans.archivedSection')}</h2>
-          <PlanGrid plans={archivedPlans} onEdit={onEdit} onArchiveToggle={onArchiveToggle} />
+          <PlanGrid plans={archivedPlans} onEdit={onEdit} onArchiveToggle={onArchiveToggle} readOnly={readOnly} />
         </section>
       )}
     </>
@@ -99,6 +101,7 @@ PlansPanel.propTypes = {
   onCreate: PropTypes.func.isRequired,
   onEdit: PropTypes.func.isRequired,
   onArchiveToggle: PropTypes.func.isRequired,
+  readOnly: PropTypes.bool,
 };
 
 export default PlansPanel;

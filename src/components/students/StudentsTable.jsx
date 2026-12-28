@@ -15,7 +15,7 @@ const StudentsTable = ({ students, onOpen, onUnlink }) => (
 StudentsTable.propTypes = {
   students: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string })).isRequired,
   onOpen: PropTypes.func.isRequired,
-  onUnlink: PropTypes.func.isRequired,
+  onUnlink: PropTypes.func,
 };
 
 export default StudentsTable;

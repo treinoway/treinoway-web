@@ -8,6 +8,7 @@ import LibraryListView from '../../components/LibraryListView';
 import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLibraryList from '../../hooks/useLibraryList';
 import { EXERCISE_TYPE_OPTIONS, getExerciseTypeLabel } from '../../constants/exerciseTypes';
@@ -82,7 +83,8 @@ const ExerciseTemplates = () => {
 
   const hasActiveFilters = !!list.q || !!type;
   const isEmptyLibrary = list.total === 0 && !hasActiveFilters;
-  const canCreate = list.status === 'ready' && !isEmptyLibrary;
+  const canEdit = useCollaboration().can('library', 'edit');
+  const canCreate = canEdit && list.status === 'ready' && !isEmptyLibrary;
 
   const toolbar = (
     <LibraryFilterBar
@@ -121,15 +123,15 @@ const ExerciseTemplates = () => {
           icon: Activity,
           title: 'Sem exercícios ainda',
           description: 'Um exercício é um movimento reutilizável que você adiciona aos seus treinos, com séries, repetições, carga sugerida e vídeo. Crie o primeiro para facilitar a montagem das rotinas.',
-          actionLabel: 'Criar primeiro exercício',
-          onAction: handleCreate,
+          actionLabel: canEdit ? 'Criar primeiro exercício' : undefined,
+          onAction: canEdit ? handleCreate : undefined,
         }}
         toolbar={toolbar}
         refetching={list.refetching}
         nameLabel="Exercício"
         columns={buildColumns(isAdmin)}
-        selectable
-        batch={list.items.length > 0 ? {
+        selectable={canEdit}
+        batch={canEdit && list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
           onToggleSelectAll: list.toggleSelectAll,
@@ -151,14 +153,14 @@ const ExerciseTemplates = () => {
             key={template.id}
             title={template.name}
             cells={buildCells(template, isAdmin)}
-            selectable
+            selectable={canEdit}
             selectDisabled={!canDeleteTemplate(template, isAdmin)}
             selected={list.selectedIds.includes(template.id)}
             onToggleSelect={() => list.toggleSelect(template.id)}
             selectAriaLabel={`Selecionar ${template.name}`}
             onOpen={() => handleOpen(template)}
             ariaLabel={`Abrir exercício ${template.name}`}
-            rowMenuProps={canDeleteTemplate(template, isAdmin) ? {
+            rowMenuProps={canEdit && canDeleteTemplate(template, isAdmin) ? {
               ariaLabel: `Ações do modelo ${template.name}`,
               onEdit: () => handleOpen(template),
               onDelete: () => handleDelete(template),

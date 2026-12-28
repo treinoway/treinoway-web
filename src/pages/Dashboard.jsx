@@ -13,9 +13,11 @@ import DashboardBanners from '../components/banners/DashboardBanners';
 import ControlTower from '../components/ControlTower';
 import ActionGrid from '../components/ActionGrid';
 import ActionCard from '../components/ActionCard';
+import CollaborationInviteCallouts from '../components/collaborators/CollaborationInviteCallouts';
 import useTrainerRoster from '../hooks/useTrainerRoster';
 import useTrainerDashboard from '../hooks/useTrainerDashboard';
 import useOnboardingChecklist from '../hooks/useOnboardingChecklist';
+import usePendingCollaborationInvites from '../hooks/usePendingCollaborationInvites';
 import formatHeroDateLabel from '../utils/formatHeroDate';
 import getGreeting from '../utils/getGreeting';
 
@@ -38,6 +40,7 @@ const Dashboard = () => {
   const controlTower = useTrainerDashboard(showTrainerCards);
   const onboardingChecklist = useOnboardingChecklist(showTrainerCards);
   const rosterEmpty = roster.hasCounts && roster.isEmpty;
+  const collaborationInvites = usePendingCollaborationInvites();
 
   useEffect(() => {
     if (refreshUser) {
@@ -124,6 +127,14 @@ const Dashboard = () => {
         subtitle="Pronto para o trabalho de hoje?"
         cta={heroCta}
         greeting={greeting}
+      />
+
+      <CollaborationInviteCallouts
+        invites={collaborationInvites.invites}
+        busyId={collaborationInvites.busyId}
+        onAccept={collaborationInvites.accept}
+        onDecline={collaborationInvites.decline}
+        onDismiss={collaborationInvites.dismiss}
       />
 
       <DashboardBanners />
