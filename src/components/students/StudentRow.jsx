@@ -102,7 +102,7 @@ const StudentRow = ({ student, onOpen, onUnlink }) => {
 
   return (
     <ListTableRow
-      lead={<Avatar name={fullName} />}
+      lead={<Avatar name={fullName} src={student.avatarUrl ?? undefined} />}
       title={fullName}
       subtitle={student.email}
       nameExtra={tags}
@@ -128,6 +128,7 @@ StudentRow.propTypes = {
     firstName: PropTypes.string,
     lastName: PropTypes.string,
     email: PropTypes.string,
+    avatarUrl: PropTypes.string,
     billingStatus: PropTypes.oneOf(['overdue', 'due_soon', 'ok', 'none']),
     adherence: PropTypes.number,
     adherenceCompleted: PropTypes.number,
