@@ -132,9 +132,13 @@ describe('useMenuEditor', () => {
       expect(result.current.mealActions.addingMeal).toBe(true);
     });
 
-    it('offers no per-item substitute handler (swaps live in the plan summary)', () => {
+    it('exposes the per-item swap handlers for every option of the menu', () => {
       const { result } = renderEditor();
-      expect(result.current.handlers.onAddSubstitute).toBeUndefined();
+      expect(result.current.handlers).toEqual(expect.objectContaining({
+        onAddSubstitute: expect.any(Function),
+        onRemoveSubstitute: expect.any(Function),
+        onChangeBasis: expect.any(Function),
+      }));
     });
 
     it('deletes a meal only after the confirmation and applies the response', async () => {

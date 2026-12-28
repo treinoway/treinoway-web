@@ -33,6 +33,13 @@ const renderSection = (meal, optionIndex = 0, handlers = makeHandlers(), { dayKc
   return handlers;
 };
 
+// Test helper: renders option 1 of a breakfast that has two options and returns the render result.
+const render2Options = () => renderWithRouter(
+  <table>
+    <MealSection meal={buildMeal({ options: [buildMeal().options[0], secondOption()] })} option={buildMeal().options[0]} dayKcal={400} quantityTexts={{}} handlers={makeHandlers()} />
+  </table>,
+);
+
 // Test helper: the meal group.
 const group = (name = 'Café da manhã') => screen.getByRole('rowgroup', { name });
 
@@ -88,27 +95,40 @@ describe('MealSection', () => {
     expect(handlers.onRemoveOption).toHaveBeenCalledWith(expect.objectContaining({ id: 'opt-b' }));
   });
 
-  it('"+ Substituta" adds an option to the meal and is hidden at 3 options', async () => {
+  it('"+ Opção" (DS .menu-action) adds an option to the meal and keeps its title', async () => {
     const user = userEvent.setup();
     const handlers = renderSection(buildMeal());
-    await user.click(screen.getByRole('button', { name: '+ Substituta' }));
+    const button = screen.getByRole('button', { name: '+ Opção' });
+    expect(button).toHaveClass('menu-action');
+    expect(button).toHaveAttribute('title', 'Adicionar uma opção a Café da manhã');
+    expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
+    await user.click(button);
     expect(handlers.onAddOption).toHaveBeenCalledWith(expect.objectContaining({ id: 'meal-1' }));
   });
 
-  it('hides "+ Substituta" at the limit', () => {
-    const base = buildMeal().options[0];
-    renderSection(buildMeal({ options: [base, secondOption(), { ...secondOption(), id: 'opt-c', position: 3 }] }));
-    expect(screen.queryByRole('button', { name: '+ Substituta' })).not.toBeInTheDocument();
+  it('still offers "+ Opção" with two options, next to the unchanged Segmented "Opção N" tabs', () => {
+    const { container } = render2Options();
+    const tabs = container.querySelector('.segmented');
+    expect(tabs).toHaveAttribute('role', 'tablist');
+    expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Opção 1', 'Opção 2']);
+    expect(screen.getByRole('button', { name: '+ Opção' })).toHaveClass('menu-action');
   });
 
-  it('forwards quantity edits and removals of items, with no per-item substitute button', async () => {
+  it('hides "+ Opção" at the limit', () => {
+    const base = buildMeal().options[0];
+    renderSection(buildMeal({ options: [base, secondOption(), { ...secondOption(), id: 'opt-c', position: 3 }] }));
+    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
+  });
+
+  it('forwards quantity edits and removals of items, with one "+ Opção" per meal (not per item)', async () => {
     const user = userEvent.setup();
     const handlers = renderSection(buildMeal());
     await user.type(screen.getByLabelText('Quantidade de cuscuz de milho cozido'), '0');
     expect(handlers.onQuantityChange).toHaveBeenCalledWith('item-1', '1000');
     await user.click(screen.getByRole('button', { name: 'Remover cuscuz de milho cozido' }));
     expect(handlers.onRemoveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-1' }));
-    expect(screen.getAllByRole('button', { name: /Substituta/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '+ Opção' })).toHaveLength(1);
   });
 
   it('opens the food search under the meal naming the target, then closes it on Cancelar', async () => {

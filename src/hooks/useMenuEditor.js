@@ -3,9 +3,11 @@ import {
   addItem,
   addMeal,
   addOption,
+  addSubstitute,
   deleteItem,
   deleteMeal,
   deleteOption,
+  deleteSubstitute,
   patchItem,
   patchMeal,
   reorderMeals,
@@ -29,6 +31,13 @@ const toTypedQuantities = (drafts, knownIds) => Object.fromEntries(
 
 // Meals in plan order.
 export const sortByOrder = (meals) => [...meals].sort((a, b) => a.order - b.order);
+
+// Swap mutations of an item (add a substitute, remove one, change the equivalence basis) bound to runMutation; adding resolves whether it worked.
+export const swapHandlers = (runMutation) => ({
+  onAddSubstitute: async (item, food) => Boolean(await runMutation(() => addSubstitute(item.id, food.id))),
+  onRemoveSubstitute: (substitute) => runMutation(() => deleteSubstitute(substitute.id)),
+  onChangeBasis: (item, swapBasis) => runMutation(() => patchItem(item.id, { swapBasis })),
+});
 
 // Draft quantities of the menu plus their autosave; invalid quantities make the save fail instead of reporting "Salvo".
 export const useQuantityDrafts = (plan, runMutation) => {
@@ -101,7 +110,7 @@ const useMealActions = (plan, runMutation, requestConfirm) => {
   return { editingMeal, addingMeal, savingMeal, setEditingMeal, setAddingMeal, saveMeal, createMeal, confirmDeleteMeal, confirmRemoveOption, moveMeal };
 };
 
-// State and handlers of the menu step: plan, drafts, autosave, active options and meal actions.
+// State and handlers of the menu step: plan, drafts, autosave, active options, meal actions and item swaps.
 const useMenuEditor = (initialPlan) => {
   const [plan, setPlan] = useState(initialPlan);
   const [activeOptions, setActiveOptions] = useState({});
@@ -132,6 +141,7 @@ const useMenuEditor = (initialPlan) => {
     onEditMeal: mealActions.setEditingMeal,
     onDeleteMeal: mealActions.confirmDeleteMeal,
     onMoveMeal: mealActions.moveMeal,
+    ...swapHandlers(runMutation),
   };
 
   return { plan, drafts: quantities.drafts, autosave: quantities.autosave, activeOptions, handlers, dialogProps, mealActions };

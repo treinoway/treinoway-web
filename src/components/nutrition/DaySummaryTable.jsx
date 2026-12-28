@@ -19,12 +19,12 @@ const DaySummaryTable = ({ totals, goals }) => (
         Total do dia <span>· opção 1 de cada refeição</span>
       </th>
       {DAY_NUTRIENTS.map((n) => <td key={n.key} className="menu-table__num" data-label={SHORT_LABEL[n.key]}>{formatByUnit(totals[n.key], n.unit)}</td>)}
-      <td className="menu-table__remove" />
+      <td className="menu-table__remove" colSpan={2} />
     </tr>
     <tr className="menu-table__goal">
       <th scope="row" colSpan={2}>Meta</th>
       {DAY_NUTRIENTS.map((n) => <td key={n.key} className="menu-table__num" data-label={SHORT_LABEL[n.key]}>{goalText(n, goals[n.key])}</td>)}
-      <td className="menu-table__remove" />
+      <td className="menu-table__remove" colSpan={2} />
     </tr>
     <tr className="menu-table__diff">
       <th scope="row" colSpan={2}>Diferença</th>
@@ -37,7 +37,7 @@ const DaySummaryTable = ({ totals, goals }) => (
           </td>
         );
       })}
-      <td className="menu-table__remove" />
+      <td className="menu-table__remove" colSpan={2} />
     </tr>
   </tfoot>
 );

@@ -21433,7 +21433,9 @@ a.patient-row__name:hover { color: var(--text-link); }
 .menu-table__remove { grid-column: 5; grid-row: 1; justify-self: end; }
 .menu-table__subtotal .menu-table__remove,
 .menu-table__foot .menu-table__remove { display: none; }
-.menu-table__qty { grid-column: 1 / -1; grid-row: 2; }
+.menu-table__qty { grid-column: 1 / 4; grid-row: 2; }
+.menu-table__swaps { grid-column: 4 / -1; grid-row: 2; align-self: start; }
+.menu-table__swaps .nutri-pill { min-height: var(--size-control-touch); }
 .menu-table__food-name { display: block; color: var(--text-primary); font-size: var(--font-size-16); font-weight: 700; }
 .menu-table__food-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-sm); margin-top: var(--spacing-2xs); color: var(--text-secondary); font-size: var(--font-size-12); }
 .menu-table__num { text-align: left; color: var(--text-primary); font-size: var(--font-size-14); }
@@ -21489,6 +21491,7 @@ a.patient-row__name:hover { color: var(--text-link); }
 .menu-meal__empty td { padding: var(--spacing-lg); color: var(--text-secondary); font-size: var(--font-size-14); }
 .menu-meal__search { background: var(--background-surface-elevated); }
 .menu-meal__search td { padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
+.menu-meal__swaps td { padding: 0 var(--spacing-lg) var(--spacing-md); }
 
 .menu-action {
   display: inline-flex;
@@ -21620,7 +21623,7 @@ a.patient-row__name:hover { color: var(--text-link); }
   .day-goal-tiles { grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing-5xl) * 2.5), 1fr)); }
   .day-goal-tiles > :first-child { grid-column: auto; }
 
-  .menu-table { min-width: calc(var(--spacing-5xl) * 14); }
+  .menu-table { min-width: calc(var(--spacing-5xl) * 16); }
   .menu-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }
   .menu-table tbody { display: table-row-group; }
   .menu-table tfoot { display: table-footer-group; }
@@ -21635,6 +21638,7 @@ a.patient-row__name:hover { color: var(--text-link); }
   .menu-table__foot tr > * { border-top: 1px solid var(--border-subtle); }
   .menu-table__food,
   .menu-table__qty,
+  .menu-table__swaps,
   .menu-table__remove { grid-column: auto; grid-row: auto; justify-self: auto; }
   .menu-table__subtotal .menu-table__remove,
   .menu-table__foot .menu-table__remove { display: table-cell; }
@@ -21658,6 +21662,7 @@ a.patient-row__name:hover { color: var(--text-link); }
   .menu-table thead th span:not(.visually-hidden) { display: block; font-weight: 700; letter-spacing: normal; text-transform: none; }
   .menu-table__col-num { width: calc(var(--spacing-5xl) + var(--spacing-md)); text-align: right; }
   .menu-table__col-qty { width: calc(var(--spacing-5xl) * 2 + var(--spacing-md)); }
+  .menu-table__col-swaps { width: calc(var(--spacing-5xl) * 2 - var(--spacing-md)); }
   .menu-table__col-remove { width: var(--size-control-touch); }
 
   .menu-meal__head td,
@@ -21666,6 +21671,7 @@ a.patient-row__name:hover { color: var(--text-link); }
   .menu-meal__search td { padding-left: var(--spacing-xl); padding-right: var(--spacing-xl); }
   .menu-meal__head td { padding-top: var(--spacing-md); padding-bottom: var(--spacing-md); }
   .menu-meal__search td { padding-top: var(--spacing-lg); padding-bottom: var(--spacing-lg); }
+  .menu-meal__swaps td { padding-right: var(--spacing-xl); padding-bottom: var(--spacing-lg); }
   .menu-table__foot tr > th { font-size: var(--font-size-14); }
   .menu-table__total > * { padding-top: var(--spacing-md); padding-bottom: var(--spacing-md); }
   .menu-table__total th { font-size: var(--font-size-16); }
@@ -22267,6 +22273,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 }
 .nutri-meal__time { flex-shrink: 0; width: calc(var(--spacing-3xl) + var(--spacing-md)); font-size: var(--font-size-16); font-weight: 800; font-variant-numeric: tabular-nums; }
 .nutri-meal__text { display: flex; flex: 1 1 calc(var(--spacing-5xl) * 2); flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
+.nutri-meal__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-sm); }
 .nutri-meal__name { font-size: var(--font-body-large-size); font-weight: 700; }
 .nutri-meal__summary { overflow: hidden; color: var(--text-secondary); font-size: var(--font-size-14); text-overflow: ellipsis; }
 .nutri-meal__counts { color: var(--text-secondary); font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.06em; }

@@ -390,26 +390,26 @@ describe('PrescriptionMenu (tela C)', () => {
       expect(within(breakfast()).queryByText(/Comparada à opção 1/)).not.toBeInTheDocument();
     });
 
-    it('"+ Substituta" adds an option of the meal with POST and shows the new tab (copy of option 1)', async () => {
+    it('"+ Opção" adds an option of the meal with POST and shows the new tab (copy of option 1)', async () => {
       const user = userEvent.setup();
       const added = buildPlan();
       added.meals[1].options.push({ ...structuredClone(added.meals[1].options[0]), id: 'opt-2b', position: 2 });
       api.post.mockResolvedValue({ data: added });
       await renderLoaded();
 
-      await user.click(within(lunch()).getByRole('button', { name: '+ Substituta' }));
+      await user.click(within(lunch()).getByRole('button', { name: '+ Opção' }));
 
       await waitFor(() => expect(api.post.mock.calls.map(([url]) => url)).toContain('/nutritionist/meals/meal-2/options'));
       expect(await within(lunch()).findByRole('tab', { name: 'Opção 2' })).toBeInTheDocument();
     });
 
-    it('hides "+ Substituta" once a meal has 3 options', async () => {
+    it('hides "+ Opção" once a meal has 3 options', async () => {
       const plan = planWithOptions();
       plan.meals[0].options.push({ ...tapiocaOption(), id: 'opt-1c', position: 3 });
       mockApi({ plan });
       await renderLoaded();
-      expect(within(breakfast()).queryByRole('button', { name: '+ Substituta' })).not.toBeInTheDocument();
-      expect(within(lunch()).getByRole('button', { name: '+ Substituta' })).toBeInTheDocument();
+      expect(within(breakfast()).queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
+      expect(within(lunch()).getByRole('button', { name: '+ Opção' })).toBeInTheDocument();
     });
 
     it('shows the API error when the option limit is hit server-side', async () => {
@@ -417,7 +417,7 @@ describe('PrescriptionMenu (tela C)', () => {
       api.post.mockRejectedValue(apiError('Máximo de 3 opções por refeição.'));
       await renderLoaded();
 
-      await user.click(within(lunch()).getByRole('button', { name: '+ Substituta' }));
+      await user.click(within(lunch()).getByRole('button', { name: '+ Opção' }));
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Máximo de 3 opções por refeição.', 'error'));
     });

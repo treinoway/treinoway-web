@@ -4,13 +4,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   addItem,
   addMeal,
-  addSubstitute,
   deleteItem,
-  deleteSubstitute,
   getOverview,
   getPlan,
   patchGuidance,
-  patchItem,
   publishPlan,
 } from '../../api/nutrition';
 import { useToast } from '../../contexts/ToastContext';
@@ -21,7 +18,7 @@ import usePlanAutosave, { AUTOSAVE_STATUS } from '../../hooks/usePlanAutosave';
 import usePlanMutation from '../../hooks/usePlanMutation';
 import useStudentSubscriptionManager from '../../hooks/useStudentSubscriptionManager';
 import { SERVICE_TYPE } from '../../constants/finance';
-import { useQuantityDrafts } from '../../hooks/useMenuEditor';
+import { swapHandlers, useQuantityDrafts } from '../../hooks/useMenuEditor';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import AddMealModal from '../../components/nutrition/AddMealModal';
 import AdherenceKpis from '../../components/nutrition/AdherenceKpis';
@@ -189,12 +186,13 @@ const useSummaryActions = ({ plan, setPlan, requestConfirm }) => {
   const runMutation = usePlanMutation(setPlan);
   const quantities = useQuantityDrafts(plan, runMutation);
   const [savingMeal, setSavingMeal] = useState(false);
+  const swaps = swapHandlers(runMutation);
 
   const handlers = {
     onQuantityChange: quantities.setQuantity,
-    onChangeBasis: (item, swapBasis) => runMutation(() => patchItem(item.id, { swapBasis })),
-    onRemove: (substitute) => runMutation(() => deleteSubstitute(substitute.id)),
-    onAdd: async (item, food) => Boolean(await runMutation(() => addSubstitute(item.id, food.id))),
+    onChangeBasis: swaps.onChangeBasis,
+    onRemove: swaps.onRemoveSubstitute,
+    onAdd: swaps.onAddSubstitute,
     onAddItem: async (option, food) => Boolean(await runMutation(() => addItem(option.id, { foodId: food.id }))),
     onRemoveItem: (item) => requestConfirm({
       message: `Remover "${shortName(item.name)}" da refeição?`,

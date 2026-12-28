@@ -439,7 +439,7 @@ describe('PrescriptionMenu — fix round', () => {
     });
   });
 
-  describe('"+ Substituta" in the meal header', () => {
+  describe('"+ Opção" in the meal header', () => {
     it('adds an option to the meal (never a per-item substitute) and selects it', async () => {
       const user = userEvent.setup();
       const withOption = buildPlan();
@@ -447,7 +447,7 @@ describe('PrescriptionMenu — fix round', () => {
       api.post.mockResolvedValue({ data: withOption });
       await renderLoaded();
 
-      await user.click(within(breakfast()).getByRole('button', { name: '+ Substituta' }));
+      await user.click(within(breakfast()).getByRole('button', { name: '+ Opção' }));
 
       await waitFor(() => expect(api.post).toHaveBeenCalledWith('/nutritionist/meals/meal-1/options'));
       expect(api.post.mock.calls.map(([url]) => url).some((url) => url.includes('/substitutes'))).toBe(false);
@@ -455,10 +455,11 @@ describe('PrescriptionMenu — fix round', () => {
       expect(within(breakfast()).getByText('Tapioca (goma hidratada)')).toBeInTheDocument();
     });
 
-    it('offers one "+ Substituta" per meal, not per item', async () => {
+    it('offers one "+ Opção" per meal, not per item, and no "+ Substituta"', async () => {
       await renderLoaded();
-      expect(within(breakfast()).getAllByRole('button', { name: /Substituta/ })).toHaveLength(1);
-      expect(within(screen.getByRole('rowgroup', { name: 'Almoço' })).getAllByRole('button', { name: /Substituta/ })).toHaveLength(1);
+      expect(within(breakfast()).getAllByRole('button', { name: '+ Opção' })).toHaveLength(1);
+      expect(within(screen.getByRole('rowgroup', { name: 'Almoço' })).getAllByRole('button', { name: '+ Opção' })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
     });
   });
 
