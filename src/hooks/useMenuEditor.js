@@ -93,9 +93,8 @@ const useMealActions = (plan, runMutation, requestConfirm) => {
   });
 
   const confirmRemoveOption = (option) => requestConfirm({
-    message: `Remover a opção ${option.position}? Os alimentos dela saem do plano.`,
-    confirmLabel: 'Remover opção',
-    busyLabel: 'Removendo…',
+    message: `Excluir a opção ${option.position}? Os alimentos dela saem do plano.`,
+    confirmLabel: 'Excluir opção',
     onConfirm: () => runMutation.applyLatest(() => deleteOption(option.id)),
   });
 
