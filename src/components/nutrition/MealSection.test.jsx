@@ -79,56 +79,63 @@ describe('MealSection', () => {
     expect(handlers.onSelectOption).toHaveBeenCalledWith('meal-1', 'opt-b');
   });
 
-  it('shows the option band with the comparison with option 1 and the subtotal naming the option', () => {
+  it('shows the comparison with option 1 (no "escolhe no dia" band) and the subtotal naming the option', () => {
     const meal = buildMeal({ options: [buildMeal().options[0], secondOption()] });
     renderSection(meal, 1);
-    expect(screen.getByText('Opção 2 · o paciente escolhe no dia')).toBeInTheDocument();
+    expect(screen.queryByText(/escolhe no dia/)).not.toBeInTheDocument();
     expect(screen.getByText('Comparada à opção 1: +100 kcal · PTN −10,0 g · CHO +30,0 g · LIP −1,0 g')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Subtotal · Café da manhã · opção 2/ })).toBeInTheDocument();
   });
 
-  it('removes an extra option from its band', async () => {
+  it('removes an extra option from the meal menu', async () => {
     const user = userEvent.setup();
     const meal = buildMeal({ options: [buildMeal().options[0], secondOption()] });
     const handlers = renderSection(meal, 1);
-    await user.click(screen.getByRole('button', { name: 'Remover opção 2' }));
+    expect(screen.queryByRole('button', { name: 'Remover opção 2' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ações de Café da manhã' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir opção 2' }));
     expect(handlers.onRemoveOption).toHaveBeenCalledWith(expect.objectContaining({ id: 'opt-b' }));
   });
 
-  it('"+ Opção" (DS .menu-action) adds an option to the meal and keeps its title', async () => {
+  it('adds an option to the meal from the menu ("Duplicar como opção 2"), with no "+ Opção" button', async () => {
     const user = userEvent.setup();
     const handlers = renderSection(buildMeal());
-    const button = screen.getByRole('button', { name: '+ Opção' });
-    expect(button).toHaveClass('menu-action');
-    expect(button).toHaveAttribute('title', 'Adicionar uma opção a Café da manhã');
+    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
-    await user.click(button);
+    await user.click(screen.getByRole('button', { name: 'Ações de Café da manhã' }));
+    await user.click(screen.getByRole('button', { name: 'Duplicar como opção 2' }));
     expect(handlers.onAddOption).toHaveBeenCalledWith(expect.objectContaining({ id: 'meal-1' }));
   });
 
-  it('still offers "+ Opção" with two options, next to the unchanged Segmented "Opção N" tabs', () => {
+  it('keeps the Segmented "Opção N" tabs with two options and "+ Alimento" as the DS .menu-action, without "+ Opção"', () => {
     const { container } = render2Options();
     const tabs = container.querySelector('.segmented');
     expect(tabs).toHaveAttribute('role', 'tablist');
     expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Opção 1', 'Opção 2']);
-    expect(screen.getByRole('button', { name: '+ Opção' })).toHaveClass('menu-action');
+    expect(screen.getByRole('button', { name: '+ Alimento' })).toHaveClass('menu-action');
+    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
   });
 
-  it('hides "+ Opção" at the limit', () => {
+  it('offers no duplication in the menu at the limit', async () => {
+    const user = userEvent.setup();
     const base = buildMeal().options[0];
     renderSection(buildMeal({ options: [base, secondOption(), { ...secondOption(), id: 'opt-c', position: 3 }] }));
-    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ações de Café da manhã' }));
+    expect(screen.getByRole('button', { name: 'Excluir refeição' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Duplicar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
   });
 
-  it('forwards quantity edits and removals of items, with one "+ Opção" per meal (not per item)', async () => {
+  it('forwards quantity edits and removals of items, with one "+ Alimento" per meal (not per item) and no "+ Opção"', async () => {
     const user = userEvent.setup();
     const handlers = renderSection(buildMeal());
     await user.type(screen.getByLabelText('Quantidade de cuscuz de milho cozido'), '0');
     expect(handlers.onQuantityChange).toHaveBeenCalledWith('item-1', '1000');
     await user.click(screen.getByRole('button', { name: 'Remover cuscuz de milho cozido' }));
     expect(handlers.onRemoveItem).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-1' }));
-    expect(screen.getAllByRole('button', { name: '+ Opção' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '+ Alimento' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
   });
 
   it('opens the food search under the meal naming the target, then closes it on Cancelar', async () => {

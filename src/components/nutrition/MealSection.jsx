@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Trash2 } from 'lucide-react';
 import Segmented from '../ds/Segmented';
 import RowMenu from '../RowMenu';
 import { MAX_OPTIONS_PER_MEAL } from '../../constants/nutrition';
@@ -12,15 +11,44 @@ import SwapEditor from './SwapEditor';
 
 const MENU_COLUMNS = 9;
 
-// Header of a meal: time, name, "N itens · X% das kcal do dia" and the option/food/menu actions.
-const MealHeader = ({ meal, option, dayKcal, position, searching, handlers, onOpenSearch }) => {
-  const share = dayKcal > 0 ? Math.round((option.totals.kcal / dayKcal) * 100) : 0;
-  const tabs = meal.options.map((candidate) => ({ id: candidate.id, label: `Opção ${candidate.position}` }));
-  const menuItems = [
+// Label of the menu item that duplicates option 1 into the next free position.
+const duplicateLabel = (optionCount) =>
+  (optionCount === 1 ? 'Duplicar como opção 2' : `Duplicar opção 1 como opção ${optionCount + 1}`);
+
+// Items of the meal menu: edit, duplicate option 1 (below the limit), reorder and remove the shown extra option.
+const buildMealMenuItems = ({ meal, option, position, handlers }) => {
+  const optionCount = meal.options.length;
+  return [
     { label: 'Editar refeição', onClick: () => handlers.onEditMeal(meal) },
+    ...(optionCount < MAX_OPTIONS_PER_MEAL ? [{ label: duplicateLabel(optionCount), onClick: () => handlers.onAddOption(meal) }] : []),
     { label: 'Mover para cima', onClick: () => handlers.onMoveMeal(meal, -1), disabled: position.isFirst },
     { label: 'Mover para baixo', onClick: () => handlers.onMoveMeal(meal, 1), disabled: position.isLast },
+    ...(option.position > 1 ? [{ label: `Excluir opção ${option.position}`, onClick: () => handlers.onRemoveOption(option), danger: true }] : []),
   ];
+};
+
+// Second line of the meal header: the option tabs and, for an extra option, how it compares with option 1.
+const MealOptionTabs = ({ meal, option, onSelectOption }) => {
+  const tabs = meal.options.map((candidate) => ({ id: candidate.id, label: `Opção ${candidate.position}` }));
+  return (
+    <div className="menu-meal__options">
+      <Segmented ariaLabel={`Opções de ${meal.name}`} items={tabs} value={option.id} onChange={(optionId) => onSelectOption(meal.id, optionId)} />
+      {option.position > 1 && <p className="type-caption menu-meal__compare">{describeComparison(option, meal.options[0])}</p>}
+    </div>
+  );
+};
+
+MealOptionTabs.propTypes = {
+  meal: PropTypes.object.isRequired,
+  option: PropTypes.object.isRequired,
+  onSelectOption: PropTypes.func.isRequired,
+};
+
+// Header of a meal: time, name, "N itens · X% das kcal do dia", "+ Alimento", the meal menu and, with 2+ options, the option tabs.
+const MealHeader = ({ meal, option, dayKcal, position, searching, handlers, onOpenSearch }) => {
+  const share = dayKcal > 0 ? Math.round((option.totals.kcal / dayKcal) * 100) : 0;
+  const menuItems = buildMealMenuItems({ meal, option, position, handlers });
+  const hasOptionTabs = meal.options.length > 1;
   return (
     <tr className="menu-meal__head">
       <td colSpan={MENU_COLUMNS}>
@@ -31,18 +59,11 @@ const MealHeader = ({ meal, option, dayKcal, position, searching, handlers, onOp
             <span className="menu-meal__count">{`${countLabel(option.items.length, 'item', 'itens')} · ${share}% das kcal do dia`}</span>
           </div>
           <div className="menu-meal__actions">
-            {meal.options.length > 1 && (
-              <Segmented ariaLabel={`Opções de ${meal.name}`} items={tabs} value={option.id} onChange={(optionId) => handlers.onSelectOption(meal.id, optionId)} />
-            )}
-            {meal.options.length < MAX_OPTIONS_PER_MEAL && (
-              <button type="button" className="menu-action menu-action--dashed" title={`Adicionar uma opção a ${meal.name}`} onClick={() => handlers.onAddOption(meal)}>
-                + Opção
-              </button>
-            )}
             <button type="button" className="menu-action" onClick={onOpenSearch} disabled={searching}>+ Alimento</button>
             <RowMenu ariaLabel={`Ações de ${meal.name}`} extraItems={menuItems} onDelete={() => handlers.onDeleteMeal(meal)} deleteLabel="Excluir refeição" />
           </div>
         </div>
+        {hasOptionTabs && <MealOptionTabs meal={meal} option={option} onSelectOption={handlers.onSelectOption} />}
       </td>
     </tr>
   );
@@ -56,28 +77,6 @@ MealHeader.propTypes = {
   searching: PropTypes.bool.isRequired,
   handlers: PropTypes.object.isRequired,
   onOpenSearch: PropTypes.func.isRequired,
-};
-
-// Band of an extra option: who chooses, the comparison with option 1 and the removal.
-const OptionBand = ({ meal, option, onRemove }) => (
-  <tr className="menu-meal__band">
-    <td colSpan={MENU_COLUMNS}>
-      <div className="menu-meal__band-inner">
-        <strong>{`Opção ${option.position} · o paciente escolhe no dia`}</strong>
-        <span className="menu-meal__compare">{describeComparison(option, meal.options[0])}</span>
-        <button type="button" className="menu-action menu-action--danger" onClick={() => onRemove(option)}>
-          <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
-          {`Remover opção ${option.position}`}
-        </button>
-      </div>
-    </td>
-  </tr>
-);
-
-OptionBand.propTypes = {
-  meal: PropTypes.object.isRequired,
-  option: PropTypes.object.isRequired,
-  onRemove: PropTypes.func.isRequired,
 };
 
 // Row under an item with the editor of its swaps (basis, allowed substitutes, add more).
@@ -129,7 +128,7 @@ OptionItemRows.propTypes = {
 const searchHeading = (meal, option) =>
   `Adicionar ao ${meal.name}${meal.options.length > 1 ? ` · opção ${option.position}` : ''}`;
 
-/** One meal of the menu as a table group: header, option band, item rows with one open swap editor, inline food search and subtotal. */
+/** One meal of the menu as a table group: header with the option tabs, item rows with one open swap editor, inline food search and subtotal. */
 const MealSection = ({ meal, option, dayKcal, position = { isFirst: false, isLast: false }, quantityTexts, handlers }) => {
   const [searching, setSearching] = useState(false);
   const [openSwapsId, setOpenSwapsId] = useState(null);
@@ -144,7 +143,6 @@ const MealSection = ({ meal, option, dayKcal, position = { isFirst: false, isLas
   return (
     <tbody className="menu-meal" aria-label={meal.name}>
       <MealHeader meal={meal} option={option} dayKcal={dayKcal} position={position} searching={searching} handlers={handlers} onOpenSearch={() => setSearching(true)} />
-      {option.position > 1 && <OptionBand meal={meal} option={option} onRemove={handlers.onRemoveOption} />}
       <OptionItemRows option={option} quantityTexts={quantityTexts} openSwapsId={openSwapsId} onToggleSwaps={handleToggleSwaps} handlers={handlers} />
       {searching && (
         <tr className="menu-meal__search">

@@ -254,7 +254,7 @@ describe('PrescriptionMenu (tela C)', () => {
       await renderLoaded();
       expect(screen.getAllByRole('table')).toHaveLength(1);
       const table = screen.getByRole('table');
-      ['Alimento', 'Quantidade', 'Energia kcal', 'PTN g', 'CHO g', 'LIP g', 'Fibras g'].forEach((name) => {
+      ['Alimento', 'Quantidade', 'kcal', 'PTN g', 'CHO g', 'LIP g', 'Fibras g'].forEach((name) => {
         expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
       });
       expect(within(table).getAllByRole('rowgroup').length).toBeGreaterThanOrEqual(3);
@@ -370,7 +370,7 @@ describe('PrescriptionMenu (tela C)', () => {
       expect(within(tabs).getByRole('tab', { name: 'Opção 2' })).toHaveAttribute('aria-selected', 'false');
     });
 
-    it('option 2 shows its items, the "escolhe no dia" label and the comparison with option 1', async () => {
+    it('option 2 shows its items and the comparison with option 1, without the "escolhe no dia" band', async () => {
       const user = userEvent.setup();
       mockApi({ plan: planWithOptions() });
       await renderLoaded();
@@ -379,7 +379,7 @@ describe('PrescriptionMenu (tela C)', () => {
 
       expect(within(breakfast()).getByText('Tapioca (goma hidratada)')).toBeInTheDocument();
       expect(within(breakfast()).queryByText('Cuscuz de milho cozido')).not.toBeInTheDocument();
-      expect(within(breakfast()).getByText(/escolhe no dia/)).toBeInTheDocument();
+      expect(within(breakfast()).queryByText(/escolhe no dia/)).not.toBeInTheDocument();
       expect(within(breakfast()).getByText('Comparada à opção 1: +100 kcal · PTN −10,0 g · CHO +30,0 g · LIP −1,0 g')).toBeInTheDocument();
       expect(within(breakfast()).getByRole('row', { name: /Subtotal · Café da manhã · opção 2/ })).toBeInTheDocument();
     });
@@ -390,26 +390,31 @@ describe('PrescriptionMenu (tela C)', () => {
       expect(within(breakfast()).queryByText(/Comparada à opção 1/)).not.toBeInTheDocument();
     });
 
-    it('"+ Opção" adds an option of the meal with POST and shows the new tab (copy of option 1)', async () => {
+    it('"Duplicar como opção 2" in the meal menu adds an option with POST and shows the new tab (copy of option 1)', async () => {
       const user = userEvent.setup();
       const added = buildPlan();
       added.meals[1].options.push({ ...structuredClone(added.meals[1].options[0]), id: 'opt-2b', position: 2 });
       api.post.mockResolvedValue({ data: added });
       await renderLoaded();
 
-      await user.click(within(lunch()).getByRole('button', { name: '+ Opção' }));
+      await user.click(within(lunch()).getByRole('button', { name: 'Ações de Almoço' }));
+      await user.click(screen.getByRole('button', { name: 'Duplicar como opção 2' }));
 
       await waitFor(() => expect(api.post.mock.calls.map(([url]) => url)).toContain('/nutritionist/meals/meal-2/options'));
       expect(await within(lunch()).findByRole('tab', { name: 'Opção 2' })).toBeInTheDocument();
     });
 
-    it('hides "+ Opção" once a meal has 3 options', async () => {
+    it('offers no duplication in the menu once a meal has 3 options', async () => {
+      const user = userEvent.setup();
       const plan = planWithOptions();
       plan.meals[0].options.push({ ...tapiocaOption(), id: 'opt-1c', position: 3 });
       mockApi({ plan });
       await renderLoaded();
-      expect(within(breakfast()).queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
-      expect(within(lunch()).getByRole('button', { name: '+ Opção' })).toBeInTheDocument();
+      await user.click(within(breakfast()).getByRole('button', { name: 'Ações de Café da manhã' }));
+      expect(screen.getByRole('button', { name: 'Excluir refeição' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Duplicar/ })).not.toBeInTheDocument();
+      await user.click(within(lunch()).getByRole('button', { name: 'Ações de Almoço' }));
+      expect(screen.getByRole('button', { name: 'Duplicar como opção 2' })).toBeInTheDocument();
     });
 
     it('shows the API error when the option limit is hit server-side', async () => {
@@ -417,7 +422,8 @@ describe('PrescriptionMenu (tela C)', () => {
       api.post.mockRejectedValue(apiError('Máximo de 3 opções por refeição.'));
       await renderLoaded();
 
-      await user.click(within(lunch()).getByRole('button', { name: '+ Opção' }));
+      await user.click(within(lunch()).getByRole('button', { name: 'Ações de Almoço' }));
+      await user.click(screen.getByRole('button', { name: 'Duplicar como opção 2' }));
 
       await waitFor(() => expect(showToast).toHaveBeenCalledWith('Máximo de 3 opções por refeição.', 'error'));
     });

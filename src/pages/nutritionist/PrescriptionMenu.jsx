@@ -79,7 +79,7 @@ const MenuTableHead = () => (
     <tr>
       <th scope="col" className="menu-table__col-food">Alimento</th>
       <th scope="col" className="menu-table__col-qty">Quantidade</th>
-      <th scope="col" className="menu-table__col-num">Energia{' '}<span>kcal</span></th>
+      <th scope="col" className="menu-table__col-num"><span>kcal</span></th>
       <th scope="col" className="menu-table__col-num">PTN{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">CHO{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">LIP{' '}<span>g</span></th>

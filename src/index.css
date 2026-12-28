@@ -21291,7 +21291,7 @@ a.patient-row__name:hover { color: var(--text-link); }
 .food-combobox__bar .btn.btn--ghost,
 .vet-distribution__title,
 .menu-table__num::before,
-.menu-meal__actions .segmented-item,
+.menu-meal__options .segmented-item,
 .menu-action,
 .menu-add-meal,
 .food-combobox__panel-head .segmented-item,
@@ -21483,14 +21483,11 @@ a.patient-row__name:hover { color: var(--text-link); }
 .menu-meal__name { margin: 0; color: var(--text-primary); font-size: var(--font-size-20); line-height: var(--line-height-tight); font-weight: 800; }
 .menu-meal__count { color: var(--text-secondary); font-size: var(--font-size-14); font-weight: 600; }
 .menu-meal__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
-.menu-meal__actions .segmented { border: 1px solid var(--border-default); background: var(--background-surface); }
-.menu-meal__actions .segmented-item { font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.06em; }
-.menu-meal__actions .segmented-item--active { background: var(--action-primary-default); color: var(--text-inverse); font-weight: 800; }
-.menu-meal__band { background: var(--background-brand-subtle); }
-.menu-meal__band td { padding: var(--spacing-sm) var(--spacing-lg); }
-.menu-meal__band-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-lg); color: var(--text-brand); font-size: var(--font-size-14); }
-.menu-meal__band-inner strong { font-weight: 800; }
-.menu-meal__compare { font-variant-numeric: tabular-nums; }
+.menu-meal__options { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-md); margin-top: var(--spacing-sm); }
+.menu-meal__options .segmented { border: 1px solid var(--border-default); background: var(--background-surface); }
+.menu-meal__options .segmented-item { font-size: var(--font-size-12); font-weight: 800; letter-spacing: 0.06em; }
+.menu-meal__options .segmented-item--active { background: var(--action-primary-default); color: var(--text-inverse); font-weight: 800; }
+.menu-meal__compare { margin: 0; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .menu-meal__empty td { padding: var(--spacing-lg); color: var(--text-secondary); font-size: var(--font-size-14); }
 .menu-meal__search { background: var(--background-surface-elevated); }
 .menu-meal__search td { padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg); border-top: 1px solid var(--border-subtle); }
@@ -21519,9 +21516,6 @@ a.patient-row__name:hover { color: var(--text-link); }
 .menu-action:active:not(:disabled) { transform: scale(0.98); }
 .menu-action:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .menu-action:disabled { color: var(--text-disabled); cursor: not-allowed; }
-.menu-action--dashed { border: 1px dashed var(--border-strong); }
-.menu-action--danger { min-height: var(--size-control); color: var(--feedback-error-text); }
-.menu-action--danger:hover:not(:disabled) { background: var(--feedback-error-bg); }
 
 .menu-add-meal {
   display: flex;
@@ -21626,7 +21620,7 @@ a.patient-row__name:hover { color: var(--text-link); }
   .day-goal-tiles { grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing-5xl) * 2.5), 1fr)); }
   .day-goal-tiles > :first-child { grid-column: auto; }
 
-  .menu-table { min-width: calc(var(--spacing-5xl) * 16); }
+  .menu-table { min-width: calc(var(--spacing-5xl) * 14 + var(--spacing-xl)); }
   .menu-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }
   .menu-table tbody { display: table-row-group; }
   .menu-table tfoot { display: table-footer-group; }
@@ -21659,17 +21653,17 @@ a.patient-row__name:hover { color: var(--text-link); }
     font-size: var(--font-size-12);
     font-weight: 800;
     letter-spacing: 0.08em;
+    white-space: nowrap;
     vertical-align: bottom;
   }
   .menu-table thead th:first-child { padding-left: var(--spacing-xl); }
-  .menu-table thead th span:not(.visually-hidden) { display: block; font-weight: 700; letter-spacing: normal; text-transform: none; }
-  .menu-table__col-num { width: calc(var(--spacing-5xl) + var(--spacing-md)); text-align: right; }
+  .menu-table thead th span:not(.visually-hidden) { font-weight: 700; letter-spacing: normal; text-transform: none; }
+  .menu-table__col-num { width: calc(var(--spacing-5xl) + var(--spacing-xl)); text-align: right; }
   .menu-table__col-qty { width: calc(var(--spacing-5xl) * 2 + var(--spacing-md)); }
   .menu-table__col-swaps { width: calc(var(--spacing-5xl) * 2 - var(--spacing-md)); }
   .menu-table__col-remove { width: var(--size-control-touch); }
 
   .menu-meal__head td,
-  .menu-meal__band td,
   .menu-meal__empty td,
   .menu-meal__search td { padding-left: var(--spacing-xl); padding-right: var(--spacing-xl); }
   .menu-meal__head td { padding-top: var(--spacing-md); padding-bottom: var(--spacing-md); }
