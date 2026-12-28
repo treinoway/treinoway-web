@@ -28,6 +28,16 @@ const renderRow = ({ onUnlink } = {}) => {
   return onOpen;
 };
 
+// Renders one StudentRow for the given student and returns the container, to reach the decorative avatar.
+const renderStudent = (student) => {
+  const { container } = render(
+    <ListTable nameLabel="Aluno" columns={STUDENT_COLUMNS}>
+      <StudentRow student={student} onOpen={vi.fn()} />
+    </ListTable>,
+  );
+  return container;
+};
+
 describe('StudentRow', () => {
   it('has no row menu without onUnlink (view-only collaborator), and still opens the student', async () => {
     const user = userEvent.setup();
@@ -48,5 +58,21 @@ describe('StudentRow', () => {
     await user.click(screen.getByRole('button', { name: 'Desvincular' }));
 
     expect(onUnlink).toHaveBeenCalledWith(STUDENT);
+  });
+
+  it('shows the student photo in the avatar when avatarUrl is set', () => {
+    const container = renderStudent({ ...STUDENT, avatarUrl: 'https://cdn.example.com/a.png' });
+
+    const avatar = container.querySelector('.avatar');
+    expect(avatar.querySelector('img')).toHaveAttribute('src', 'https://cdn.example.com/a.png');
+    expect(avatar).not.toHaveTextContent('GA');
+  });
+
+  it('falls back to the initials when avatarUrl is null', () => {
+    const container = renderStudent({ ...STUDENT, avatarUrl: null });
+
+    const avatar = container.querySelector('.avatar');
+    expect(avatar).toHaveTextContent('GA');
+    expect(avatar.querySelector('img')).not.toBeInTheDocument();
   });
 });
