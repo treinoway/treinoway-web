@@ -21696,6 +21696,7 @@ a.patient-row__name:hover { color: var(--text-link); }
 }
 .prescription__title { margin: 0; color: var(--text-primary); font-size: var(--font-size-24); font-weight: 700; line-height: var(--line-height-tight); }
 .prescription__subtitle { margin: 0; color: var(--text-secondary); font-size: var(--font-size-14); line-height: var(--line-height-body); }
+.prescription__pending { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .btn.prescription-footer__button,
 .btn.prescription-footer__published,
 .btn.prescription-button {

@@ -63,6 +63,9 @@ export const patchGuidance = (planId, guidance) => api.patch(`${BASE}/plans/${pl
 // POST /nutritionist/plans/:id/publish → Plan
 export const publishPlan = (planId) => api.post(`${BASE}/plans/${planId}/publish`).then(data);
 
+// POST /nutritionist/plans/:id/discard → Plan back to the published version
+export const discardPlanChanges = (planId) => api.post(`${BASE}/plans/${planId}/discard`).then(data);
+
 // POST /nutritionist/plans/:id/meals → Plan
 export const addMeal = (planId, meal) => api.post(`${BASE}/plans/${planId}/meals`, meal).then(data);
 
