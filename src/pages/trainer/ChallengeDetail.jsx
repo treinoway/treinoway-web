@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Ban, Lock, Trophy } from 'lucide-react';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
@@ -393,6 +394,7 @@ const ChallengeDetail = () => {
   const writes = useChallengeWrites(id, data);
   const actions = usePageActions(data, writes, navigate);
   const summary = useSummaryModal(id, data);
+  const canCongratulate = useCollaboration().can('challenges', 'edit');
   const { resource, challenge, consistency } = data;
   if (resource.status !== 'ready') return <ResourceState status={resource.status} known={known} onBack={() => navigate(LIST_PATH)} />;
   const view = { challenge, data, writes, readOnly: READ_ONLY_STATUSES.includes(challenge.status), actions, summary };
@@ -400,6 +402,7 @@ const ChallengeDetail = () => {
     summary.close();
     actions.changeTab(TAB.RANKING);
   };
+  const congratulateHandlers = canCongratulate ? { onCongratulate: summary.congratulate, onCongratulateAll: summary.congratulateAll } : {};
   const closeLabel = consistency.data?.closesAt ? formatCloseLabel(consistency.data.closesAt, data.timeZone) : undefined;
   return (
     <div className="challenge-detail">
@@ -408,7 +411,7 @@ const ChallengeDetail = () => {
       <div className="challenge-detail__panel"><TabPanel view={view} /></div>
       {actions.openStudent && <StudentPanel studentId={actions.openStudent.studentId} studentName={actions.openStudent.name} closeLabel={closeLabel} onClose={() => actions.setOpenStudent(null)} onChanged={consistency.reload} />}
       {actions.bonusStudent && <BonusSheet student={actions.bonusStudent} onGive={writes.giveSingleBonus} onClose={actions.closeBonus} />}
-      {summary.open && <ChampionshipSummaryModal summary={summary.summary} timeZone={data.timeZone} congratulating={summary.congratulating} onCongratulate={summary.congratulate} onCongratulateAll={summary.congratulateAll} onViewStandings={handleViewStandings} onClose={summary.close} />}
+      {summary.open && <ChampionshipSummaryModal summary={summary.summary} timeZone={data.timeZone} congratulating={summary.congratulating} {...congratulateHandlers} onViewStandings={handleViewStandings} onClose={summary.close} />}
       {actions.dialogProps && <ConfirmDialog {...actions.dialogProps} />}
     </div>
   );

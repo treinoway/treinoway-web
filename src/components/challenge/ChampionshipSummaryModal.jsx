@@ -81,7 +81,7 @@ CongratulateButton.propTypes = {
   onCongratulate: PropTypes.func.isRequired,
 };
 
-// One seal line: avatar, name and support, the seal badge and Parabenizar
+// One seal line: avatar, name and support, the seal badge and Parabenizar (only with onCongratulate)
 const SealLine = ({ line, weeks, disabled, onCongratulate }) => (
   <li className="championship-summary__line">
     <Avatar name={line.displayName} />
@@ -90,7 +90,7 @@ const SealLine = ({ line, weeks, disabled, onCongratulate }) => (
       <span className="championship-summary__support type-caption">{sealSupportOf(line, weeks)}</span>
     </div>
     <Badge variant="tag" tone={sealToneOf(line)}>{sealLabelOf(line)}</Badge>
-    <CongratulateButton line={line} disabled={disabled} onCongratulate={onCongratulate} />
+    {onCongratulate && <CongratulateButton line={line} disabled={disabled} onCongratulate={onCongratulate} />}
   </li>
 );
 
@@ -98,7 +98,7 @@ SealLine.propTypes = {
   line: PropTypes.object.isRequired,
   weeks: PropTypes.number.isRequired,
   disabled: PropTypes.bool.isRequired,
-  onCongratulate: PropTypes.func.isRequired,
+  onCongratulate: PropTypes.func,
 };
 
 // Titled list of seal lines, hidden without lines
@@ -119,7 +119,7 @@ SealList.propTypes = {
   lines: PropTypes.array.isRequired,
   weeks: PropTypes.number.isRequired,
   disabled: PropTypes.bool.isRequired,
-  onCongratulate: PropTypes.func.isRequired,
+  onCongratulate: PropTypes.func,
 };
 
 // Cards of the summary: participants average with the N weeks before, Campeonato 100% count and the biggest evolution
@@ -138,25 +138,28 @@ SummaryCards.propTypes = {
   summary: PropTypes.object.isRequired,
 };
 
-// Footer: Ver classificação completa and Parabenizar os N
-const SummaryFooter = ({ pendingCount, congratulating, onViewStandings, onCongratulateAll }) => (
-  <>
-    <button type="button" className="btn btn--neutral" onClick={onViewStandings}>Ver classificação completa</button>
-    <button type="button" className="btn btn--primary" disabled={congratulating || pendingCount === 0} onClick={onCongratulateAll}>
-      <Send size={16} strokeWidth={2} aria-hidden="true" />
-      {congratulateAllLabelOf(pendingCount, congratulating)}
-    </button>
-  </>
-);
+// Footer: Ver classificação completa and Parabenizar os N; read-only (no onCongratulateAll) Ver classificação completa alone becomes the primary
+const SummaryFooter = ({ pendingCount, congratulating, onViewStandings, onCongratulateAll }) => {
+  if (!onCongratulateAll) return <button type="button" className="btn btn--primary" onClick={onViewStandings}>Ver classificação completa</button>;
+  return (
+    <>
+      <button type="button" className="btn btn--neutral" onClick={onViewStandings}>Ver classificação completa</button>
+      <button type="button" className="btn btn--primary" disabled={congratulating || pendingCount === 0} onClick={onCongratulateAll}>
+        <Send size={16} strokeWidth={2} aria-hidden="true" />
+        {congratulateAllLabelOf(pendingCount, congratulating)}
+      </button>
+    </>
+  );
+};
 
 SummaryFooter.propTypes = {
   pendingCount: PropTypes.number.isRequired,
   congratulating: PropTypes.bool.isRequired,
   onViewStandings: PropTypes.func.isRequired,
-  onCongratulateAll: PropTypes.func.isRequired,
+  onCongratulateAll: PropTypes.func,
 };
 
-// Trainer summary of a closed weekly championship (web-fim-temporada.png on ds/Modal): close date, averages, 100% students, other seals and Parabenizar
+// Trainer summary of a closed weekly championship (web-fim-temporada.png on ds/Modal): close date, averages, 100% students, other seals and Parabenizar (read-only without the congratulate handlers)
 const ChampionshipSummaryModal = ({ summary, timeZone, congratulating = false, onCongratulate, onCongratulateAll, onViewStandings, onClose }) => {
   const period = `${dayMonthOf(summary.startDate)} a ${dayMonthOf(summary.endDate)} · ${summary.rankedCount} ${summary.rankedCount === 1 ? 'aluno classificado' : 'alunos classificados'}`;
   const noSeals = summary.full.length + summary.others.length === 0;
@@ -197,8 +200,8 @@ ChampionshipSummaryModal.propTypes = {
   }).isRequired,
   timeZone: PropTypes.string,
   congratulating: PropTypes.bool,
-  onCongratulate: PropTypes.func.isRequired,
-  onCongratulateAll: PropTypes.func.isRequired,
+  onCongratulate: PropTypes.func,
+  onCongratulateAll: PropTypes.func,
   onViewStandings: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
 };

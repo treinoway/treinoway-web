@@ -20932,6 +20932,7 @@ select.input { cursor: pointer; }
 @media (min-width: 768px) {
   .ds-modal:has(.championship-summary) { max-width: 640px; }
   .ds-modal:has(.championship-summary) .ds-modal__footer { justify-content: space-between; }
+  .ds-modal:has(.championship-summary) .ds-modal__footer:has(> .btn:only-child) { justify-content: flex-end; }
   .championship-summary .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .championship-summary__line { flex-wrap: nowrap; }
 }
