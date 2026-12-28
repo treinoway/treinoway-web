@@ -8,34 +8,13 @@ import { itemsSummary, shortName } from '../../utils/nutritionSummary';
 import FoodSearchPanel from './FoodSearchPanel';
 import QuantityField from './QuantityField';
 import SwapEditor from './SwapEditor';
+import SwapPill from './SwapPill';
 
 // Stable empty drafts: items show their saved quantity.
 const NO_DRAFTS = {};
 
 // Total number of substitutes of the items.
 const countSwaps = (items) => items.reduce((sum, item) => sum + item.substitutes.length, 0);
-
-// Pill of an item: "N TROCAS" (filled while open) or the dashed "+ TROCA".
-const SwapPill = ({ item, open, onToggle }) => {
-  const count = item.substitutes.length;
-  const empty = count === 0;
-  return (
-    <button
-      type="button"
-      className={`nutri-pill${empty ? ' nutri-pill--empty' : ''}${open ? ' nutri-pill--open' : ''}`}
-      aria-expanded={open}
-      onClick={() => onToggle(item.id)}
-    >
-      {empty ? '+ Troca' : countLabel(count, 'troca', 'trocas')}
-    </button>
-  );
-};
-
-SwapPill.propTypes = {
-  item: PropTypes.object.isRequired,
-  open: PropTypes.bool.isRequired,
-  onToggle: PropTypes.func.isRequired,
-};
 
 // One row of the items table: food, quantity, kcal, protein, swap pill and the row menu.
 const ItemRow = ({ item, quantityText, open, onToggleSwaps, onEditInMenu, handlers }) => (
@@ -142,13 +121,17 @@ const SummaryMeal = ({ meal, patientId, handlers, quantityTexts = NO_DRAFTS }) =
   const navigate = useNavigate();
   const panelId = useId();
   const option = meal.options[0];
+  const hasOptions = meal.options.length > 1;
 
   return (
     <li className={`nutri-meal${expanded ? ' nutri-meal--open' : ''}`}>
       <button type="button" className="nutri-meal__toggle" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpanded((prev) => !prev)}>
         <span className="nutri-meal__time">{meal.time}</span>
         <span className="nutri-meal__text">
-          <span className="nutri-meal__name">{meal.name}</span>
+          <span className="nutri-meal__title">
+            <span className="nutri-meal__name">{meal.name}</span>
+            {hasOptions && <span className="badge badge--tag">{countLabel(meal.options.length, 'opção', 'opções')}</span>}
+          </span>
           <span className="nutri-meal__summary">{describeMeal(option, expanded)}</span>
         </span>
         {!expanded && (

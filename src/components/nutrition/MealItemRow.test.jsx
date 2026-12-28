@@ -7,7 +7,7 @@ import { buildItem } from '../../test/nutritionFixtures';
 const renderRow = (props = {}) => render(
   <table>
     <tbody>
-      <MealItemRow item={buildItem()} quantityText="100" onQuantityChange={vi.fn()} onRemove={vi.fn()} {...props} />
+      <MealItemRow item={buildItem()} quantityText="100" onQuantityChange={vi.fn()} onRemove={vi.fn()} onToggleSwaps={vi.fn()} {...props} />
     </tbody>
   </table>,
 );
@@ -52,7 +52,7 @@ describe('MealItemRow', () => {
     expect(onRemove).toHaveBeenCalledWith(expect.objectContaining({ id: 'item-1' }));
   });
 
-  it('offers no per-item substitute action (swaps live in the plan summary)', () => {
+  it('offers no per-item "Substituta" action (whole-meal options live in the meal header)', () => {
     renderRow();
     expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
   });

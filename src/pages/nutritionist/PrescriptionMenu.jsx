@@ -84,6 +84,7 @@ const MenuTableHead = () => (
       <th scope="col" className="menu-table__col-num">CHO{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">LIP{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">Fibras{' '}<span>g</span></th>
+      <th scope="col" className="menu-table__col-swaps">Trocas</th>
       <th scope="col" className="menu-table__col-remove"><span className="visually-hidden">Ações</span></th>
     </tr>
   </thead>
