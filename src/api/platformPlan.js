@@ -1,4 +1,5 @@
 import api from './axios';
+import { BillingType } from '../constants/platformPlan';
 
 const BASE_URL = '/trainer/platform-plan';
 
@@ -20,11 +21,16 @@ export const getPlanPayments = async () => {
   return data.payments;
 };
 
-// Starts the checkout of a plan; `cpfCnpj` is sent only when given (the service may have one stored).
-export const checkoutPlan = async ({ tier, billingType, billingCycle, cpfCnpj }) => {
-  const body = { tier, billingType, billingCycle };
-  if (cpfCnpj) body.cpfCnpj = cpfCnpj;
+// Starts the checkout of a plan paid by card, the only method; the answer carries the `checkoutUrl` of the hosted payment page.
+export const checkoutPlan = async ({ tier, billingCycle }) => {
+  const body = { tier, billingCycle, billingType: BillingType.CREDIT_CARD };
   const { data } = await api.post(`${BASE_URL}/checkout`, body);
+  return data;
+};
+
+// Opens a session of the payment provider's portal, where the trainer updates the card and sees invoices (`{ url }`).
+export const openBillingPortal = async () => {
+  const { data } = await api.post(`${BASE_URL}/portal`);
   return data;
 };
 

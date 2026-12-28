@@ -8,19 +8,15 @@ import {
   getCyclePrice,
   getPaymentMethodLabel,
   getPaymentStatusBadge,
-  getPaymentTitle,
   getPlanStatusBadge,
   getTierLabel,
   getUsagePercent,
   getUsageTone,
-  hasPixData,
   hasSubscription,
-  hasTaxIdLength,
   isBillingEnabled,
   isPausedByPlan,
   isSubscriber,
   pickRecommendedTier,
-  toTaxIdDigits,
 } from './platformPlan';
 import {
   BILLING_NOW,
@@ -82,7 +78,7 @@ describe('platformPlan utils', () => {
     });
 
     it('does not treat a trial with a pending checkout as a subscriber', () => {
-      expect(isSubscriber(makeTrialPlan({ paymentMethod: { billingType: 'PIX' } }))).toBe(false);
+      expect(isSubscriber(makeTrialPlan({ paymentMethod: { billingType: 'CREDIT_CARD' } }))).toBe(false);
     });
 
     it('does not treat a BETA trainer with a scheduled first charge as a subscriber', () => {
@@ -184,12 +180,8 @@ describe('platformPlan utils', () => {
   });
 
   describe('getPaymentMethodLabel', () => {
-    it.each([
-      ['PIX', 'Pix'],
-      ['CREDIT_CARD', 'Cartão de crédito'],
-      ['BOLETO', 'Boleto'],
-    ])('names %s as "%s"', (billingType, label) => {
-      expect(getPaymentMethodLabel(billingType)).toBe(label);
+    it('names the card, the only method of the subscription, "Cartão de crédito"', () => {
+      expect(getPaymentMethodLabel('CREDIT_CARD')).toBe('Cartão de crédito');
     });
 
     it('says none is registered without one', () => {
@@ -328,27 +320,6 @@ describe('platformPlan utils', () => {
     });
   });
 
-  describe('tax id', () => {
-    it('keeps only the digits of a masked CPF or CNPJ', () => {
-      expect(toTaxIdDigits('529.982.247-25')).toBe('52998224725');
-      expect(toTaxIdDigits('11.222.333/0001-81')).toBe('11222333000181');
-      expect(toTaxIdDigits(' 529 982 247 25 ')).toBe('52998224725');
-      expect(toTaxIdDigits('')).toBe('');
-    });
-
-    it('accepts 11 digits (CPF) and 14 digits (CNPJ)', () => {
-      expect(hasTaxIdLength('52998224725')).toBe(true);
-      expect(hasTaxIdLength('11222333000181')).toBe(true);
-    });
-
-    it.each(['', '5299822472', '529982247250', '1122233300018', '112223330001811'])(
-      'refuses "%s", which is neither 11 nor 14 digits',
-      (digits) => {
-        expect(hasTaxIdLength(digits)).toBe(false);
-      },
-    );
-  });
-
   describe('isPausedByPlan', () => {
     it('is true only for a student blocked by the plan cap', () => {
       expect(isPausedByPlan({ blockers: ['blocked_on_plan'] })).toBe(true);
@@ -360,28 +331,6 @@ describe('platformPlan utils', () => {
     it('is false for a roster entry without blockers', () => {
       expect(isPausedByPlan({})).toBe(false);
       expect(isPausedByPlan({ blockers: null })).toBe(false);
-    });
-  });
-
-  describe('payment data of a charge', () => {
-    const none = { checkoutUrl: null, qrCode: null, pixCopyPaste: null };
-
-    it('has Pix data with a QR code or a copy-and-paste code', () => {
-      expect(hasPixData({ ...none, qrCode: 'iVBOR' })).toBe(true);
-      expect(hasPixData({ ...none, pixCopyPaste: '000201' })).toBe(true);
-      expect(hasPixData({ ...none, checkoutUrl: 'https://asaas.example/i/1' })).toBe(false);
-      expect(hasPixData(none)).toBe(false);
-    });
-
-    it('titles the modal by how the charge is paid', () => {
-      expect(getPaymentTitle({ ...none, pixCopyPaste: '000201' })).toBe('Pague com Pix');
-      expect(getPaymentTitle({ ...none, checkoutUrl: 'https://asaas.example/i/1' })).toBe('Pague com cartão');
-      expect(getPaymentTitle(none)).toBe('Assinatura registrada');
-    });
-
-    it('prefers Pix when the charge has both the code and the hosted page', () => {
-      expect(getPaymentTitle({ checkoutUrl: 'https://asaas.example/i/1', qrCode: null, pixCopyPaste: '000201' }))
-        .toBe('Pague com Pix');
     });
   });
 });

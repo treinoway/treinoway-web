@@ -1,12 +1,21 @@
 import userEvent from '@testing-library/user-event';
-import { renderWithRouter, screen, waitFor, within } from '../test/test-utils';
+import { act, renderWithRouter, screen, waitFor, within } from '../test/test-utils';
 import Layout from './Layout';
 import Assinatura from '../pages/Assinatura';
 import { AuthProvider } from '../contexts/AuthContext';
 import { useAiChat } from '../contexts/AiChatContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../api/axios';
-import { makePlan, makeBetaPlan, makeCatalog, pinBillingClock } from '../test/platformPlanFixtures';
+import {
+  BILLING_NOW,
+  makePlan,
+  makeBetaPlan,
+  makeCatalog,
+  makeFreePlan,
+  pinBillingClock,
+  STRIPE_INVOICE_URL,
+  stubLocationAssign,
+} from '../test/platformPlanFixtures';
 
 vi.mock('../firebase', () => ({ auth: {}, googleProvider: {} }));
 vi.mock('firebase/auth', () => ({
@@ -27,9 +36,10 @@ const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const PREVIEW_PATH = '/trainer/platform-plan/change/preview';
 const ME_PATH = '/me';
 const BETA_BANNER = 'O beta termina em 28/02/2027.';
-const PIX_CODE = '00020126580014br.gov.bcb.pix0136teufit-exemplo';
+const CHANGE_URL = '/trainer/platform-plan/change';
 
 let server;
+let assign;
 
 // Signed-in trainer as `/me` returns it, with the given platform plan.
 const makeMe = (platformPlan) => ({
@@ -73,6 +83,15 @@ const renderShell = (page, route) => renderWithRouter(<AuthProvider><Layout>{pag
 // Desktop sidebar of the layout.
 const sidebar = () => screen.getByRole('complementary');
 
+// Asks for the change to Pro from its plan card and confirms it once the preview has loaded.
+const confirmUpgradeToPro = async (user) => {
+  const card = await screen.findByRole('article', { name: 'Pro' });
+  await user.click(within(card).getByRole('button', { name: 'Mudar para Pro' }));
+  const dialog = screen.getByRole('alertdialog');
+  await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Mudar de plano' })).toBeEnabled());
+  await user.click(within(dialog).getByRole('button', { name: 'Mudar de plano' }));
+};
+
 describe('Layout: plan of the signed-in trainer kept current', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -84,10 +103,12 @@ describe('Layout: plan of the signed-in trainer kept current', () => {
     server = { me: makeMe(makeBetaPlan()), plan: makeBetaPlan(), catalog: makeCatalog(), preview: {} };
     routeApi();
     api.post.mockResolvedValue({ data: {} });
+    assign = stubLocationAssign();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
@@ -126,34 +147,67 @@ describe('Layout: plan of the signed-in trainer kept current', () => {
     });
   });
 
-  describe('"Já paguei" after a plan change with a charge', () => {
-    it('shows the new plan in the sidebar badge without a reload', async () => {
-      const user = userEvent.setup();
+  describe('plan change with a charge', () => {
+    beforeEach(() => {
       const starterPlan = makePlan({ tier: 'STARTER', priceAmount: 19.9 });
       cacheSession(makeMe(starterPlan));
       server.me = makeMe(starterPlan);
       server.plan = starterPlan;
       server.preview = { tier: 'PRO', kind: 'UPGRADE', amount: 29.05, effectiveAt: '2026-12-04' };
-      api.post.mockResolvedValue({
-        data: { tier: 'STARTER', pendingTier: 'PRO', checkoutUrl: null, qrCode: null, pixCopyPaste: PIX_CODE, amount: 29.05 },
+    });
+
+    it('shows the new plan in the sidebar badge without a reload when the card on file pays the difference at once', async () => {
+      const user = userEvent.setup();
+      api.post.mockImplementation(async (url) => {
+        const proPlan = makePlan({ tier: 'PRO', priceAmount: 47.9 });
+        server.me = makeMe(proPlan);
+        server.plan = proPlan;
+        return { data: url === CHANGE_URL ? { tier: 'PRO', pendingTier: null, checkoutUrl: null } : {} };
       });
       renderShell(<Assinatura />, '/assinatura');
 
-      const card = await screen.findByRole('article', { name: 'Pro' });
-      await user.click(within(card).getByRole('button', { name: 'Mudar para Pro' }));
-      await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mudar de plano' })).toBeEnabled());
-      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mudar de plano' }));
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      expect(within(sidebar()).getByText('Starter')).toBeInTheDocument();
-      const proPlan = makePlan({ tier: 'PRO', priceAmount: 47.9 });
-      server.me = makeMe(proPlan);
-      server.plan = proPlan;
-
-      await user.click(within(modal).getByRole('button', { name: 'Já paguei' }));
+      await confirmUpgradeToPro(user);
 
       await waitFor(() => expect(within(sidebar()).getByText('Pro')).toHaveClass('badge'));
       expect(within(sidebar()).queryByText('Starter')).not.toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'PRO' });
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('sends the browser to the hosted invoice when the card needs the trainer, keeping the current plan in the sidebar', async () => {
+      const user = userEvent.setup();
+      api.post.mockResolvedValue({ data: { tier: 'STARTER', pendingTier: 'PRO', checkoutUrl: STRIPE_INVOICE_URL, qrCode: null, pixCopyPaste: null } });
+      renderShell(<Assinatura />, '/assinatura');
+
+      await confirmUpgradeToPro(user);
+
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE_INVOICE_URL));
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(within(sidebar()).getByText('Starter')).toHaveClass('badge');
+      expect(within(sidebar()).queryByText('Pro')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(getCount(PLAN_URL)).toBe(1);
+    });
+  });
+
+  describe('back from the hosted checkout', () => {
+    it('shows the paid plan in the sidebar badge once the webhook has made it active, without a reload', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+      vi.setSystemTime(BILLING_NOW);
+      const pendingPlan = makeFreePlan({ checkoutPending: true });
+      cacheSession(makeMe(pendingPlan));
+      server.me = makeMe(pendingPlan);
+      server.plan = pendingPlan;
+      renderShell(<Assinatura />, '/assinatura?checkout=success');
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(within(sidebar()).queryByText('Pro')).not.toBeInTheDocument();
+
+      const proPlan = makePlan({ checkoutPending: false });
+      server.me = makeMe(proPlan);
+      server.plan = proPlan;
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+      expect(within(sidebar()).getByText('Pro')).toHaveClass('badge');
     });
   });
 });

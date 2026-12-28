@@ -88,7 +88,7 @@ describe('BillingPlans', () => {
       expect(section).toHaveClass('section-card');
       expect(within(section).getByRole('heading', { name: 'Planos' })).toBeInTheDocument();
       expect(within(section).getByRole('tablist', { name: 'Ciclo de cobrança' })).toBe(container.querySelector(`.${DS.Segmented}`));
-      expect(section).toHaveTextContent('Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pix ou cartão de crédito.');
+      expect(section).toHaveTextContent('Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pagamento com cartão de crédito.');
     });
   });
 

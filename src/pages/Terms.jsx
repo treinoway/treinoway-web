@@ -23,7 +23,7 @@ const Terms = () => {
             <div className="legal-hero-text">
               <p className="legal-eyebrow">Termos e Condições de Uso</p>
               <h1 className="legal-title">Termos e Condições de Uso da TeuFit</h1>
-              <p className="legal-last-updated">Última atualização: 6 de dezembro de 2026</p>
+              <p className="legal-last-updated">Última atualização: 17 de dezembro de 2026</p>
             </div>
           </div>
 
@@ -129,7 +129,7 @@ const Terms = () => {
                 <li>
                   <strong>TeuFit → Personal trainer:</strong> o personal trainer contrata diretamente com
                   a TeuFit uma Assinatura da Plataforma, paga por meio do nosso processador de pagamentos
-                  (Asaas), conforme Seção 9. Esse é o único fluxo em que dinheiro efetivamente passa pela
+                  (Stripe), conforme Seção 9. Esse é o único fluxo em que dinheiro efetivamente passa pela
                   TeuFit;
                 </li>
                 <li>
@@ -277,7 +277,7 @@ const Terms = () => {
               </p>
               <p>
                 O pagamento das Assinaturas da Plataforma é processado por meio do nosso parceiro de
-                pagamentos <strong>Asaas</strong>, nas modalidades PIX ou cartão de crédito, em ciclo
+                pagamentos <strong>Stripe</strong>, exclusivamente por cartão de crédito, em ciclo
                 mensal ou anual conforme escolhido pelo personal trainer. A renovação é{' '}
                 <strong>automática</strong> ao final de cada ciclo, salvo cancelamento prévio conforme
                 Seção 19.
@@ -509,7 +509,7 @@ const Terms = () => {
           <span className="legal-footer-brand">TeuFit</span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <span className="legal-footer-copy">
-            Termos e Condições de Uso — Última atualização: 6 de dezembro de 2026
+            Termos e Condições de Uso — Última atualização: 17 de dezembro de 2026
           </span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <Link to="/privacy-policy" className="legal-contact-link">Política de Privacidade</Link>

@@ -142,8 +142,34 @@ PlanUsage.propTypes = {
   choosing: PropTypes.bool.isRequired,
 };
 
-// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled).
-const BillingSummary = ({ plan, onCancel, cancelLabel, onChooseActive, choosing }) => {
+// Buttons of the summary head: "Gerenciar pagamento" (card and invoices at the payment provider) and cancel, each only when its handler is given.
+const SummaryActions = ({ onManagePayment, managingPayment, onCancel, cancelLabel }) => {
+  if (!onManagePayment && !onCancel) return null;
+  return (
+    <div className="billing-summary__actions">
+      {onManagePayment && (
+        <button type="button" className="btn btn--secondary" onClick={onManagePayment} disabled={managingPayment}>
+          {managingPayment ? t('billing.loading') : t('billing.summary.managePayment')}
+        </button>
+      )}
+      {onCancel && (
+        <button type="button" className="btn btn--ghost" onClick={onCancel}>
+          {cancelLabel ?? t('billing.summary.cancel')}
+        </button>
+      )}
+    </div>
+  );
+};
+
+SummaryActions.propTypes = {
+  onManagePayment: PropTypes.func,
+  managingPayment: PropTypes.bool,
+  onCancel: PropTypes.func,
+  cancelLabel: PropTypes.string,
+};
+
+// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled). `onManagePayment` is given only to a subscriber who can open the payment portal.
+const BillingSummary = ({ plan, onCancel, cancelLabel, onManagePayment, managingPayment = false, onChooseActive, choosing }) => {
   const status = getPlanStatusBadge(plan.status);
   const pendingText = getPendingText(plan);
   return (
@@ -154,11 +180,12 @@ const BillingSummary = ({ plan, onCancel, cancelLabel, onChooseActive, choosing 
           {plan.founder?.active && <Badge tone="brand" variant="tag">{t('billing.summary.founderTag')}</Badge>}
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
-        {onCancel && (
-          <button type="button" className="btn btn--ghost" onClick={onCancel}>
-            {cancelLabel ?? t('billing.summary.cancel')}
-          </button>
-        )}
+        <SummaryActions
+          onManagePayment={onManagePayment}
+          managingPayment={managingPayment}
+          onCancel={onCancel}
+          cancelLabel={cancelLabel}
+        />
       </div>
       {pendingText && <p className="billing-section__text type-body">{pendingText}</p>}
       <dl className="billing-summary__facts">
@@ -175,6 +202,8 @@ BillingSummary.propTypes = {
   plan: planShape.isRequired,
   onCancel: PropTypes.func,
   cancelLabel: PropTypes.string,
+  onManagePayment: PropTypes.func,
+  managingPayment: PropTypes.bool,
   onChooseActive: PropTypes.func.isRequired,
   choosing: PropTypes.bool.isRequired,
 };
