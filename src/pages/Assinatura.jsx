@@ -12,6 +12,7 @@ import CheckoutModal from '../components/billing/CheckoutModal';
 import ActiveStudentsModal from '../components/billing/ActiveStudentsModal';
 import useBillingData from '../hooks/useBillingData';
 import usePlanActions from '../hooks/usePlanActions';
+import useUpgradePreviews from '../hooks/useUpgradePreviews';
 import useActiveStudentsChooser from '../hooks/useActiveStudentsChooser';
 import useBillingPortal from '../hooks/useBillingPortal';
 import useCheckoutReturn from '../hooks/useCheckoutReturn';
@@ -45,7 +46,8 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   const plan = data.plan.data;
   const [cycle, setCycle] = useState(() => getInitialCycle(plan));
   const [checkout, setCheckout] = useState(null);
-  const actions = usePlanActions({ plan, onDone: data.refresh });
+  const upgrades = useUpgradePreviews({ plan, plans: data.catalog.data?.plans });
+  const actions = usePlanActions({ plan, onDone: data.refresh, onPreview: upgrades.setPreview });
   const chooser = useActiveStudentsChooser({ onSaved: data.refresh });
   const portal = useBillingPortal();
   const canCancel = canCancelPlan(plan, purchasesHidden);
@@ -81,6 +83,7 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
           onChange={(catalogPlan) => actions.requestChange(catalogPlan.tier)}
           onKeep={actions.keepPlan}
           keeping={actions.keeping}
+          upgradePreviews={upgrades.previews}
         />
       )}
       {data.payments.length > 0 && <BillingCharges payments={data.payments} showLinks={!purchasesHidden} />}

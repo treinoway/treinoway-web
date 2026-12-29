@@ -58,6 +58,8 @@ const NO_REFUND_PREFIX = 'Sem reembolso';
 const PREVIEW_UPGRADE = { tier: 'DIAMOND', kind: 'UPGRADE', amount: 29.05, effectiveAt: '2026-12-04' };
 const PREVIEW_UPGRADE_FREE = { tier: 'DIAMOND', kind: 'UPGRADE', amount: 0, effectiveAt: '2026-12-04' };
 const PREVIEW_DOWNGRADE = { tier: 'STARTER', kind: 'DOWNGRADE', amount: null, effectiveAt: '2027-01-06' };
+// Previews the plan cards of a PRO subscriber read on load, before any dialog: only Diamond is an upgrade.
+const CARD_PREVIEWS = ['DIAMOND'];
 
 let server;
 let showToast;
@@ -242,7 +244,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(
         /^Mudar para o Diamond\? Você paga agora R\$\s29,05, a diferença dos dias que faltam neste período\.$/,
       ));
@@ -274,7 +276,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(UPGRADE_NO_CHARGE));
       expect(dialog()).not.toHaveTextContent(/R\$/);
       expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled();
@@ -287,7 +289,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Starter');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['STARTER']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'STARTER']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(DOWNGRADE_DATED));
       expect(dialog()).not.toHaveTextContent('05/01/2027');
     });
@@ -300,7 +302,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       const busy = within(dialog()).getByRole('button', { name: LOADING });
       expect(busy).toBeDisabled();
       expect(within(dialog()).queryByRole('button', { name: CONFIRM_CHANGE })).not.toBeInTheDocument();
@@ -320,7 +322,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled());
       expect(dialog()).toHaveAccessibleName(GENERIC_UPGRADE);
       await user.click(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE }));
@@ -334,7 +336,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Starter');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['STARTER']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'STARTER']));
       await waitFor(() => expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled());
       expect(dialog()).toHaveAccessibleName(GENERIC_DOWNGRADE);
       await user.click(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE }));
@@ -356,7 +358,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
       await pressChange(user, 'Starter');
 
       await waitFor(() => expect(dialog()).toHaveAccessibleName(DOWNGRADE_DATED));
-      expect(previewTiers()).toEqual(['DIAMOND', 'STARTER']);
+      expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND', 'STARTER']);
       expect(api.post).not.toHaveBeenCalled();
     });
   });

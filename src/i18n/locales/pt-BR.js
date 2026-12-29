@@ -1649,6 +1649,11 @@ const ptBR = {
       subscribe: "Assinar {plan}",
       change: "Mudar para {plan}",
       keep: "Manter {plan}",
+      upgradeToday: {
+        charge: "Você paga {amount} hoje pela diferença dos dias que faltam neste período.",
+        noCharge: "Mudando hoje, você não paga nada agora.",
+        loading: "Calculando o valor de hoje...",
+      },
       cycleLocked: {
         MONTHLY: "A mudança de plano mantém o seu ciclo atual (mensal).",
         YEARLY: "A mudança de plano mantém o seu ciclo atual (anual).",
