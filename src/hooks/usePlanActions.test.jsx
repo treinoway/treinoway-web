@@ -189,7 +189,7 @@ describe('usePlanActions', () => {
   });
 
   describe('answer without a checkoutUrl', () => {
-    it('ends in the toast even if the answer still carries Pix fields, and redirects nowhere', async () => {
+    it('ends without a toast or a redirect when the upgrade was charged, even if the answer still carries Pix fields', async () => {
       const user = userEvent.setup();
       changePlan.mockResolvedValue({
         tier: 'DIAMOND',
@@ -203,10 +203,11 @@ describe('usePlanActions', () => {
 
       await confirmChange(user, 'DIAMOND');
 
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Plano alterado para Diamond.', 'success'));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(showToast).not.toHaveBeenCalled();
       expect(assign).not.toHaveBeenCalled();
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     });
   });
 

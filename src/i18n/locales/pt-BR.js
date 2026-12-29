@@ -1715,6 +1715,7 @@ const ptBR = {
       previewDowngrade: "Mudar para o {plan}? A mudança vale a partir de {date}.",
       confirm: "Mudar de plano",
       applied: "Plano alterado para {plan}.",
+      charged: "Cobramos {amount} no seu cartão, a diferença dos dias que faltam neste período.",
       scheduled: "Seu plano muda para {plan} em {date}.",
       scheduledNoDate: "Seu plano muda para {plan} na próxima renovação.",
       kept: "Mudança de plano cancelada.",

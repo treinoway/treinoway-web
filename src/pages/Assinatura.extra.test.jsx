@@ -45,6 +45,8 @@ const ROSTER = [
   { id: 's2', firstName: 'João', lastName: 'Alves', email: 'joao@exemplo.com', blockers: ['blocked_on_plan'] },
 ];
 
+const scrollIntoViewBefore = Element.prototype.scrollIntoView;
+
 let server;
 let showToast;
 let refreshUser;
@@ -96,6 +98,7 @@ describe('Assinatura extras', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pinBillingClock();
+    Element.prototype.scrollIntoView = vi.fn();
     showToast = vi.fn();
     refreshUser = vi.fn().mockResolvedValue(null);
     vi.mocked(useToast).mockReturnValue({ showToast });
@@ -121,6 +124,7 @@ describe('Assinatura extras', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    Element.prototype.scrollIntoView = scrollIntoViewBefore;
   });
 
   describe('change plan', () => {
@@ -190,14 +194,16 @@ describe('Assinatura extras', () => {
       expect(document.body).not.toHaveTextContent(/pix|asaas/i);
     });
 
-    it('ends in the toast, never a payment Modal, when an upgrade answer carries old Pix fields but no checkoutUrl', async () => {
+    it('ends in the charge banner, never a toast or a payment Modal, when an upgrade answer carries old Pix fields but no checkoutUrl', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: { tier: 'DIAMOND', pendingTier: null, ...NO_LINKS, pixCopyPaste: '00020126580014br.gov.bcb.pix', amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
 
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Plano alterado para Diamond.', 'success'));
+      expect(await screen.findByText('Plano alterado para Diamond.')).toBeInTheDocument();
+      expect(document.body).toHaveTextContent('Cobramos R$ 12,34 no seu cartão');
+      expect(showToast).not.toHaveBeenCalled();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(assign).not.toHaveBeenCalled();
     });

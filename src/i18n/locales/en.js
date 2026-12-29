@@ -781,6 +781,7 @@ const en = {
       previewDowngrade: 'Switch to {plan}? The change applies from {date}.',
       confirm: 'Change plan',
       applied: 'Plan changed to {plan}.',
+      charged: 'We charged {amount} to your card, the difference for the days left in this period.',
       scheduled: 'Your plan changes to {plan} on {date}.',
       scheduledNoDate: 'Your plan changes to {plan} at the next renewal.',
       kept: 'Plan change canceled.',
