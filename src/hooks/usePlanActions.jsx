@@ -3,7 +3,7 @@ import useConfirmDialog from './useConfirmDialog';
 import Banner from '../components/ds/Banner';
 import { useToast } from '../contexts/ToastContext';
 import { cancelPlan, changePlan, getChangePreview } from '../api/platformPlan';
-import { FOUNDER_GRACE_DAYS, isTierDowngrade } from '../constants/platformPlan';
+import { isTierDowngrade } from '../constants/platformPlan';
 import {
   formatPlanDate,
   getBoughtPlanStart,
@@ -52,7 +52,7 @@ const losesFounderPrice = (plan) =>
 
 // Founder-loss warning of the cancel dialog, when cancelling loses the founder price.
 const buildFounderWarning = (plan) => (losesFounderPrice(plan)
-  ? <Banner tone="warning">{tf('billing.cancel.founderRule', { days: FOUNDER_GRACE_DAYS })}</Banner>
+  ? <Banner tone="warning">{t('billing.cancel.founderRule')}</Banner>
   : undefined);
 
 // Why a cancel outside the guarantee is not refunded, from the `guaranteeReason` of the plan; null inside the guarantee or without a known reason.

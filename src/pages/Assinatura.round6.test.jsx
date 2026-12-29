@@ -30,7 +30,7 @@ const PAID_NOT_REFUNDED = 'O valor pago não é devolvido.';
 const BOUGHT_OUT_OF_GUARANTEE = 'Seu plano Pro começa em 30/03/2027 e não será renovado. O valor pago não é devolvido.';
 const BOUGHT_OUT_OF_GUARANTEE_NO_DATE = 'Seu plano Pro não será renovado. O valor pago não é devolvido.';
 const CURRENT_PAID = 'Cancelar assinatura? Você continua no Pro até 04/01/2027. Depois disso a conta vai para o Grátis e nenhum dado é apagado.';
-const FOUNDER_RULE = 'O preço de Fundador é perdido após 30 dias sem assinatura.';
+const FOUNDER_RULE = 'Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.';
 const PLAIN_SUCCESS = 'Assinatura cancelada.';
 
 const OUT_OF_GUARANTEE = { eligible: false, endsAt: null };

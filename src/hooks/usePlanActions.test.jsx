@@ -311,6 +311,17 @@ describe('usePlanActions', () => {
       expect(screen.getByRole('alertdialog')).toHaveAccessibleName(/^Cancelar a assinatura do Starter\?/);
     });
 
+    it('warns in a warning Banner that cancelling loses the founder price for good', async () => {
+      const user = userEvent.setup();
+      renderActions();
+
+      await user.click(screen.getByRole('button', { name: 'Pedir cancelamento' }));
+
+      const warning = within(screen.getByRole('alertdialog')).getByRole('note');
+      expect(warning).toHaveClass('ds-banner', 'ds-banner--warning');
+      expect(warning).toHaveTextContent('Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.');
+    });
+
     it('confirms with a destructive "Cancelar assinatura" and keeps with "Manter assinatura"', async () => {
       const user = userEvent.setup();
       renderActions();
