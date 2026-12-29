@@ -245,7 +245,7 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
     it('does not offer the portal in the Teufit Coach build, even for a plan bought during the beta', async () => {
       vi.mocked(isNative).mockReturnValue(true);
       const { summary } = await renderSummaryOnly();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL));
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL, expect.anything()));
 
       expect(within(summary).getByText(SUMMARY_STARTS_ON)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: MANAGE_PAYMENT })).not.toBeInTheDocument();

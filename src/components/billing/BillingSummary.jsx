@@ -19,6 +19,7 @@ import {
   hasSubscription,
   isCheckoutDiscardable,
   isDowngradeScheduled,
+  isUpgradeAwaitingPayment,
 } from '../../utils/platformPlan';
 import { formatCurrencyBRL } from '../../utils/currencyFormat';
 import { t, tf, tCount } from '../../i18n';
@@ -73,9 +74,32 @@ const getDowngradeText = (plan, pendingPrice) => {
   return tf('billing.summary.downgradeScheduledPrice', { ...names, price: formatCyclePrice(pendingPrice, plan.billingCycle) });
 };
 
-// Notice of the tier that comes next: a banner for a scheduled downgrade, a plain sentence for the other cases, nothing without one.
-const PendingNotice = ({ plan, pendingPrice }) => {
+// Banner of an upgrade whose invoice is not paid yet; the way to pay it appears only when `onManagePayment` is given.
+const AwaitingPaymentBanner = ({ plan, onManagePayment, managingPayment }) => {
+  const bodyKey = onManagePayment ? 'billing.summary.awaitingPaymentHow' : 'billing.summary.awaitingPayment';
+  const payAction = onManagePayment ? (
+    <div className="ds-banner__actions billing-summary__banner-actions">
+      <button type="button" className="btn btn--secondary" onClick={onManagePayment} disabled={managingPayment}>
+        {managingPayment ? t('billing.loading') : t('billing.summary.payInvoice')}
+      </button>
+    </div>
+  ) : undefined;
+  return (
+    <Banner tone="warning" action={payAction}>
+      <strong className="type-body-strong">
+        {tf('billing.summary.awaitingPaymentTitle', { plan: getTierLabel(plan.pendingTier) })}
+      </strong>
+      <span>{tf(bodyKey, { plan: getTierLabel(plan.tier) })}</span>
+    </Banner>
+  );
+};
+
+// Notice of the tier that comes next: a banner for a scheduled downgrade or an upgrade waiting for payment, a plain sentence for the other cases, nothing without one.
+const PendingNotice = ({ plan, pendingPrice, onManagePayment, managingPayment }) => {
   if (isDowngradeScheduled(plan)) return <Banner tone="info">{getDowngradeText(plan, pendingPrice)}</Banner>;
+  if (isUpgradeAwaitingPayment(plan)) {
+    return <AwaitingPaymentBanner plan={plan} onManagePayment={onManagePayment} managingPayment={managingPayment} />;
+  }
   const text = getPendingText(plan);
   return text && <p className="billing-section__text type-body">{text}</p>;
 };
@@ -168,7 +192,18 @@ const planShape = PropTypes.shape({
   paymentMethod: PropTypes.object,
 });
 
-PendingNotice.propTypes = { plan: planShape.isRequired, pendingPrice: PropTypes.number };
+AwaitingPaymentBanner.propTypes = {
+  plan: planShape.isRequired,
+  onManagePayment: PropTypes.func,
+  managingPayment: PropTypes.bool,
+};
+
+PendingNotice.propTypes = {
+  plan: planShape.isRequired,
+  pendingPrice: PropTypes.number,
+  onManagePayment: PropTypes.func,
+  managingPayment: PropTypes.bool,
+};
 
 PlanUsage.propTypes = {
   plan: planShape.isRequired,
@@ -220,7 +255,12 @@ const BillingSummary = ({ plan, pendingPrice, onCancel, cancelLabel, onManagePay
           cancelLabel={cancelLabel}
         />
       </div>
-      <PendingNotice plan={plan} pendingPrice={pendingPrice} />
+      <PendingNotice
+        plan={plan}
+        pendingPrice={pendingPrice}
+        onManagePayment={onManagePayment}
+        managingPayment={managingPayment}
+      />
       <dl className="billing-summary__facts">
         <Fact label={t('billing.summary.price')} value={getPriceText(plan)} />
         <Fact label={t('billing.summary.nextCharge')} value={getNextChargeText(plan, pendingPrice)} />

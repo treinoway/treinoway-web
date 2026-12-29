@@ -9,6 +9,7 @@ import {
   getBoughtPlanStart,
   getTierLabel,
   hasBoughtPlanDuringBeta,
+  isChangeNotAllowed,
   isCheckoutDiscardable,
   isInGuarantee,
   isPlanChangedConflict,
@@ -123,7 +124,7 @@ const describeChange = (result, planName) => {
 // True when the answer of a change says it was applied at once and charged to the card.
 const isChargedUpgrade = (result) => !result.pendingTier && Number.isFinite(result.amount) && result.amount > 0;
 
-// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; an upgrade charged at once ends in `onDone` and `chargedUpgrade` (`{ tier, amount }`, until dismissed or another action starts); everything else ends in a toast and `onDone`. `onPreview(tier, preview)` receives each preview the change dialog loads.
+// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; an upgrade charged at once ends in `onDone` and `chargedUpgrade` (`{ tier, amount }`, until dismissed or another action starts); a change the service no longer allows and everything else end in a toast and `onDone`. `onPreview(tier, preview)` receives each preview the change dialog loads.
 const usePlanActions = ({ plan, onDone, onPreview }) => {
   const { showToast } = useToast();
   const { dialogProps, requestConfirm } = useConfirmDialog();
@@ -152,8 +153,7 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
     requestConfirm({ ...dialog, busyLabel: t('billing.loading'), onConfirm: () => applyCancel(outcome) });
   };
 
-  const applyChange = async (tier) => {
-    const result = await changePlan(tier);
+  const finishChange = async (tier, result) => {
     if (result.checkoutUrl) {
       window.location.assign(result.checkoutUrl);
       return;
@@ -166,6 +166,19 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
     }
     showToast(describeChange(result, getTierLabel(tier)), 'success');
     await onDone();
+  };
+
+  const applyChange = async (tier) => {
+    let result;
+    try {
+      result = await changePlan(tier);
+    } catch (error) {
+      if (!isChangeNotAllowed(error)) throw error;
+      showToast(t('billing.change.notAllowed'), 'error');
+      await onDone();
+      return;
+    }
+    await finishChange(tier, result);
   };
 
   const loadChangePreview = async (tier, sequence) => {
