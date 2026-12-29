@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, startTransition } from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LogOut } from 'lucide-react';
@@ -11,7 +11,8 @@ import TrainerProfileSection from '../components/TrainerProfileSection';
 import ProfileAvatarField, { ProfileAvatar } from '../components/ProfileAvatarField';
 import Select from '../components/Select';
 import { computeMissingProfileFields } from '../utils/onboardingProfile';
-import { markOnboardingStepOptimistic } from '../hooks/useOnboardingStatus';
+import { formatPhone, toE164 } from '../utils/phone';
+import useOnboardingStatus, { readOnboardingStatusCache } from '../hooks/useOnboardingStatus';
 
 // Helper function to format date without timezone conversion
 const formatDateForDisplay = (dateString) => {
@@ -73,6 +74,7 @@ const buildFormData = (user) => ({
   lastName: user?.lastName || '',
   gender: user?.gender || '',
   birthDate: user?.birthDate?.split('T')[0] || '',
+  phone: formatPhone(user?.phone),
   address: {
     line1: user?.address?.line1 || '',
     line2: user?.address?.line2 || '',
@@ -86,10 +88,18 @@ const buildFormData = (user) => ({
   },
   socials: {
     instagram: user?.socials?.instagram || '',
-    whatsapp: user?.socials?.whatsapp || '',
     linkedin: user?.socials?.linkedin || '',
   },
 });
+
+// Phone for PATCH /me/profile: E.164, null to clear it, or undefined when it matches the saved one in any format.
+const resolvePhonePatch = (typedPhone, savedPhone) => {
+  const next = toE164(typedPhone);
+  return next === (savedPhone ?? null) ? undefined : next;
+};
+
+// True when the field has text that cannot be read as a phone number.
+const isInvalidPhone = (typedPhone) => typedPhone.trim() !== '' && toE164(typedPhone) === null;
 
 // Builds the multipart body expected by POST /me/avatar.
 const buildAvatarFormData = (file) => {
@@ -108,6 +118,11 @@ const getAvatarFileError = (file) => {
   return null;
 };
 
+// True when the server (fresh `/me` or its last cached answer) already has the profile step done; optimistic flags do not count.
+const isProfileStepDoneOnServer = (me, cachedStatus) => (
+  !!(me?.trainerOnboarding ?? cachedStatus?.onboarding)?.profileCompleted
+);
+
 const Profile = () => {
   const { user, updateUser, refreshUser, hasRole, logout } = useAuth();
   const { showToast } = useToast();
@@ -119,7 +134,12 @@ const Profile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [loadingCep, setLoadingCep] = useState(false);
   const [cepError, setCepError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [formData, setFormData] = useState(() => buildFormData(user));
+  const isTrainer = hasRole('TRAINER');
+  const [cachedOnboardingStatus] = useState(() => readOnboardingStatusCache(user?.id));
+  const { me: onboardingMe, markStepDone } = useOnboardingStatus({ enabled: isTrainer, userId: user?.id });
+  const profileStepPending = isTrainer && !isProfileStepDoneOnServer(onboardingMe, cachedOnboardingStatus);
 
 useEffect(() => {
     refreshUser();
@@ -186,6 +206,8 @@ useEffect(() => {
     if (formData.birthDate !== original.birthDate && formData.birthDate) {
       payload.birthDate = formData.birthDate;
     }
+    const phone = resolvePhonePatch(formData.phone, user?.phone);
+    if (phone !== undefined) payload.phone = phone;
 
     // Address: include only changed fields
     const addr = formData.address;
@@ -225,10 +247,14 @@ useEffect(() => {
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
 
+    if (isInvalidPhone(formData.phone)) {
+      setPhoneError(t('profile.phone.invalid'));
+      return;
+    }
+
     const payload = buildPatchPayload();
     if (Object.keys(payload).length === 0) {
-      setEditing(false);
-      dropEditParams();
+      leaveEditMode();
       return;
     }
 
@@ -237,13 +263,12 @@ useEffect(() => {
       const response = await api.patch('/me/profile', payload);
       updateUser(response.data);
       showToast('Perfil atualizado com sucesso!', 'success');
-      setEditing(false);
-      dropEditParams();
+      leaveEditMode();
 
       const wasIncomplete = computeMissingProfileFields(user).length > 0;
       const isNowComplete = computeMissingProfileFields(response.data).length === 0;
-      if (hasRole('TRAINER') && wasIncomplete && isNowComplete) {
-        markOnboardingStepOptimistic('profileCompleted');
+      if (profileStepPending && wasIncomplete && isNowComplete) {
+        markStepDone('profileCompleted');
         navigate('/', { state: { justCompleted: 'profile' } });
       }
     } catch (error) {
@@ -261,8 +286,22 @@ useEffect(() => {
     setSearchParams(next, { replace: true });
   };
 
+  const leaveEditMode = () => {
+    // why: the router applies URL changes in a transition; closing the form in the same one commits both together
+    startTransition(() => {
+      setEditing(false);
+      dropEditParams();
+    });
+  };
+
+  const handlePhoneChange = (e) => {
+    setPhoneError('');
+    setFormData({ ...formData, phone: e.target.value });
+  };
+
   const handleCancel = () => {
     if (user) setFormData(buildFormData(user));
+    setPhoneError('');
     setEditing(false);
   };
 
@@ -280,8 +319,8 @@ useEffect(() => {
       const merged = { ...user, avatarUrl: response.data.avatarUrl };
       updateUser(merged);
       showToast(t('profile.avatar.success'), 'success');
-      if (hasRole('TRAINER') && computeMissingProfileFields(merged).length === 0) {
-        markOnboardingStepOptimistic('profileCompleted');
+      if (profileStepPending && computeMissingProfileFields(merged).length === 0) {
+        markStepDone('profileCompleted');
       }
     } catch (error) {
       showToast(error.userMessage || translateError(error), 'error');
@@ -302,11 +341,13 @@ useEffect(() => {
   const flagFirstName = highlightMissing && !formData.firstName.trim();
   const flagLastName = highlightMissing && !formData.lastName.trim();
   const flagAvatar = highlightMissing && !user?.avatarUrl;
+  const phoneMessage = phoneError || (highlightMissing && !formData.phone.trim() ? t('profile.phone.required') : '');
 
   // Tweak 2 & 6: Compute empty field counts for each section
   const fullName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : null;
   const genderDisplay = formatGender(user?.gender);
   const birthDateDisplay = formatDateForDisplay(user?.birthDate);
+  const phoneDisplay = formatPhone(user?.phone);
 
   const personalFields = [fullName, genderDisplay, birthDateDisplay];
   const personalEmptyCount = countEmptyFields(personalFields);
@@ -322,7 +363,6 @@ useEffect(() => {
 
   const socialsFields = [
     user?.socials?.instagram,
-    user?.socials?.whatsapp,
     user?.socials?.linkedin,
   ];
   const socialsEmptyCount = countEmptyFields(socialsFields);
@@ -333,7 +373,7 @@ useEffect(() => {
         <div className="card-header">
           <h2 className="card-title">Informações do Perfil</h2>
           {!editing && (
-            <button onClick={() => setEditing(true)} className="btn-primary">
+            <button type="button" onClick={() => setEditing(true)} className="btn btn--primary">
               Editar
             </button>
           )}
@@ -352,40 +392,40 @@ useEffect(() => {
               />
 
               <div className="grid-responsive-2col">
-                <div>
-                  <label className="form-label" htmlFor="profile-first-name">Nome</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong" htmlFor="profile-first-name">Nome</label>
                   <input
                     id="profile-first-name"
                     type="text"
                     value={formData.firstName}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className={`form-input${flagFirstName ? ' form-input--error' : ''}`}
+                    className={`input${flagFirstName ? ' input--error' : ''}`}
                     aria-invalid={flagFirstName ? 'true' : undefined}
                     aria-describedby={flagFirstName ? 'profile-first-name-error' : undefined}
                     disabled={loading}
                   />
-                  {flagFirstName && <span id="profile-first-name-error" className="form-error">{t('profile.firstName.required')}</span>}
+                  {flagFirstName && <span id="profile-first-name-error" className="field-error type-caption">{t('profile.firstName.required')}</span>}
                 </div>
 
-                <div>
-                  <label className="form-label" htmlFor="profile-last-name">Sobrenome</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong" htmlFor="profile-last-name">Sobrenome</label>
                   <input
                     id="profile-last-name"
                     type="text"
                     value={formData.lastName}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className={`form-input${flagLastName ? ' form-input--error' : ''}`}
+                    className={`input${flagLastName ? ' input--error' : ''}`}
                     aria-invalid={flagLastName ? 'true' : undefined}
                     aria-describedby={flagLastName ? 'profile-last-name-error' : undefined}
                     disabled={loading}
                   />
-                  {flagLastName && <span id="profile-last-name-error" className="form-error">{t('profile.lastName.required')}</span>}
+                  {flagLastName && <span id="profile-last-name-error" className="field-error type-caption">{t('profile.lastName.required')}</span>}
                 </div>
               </div>
 
               <div className="grid-responsive-2col">
-                <div>
-                  <label className="form-label">Gênero</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">Gênero</label>
                   <Select
                     value={formData.gender}
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
@@ -398,23 +438,41 @@ useEffect(() => {
                   </Select>
                 </div>
 
-                <div>
-                  <label className="form-label">Data de Nascimento</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">Data de Nascimento</label>
                   <DateInput
                     value={formData.birthDate}
                     onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
-                    className="form-input"
+                    className="input"
                     disabled={loading}
                   />
                 </div>
+              </div>
+
+              <div className="field">
+                <label className="field-label type-caption-strong" htmlFor="profile-phone">{t('profile.phone.label')}</label>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={formData.phone}
+                  onChange={handlePhoneChange}
+                  className={`input${phoneMessage ? ' input--error' : ''}`}
+                  placeholder={t('profile.phone.placeholder')}
+                  aria-invalid={phoneMessage ? 'true' : undefined}
+                  aria-describedby={phoneMessage ? 'profile-phone-error' : undefined}
+                  disabled={loading}
+                />
+                {phoneMessage && <span id="profile-phone-error" className="field-error type-caption" role="alert">{phoneMessage}</span>}
               </div>
             </div>
 
             <div className="profile-section">
               <h3 className="profile-section-title">Endereço</h3>
 
-              <div>
-                <label className="form-label">CEP</label>
+              <div className="field">
+                <label className="field-label type-caption-strong">CEP</label>
                 <input
                   type="text"
                   value={formData.address.postalCode}
@@ -429,16 +487,16 @@ useEffect(() => {
                       handleCepLookup(value);
                     }
                   }}
-                  className={`form-input${cepError ? ' form-input--error' : ''}`}
+                  className={`input${cepError ? ' input--error' : ''}`}
                   placeholder="00000-000"
                   disabled={loading || loadingCep}
                 />
-                {loadingCep && <p className="text-sm text-muted">Buscando CEP...</p>}
-                {cepError && <span className="form-error">{cepError}</span>}
+                {loadingCep && <span className="field-hint type-caption">Buscando CEP...</span>}
+                {cepError && <span className="field-error type-caption">{cepError}</span>}
               </div>
 
-              <div>
-                <label className="form-label">Logradouro</label>
+              <div className="field">
+                <label className="field-label type-caption-strong">Logradouro</label>
                 <input
                   type="text"
                   value={formData.address.line1}
@@ -446,13 +504,13 @@ useEffect(() => {
                     ...prev,
                     address: { ...prev.address, line1: e.target.value }
                   }))}
-                  className="form-input"
+                  className="input"
                   disabled={loading}
                 />
               </div>
 
-              <div>
-                <label className="form-label">Complemento</label>
+              <div className="field">
+                <label className="field-label type-caption-strong">Complemento</label>
                 <input
                   type="text"
                   value={formData.address.line2}
@@ -460,13 +518,13 @@ useEffect(() => {
                     ...prev,
                     address: { ...prev.address, line2: e.target.value }
                   }))}
-                  className="form-input"
+                  className="input"
                   disabled={loading}
                 />
               </div>
 
-              <div>
-                <label className="form-label">Bairro</label>
+              <div className="field">
+                <label className="field-label type-caption-strong">Bairro</label>
                 <input
                   type="text"
                   value={formData.address.neighborhood}
@@ -474,15 +532,15 @@ useEffect(() => {
                     ...prev,
                     address: { ...prev.address, neighborhood: e.target.value }
                   }))}
-                  className="form-input"
+                  className="input"
                   disabled={loading}
                 />
               </div>
 
               {/* Tweak 5: City + UF on same line */}
               <div className="grid-city-uf">
-                <div>
-                  <label className="form-label">Cidade</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">Cidade</label>
                   <input
                     type="text"
                     value={formData.address.city}
@@ -490,13 +548,13 @@ useEffect(() => {
                       ...prev,
                       address: { ...prev.address, city: e.target.value }
                     }))}
-                    className="form-input"
+                    className="input"
                     disabled={loading}
                   />
                 </div>
 
-                <div>
-                  <label className="form-label">UF</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">UF</label>
                   <input
                     type="text"
                     value={formData.address.stateCode}
@@ -504,7 +562,7 @@ useEffect(() => {
                       ...prev,
                       address: { ...prev.address, stateCode: e.target.value.toUpperCase() }
                     }))}
-                    className="form-input"
+                    className="input"
                     maxLength="2"
                     disabled={loading}
                     placeholder="SP"
@@ -513,12 +571,12 @@ useEffect(() => {
               </div>
             </div>
 
-            {!hasRole('TRAINER') && (
+            {!isTrainer && (
               <div className="profile-section">
                 <h3 className="profile-section-title">Redes Sociais</h3>
 
-                <div>
-                  <label className="form-label">Instagram</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">Instagram</label>
                   <input
                     type="text"
                     value={formData.socials.instagram}
@@ -526,29 +584,14 @@ useEffect(() => {
                       ...prev,
                       socials: { ...prev.socials, instagram: e.target.value }
                     }))}
-                    className="form-input"
+                    className="input"
                     placeholder="@usuario"
                     disabled={loading}
                   />
                 </div>
 
-                <div>
-                  <label className="form-label">WhatsApp</label>
-                  <input
-                    type="text"
-                    value={formData.socials.whatsapp}
-                    onChange={(e) => setFormData(prev => ({
-                      ...prev,
-                      socials: { ...prev.socials, whatsapp: e.target.value }
-                    }))}
-                    className="form-input"
-                    placeholder="+55 11 99999-9999"
-                    disabled={loading}
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">LinkedIn</label>
+                <div className="field">
+                  <label className="field-label type-caption-strong">LinkedIn</label>
                   <input
                     type="text"
                     value={formData.socials.linkedin}
@@ -556,7 +599,7 @@ useEffect(() => {
                       ...prev,
                       socials: { ...prev.socials, linkedin: e.target.value }
                     }))}
-                    className="form-input"
+                    className="input"
                     placeholder="https://linkedin.com/in/usuario"
                     disabled={loading}
                   />
@@ -565,10 +608,10 @@ useEffect(() => {
             )}
 
             <div className="btn-group profile-form-actions">
-              <button type="submit" disabled={loading} className="btn-primary">
+              <button type="submit" disabled={loading} className="btn btn--primary">
                 {loading ? 'Salvando...' : 'Salvar'}
               </button>
-              <button type="button" onClick={handleCancel} disabled={loading} className="btn-secondary">
+              <button type="button" onClick={handleCancel} disabled={loading} className="btn btn--secondary">
                 Cancelar
               </button>
             </div>
@@ -608,6 +651,12 @@ useEffect(() => {
                     <span className="info-value">{birthDateDisplay}</span>
                   </div>
                 )}
+                {phoneDisplay && (
+                  <div>
+                    <span className="info-label">{t('profile.phone.display')}</span>
+                    <span className="info-value">{phoneDisplay}</span>
+                  </div>
+                )}
               </div>
               {personalEmptyCount > 0 && (
                 <p className="info-empty-summary">
@@ -633,7 +682,7 @@ useEffect(() => {
               )}
             </div>
 
-            {!hasRole('TRAINER') && (
+            {!isTrainer && (
               <div className="profile-section">
                 <SectionHeader title="Redes Sociais" emptyCount={socialsEmptyCount} />
                 {socialsEmptyCount === socialsFields.length ? (
@@ -646,12 +695,6 @@ useEffect(() => {
                       <div>
                         <span className="info-label">Instagram</span>
                         <span className="info-value">{user.socials.instagram}</span>
-                      </div>
-                    )}
-                    {user?.socials?.whatsapp && (
-                      <div>
-                        <span className="info-label">WhatsApp</span>
-                        <span className="info-value">{user.socials.whatsapp}</span>
                       </div>
                     )}
                     {user?.socials?.linkedin && (
@@ -673,7 +716,7 @@ useEffect(() => {
         )}
       </div>
 
-      {hasRole('TRAINER') && <TrainerProfileSection />}
+      {isTrainer && <TrainerProfileSection />}
 
       <div className="card card--account">
         <div className="card-header">

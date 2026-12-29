@@ -112,7 +112,7 @@ const resolvePhase = ({ enabled, loading, hasCache, fetchFailed, hasTrainerData,
  * View-model of the "Primeiros passos" checklist (phase: hidden, skeleton, incomplete or allDone).
  *
  * @param {boolean} enabled - load and evaluate only while true (active trainer mode).
- * @returns {object} phase, ordered rows, progress counts and click/dismiss handlers.
+ * @returns {object} phase, ordered rows, progress counts, click/dismiss handlers and the fetched `/me` (`me`, `loading`).
  */
 const useOnboardingChecklist = (enabled = true) => {
   const { user } = useAuth();
@@ -213,7 +213,7 @@ const useOnboardingChecklist = (enabled = true) => {
     setTimeout(() => setDismissed(true), FADE_OUT_MS);
   }, [userId, visibleSteps, isStepDone]);
 
-  return { phase, rows, doneCount, total, fadingOut, handleStepClick, handleStepViewed, handleDismiss };
+  return { phase, rows, doneCount, total, fadingOut, handleStepClick, handleStepViewed, handleDismiss, me, loading };
 };
 
 export default useOnboardingChecklist;

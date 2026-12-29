@@ -303,6 +303,7 @@ const en = {
       firstName: 'first name',
       lastName: 'last name',
       avatar: 'photo',
+      phone: 'phone',
     },
     aria: {
       pendingRow: 'Complete {title}, pending. {subtitle}',
@@ -337,6 +338,13 @@ const en = {
     },
     firstName: { required: 'Enter your first name' },
     lastName: { required: 'Enter your last name' },
+    phone: {
+      label: 'Phone (WhatsApp)',
+      display: 'Phone',
+      placeholder: '(11) 99999-8888',
+      required: 'Enter your phone',
+      invalid: 'Invalid phone. Use area code + number or + country code.',
+    },
   },
 
   protocolTemplates: {
@@ -863,6 +871,12 @@ const en = {
   students: {
     viewProfileAria: 'View {name}’s profile.',
     rowBlockersAria: '{name} — {blockers}. View profile.',
+    openWhatsapp: 'Open in WhatsApp',
+  },
+
+  phoneReminder: {
+    message: 'Your profile is missing a phone.',
+    action: 'Add phone',
   },
 
   studentDetail: {
@@ -873,6 +887,8 @@ const en = {
     trainerInCharge: 'Trainer in charge',
     hero: {
       noRoutine: 'No active routine',
+      noPhone: 'No phone',
+      openWhatsapp: 'Open in WhatsApp',
     },
     loading: {
       student: 'Loading student',

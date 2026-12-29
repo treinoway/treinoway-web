@@ -4,12 +4,13 @@ import { t, tf } from '../i18n';
  * The profile fields that gate `profileCompleted` server-side.
  * Order is intentional — it is preserved in the missing-fields subtitle.
  */
-export const PROFILE_FIELDS = ['firstName', 'lastName', 'avatar'];
+export const PROFILE_FIELDS = ['firstName', 'lastName', 'avatar', 'phone'];
 
 const USER_KEY_BY_FIELD = {
   firstName: 'firstName',
   lastName: 'lastName',
   avatar: 'avatarUrl',
+  phone: 'phone',
 };
 
 const isNonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
@@ -40,7 +41,7 @@ function joinWithAnd(parts, connector) {
  * Formats the missing-fields subtitle for row 1 in pt-BR / en-US.
  * 1 missing:  "Falta: {field}"
  * 2 missing:  "Falta: {a} e {b}"
- * 3 missing: "Falta: {a}, {b} e {c}"
+ * 3+ missing: "Falta: {a}, {b} e {c}"
  */
 export function formatMissingFieldsSubtitle(fields) {
   if (!Array.isArray(fields) || fields.length === 0) {

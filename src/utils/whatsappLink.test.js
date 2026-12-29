@@ -27,6 +27,25 @@ describe('buildWhatsappUrl', () => {
     expect(buildWhatsappUrl('+351 912 345 678', text)).toBe(`https://wa.me/351912345678?text=${encodeURIComponent(text)}`);
   });
 
+  it('opens the chat without a query string when no text is given', () => {
+    expect(buildWhatsappUrl('+5511999998888')).toBe('https://wa.me/5511999998888');
+    expect(buildWhatsappUrl('(11) 99999-8888', undefined)).toBe('https://wa.me/5511999998888');
+    expect(buildWhatsappUrl('+5511999998888', null)).toBe('https://wa.me/5511999998888');
+  });
+
+  it('treats an empty text as no text', () => {
+    expect(buildWhatsappUrl('+5511999998888', '')).toBe('https://wa.me/5511999998888');
+  });
+
+  it('keeps the digits of a +351 number without a text', () => {
+    expect(buildWhatsappUrl('+351912345678')).toBe('https://wa.me/351912345678');
+    expect(buildWhatsappUrl('+351 912 345 678')).toBe('https://wa.me/351912345678');
+  });
+
+  it('opens WhatsApp with neither number nor text', () => {
+    expect(buildWhatsappUrl(null)).toBe('https://wa.me/');
+  });
+
   it('PAN-58 opens WhatsApp without a number', () => {
     expect(buildWhatsappUrl(null, text)).toBe(`https://wa.me/?text=${encodeURIComponent(text)}`);
     expect(buildWhatsappUrl('', text)).toBe(`https://wa.me/?text=${encodeURIComponent(text)}`);
