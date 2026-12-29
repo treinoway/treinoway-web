@@ -17,6 +17,7 @@ import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLoadResource from '../../hooks/useLoadResource';
 import usePhotoLoadRecovery from '../../hooks/usePhotoLoadRecovery';
 import useStudentFeedbackConfig from '../../hooks/useStudentFeedbackConfig';
+import useStudentFeedbackReplies from '../../hooks/useStudentFeedbackReplies';
 import { useStudentFeedbackTemplateOptions } from '../../hooks/useStudentFeedbackTemplates';
 import { formatDayCount, isAnsweredFeedback, latestAnsweredPair, studentCallNameOf, studentTitleNameOf } from '../../utils/studentFeedback';
 import { generalTemplateIdOf } from '../../utils/studentFeedbackTemplate';
@@ -59,8 +60,8 @@ HistoryHeader.propTypes = {
   onSendAdhoc: PropTypes.func.isRequired,
 };
 
-// Timeline, latest result, comparison by send, evolution photos and open answers of the student, or the empty block before the first send
-const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName, photoRecovery }) => {
+// Timeline, latest result, comparison by send, evolution photos and open answers with the replies, or the empty block before the first send
+const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName, photoRecovery, replyEditorOf }) => {
   if (feedbacks.length === 0) return <HistoryEmptyState next={next} autoSendEnabled={autoSendEnabled} studentName={callName.atStart} studentNameInSentence={callName.inSentence} />;
   const answered = feedbacks.filter(isAnsweredFeedback);
   const { latest, previous } = latestAnsweredPair(feedbacks);
@@ -70,7 +71,7 @@ const HistoryContent = ({ feedbacks, next, autoSendEnabled, callName, photoRecov
       {latest && <LatestFeedback latest={latest} previous={previous} />}
       {answered.length >= MIN_ANSWERED_TO_COMPARE && <FeedbackComparison answered={answered} />}
       <FeedbackPhotos feedbacks={answered} studentName={callName.inSentence} recovery={photoRecovery} />
-      <OpenAnswers answered={answered} />
+      <OpenAnswers answered={answered} replyEditorOf={replyEditorOf} />
     </>
   );
 };
@@ -81,6 +82,7 @@ HistoryContent.propTypes = {
   autoSendEnabled: PropTypes.bool.isRequired,
   callName: PropTypes.shape({ atStart: PropTypes.string.isRequired, inSentence: PropTypes.string.isRequired }).isRequired,
   photoRecovery: PropTypes.object.isRequired,
+  replyEditorOf: PropTypes.func,
 };
 
 // Picker of the template the ad-hoc feedback sends, shown inside the confirmation
@@ -190,15 +192,16 @@ HistoryError.propTypes = {
   onRetry: PropTypes.func.isRequired,
 };
 
-// Feedback history of one student: auto-send status, timeline, latest result, comparison by send, evolution photos, open answers and the ad-hoc send with its template
+// Feedback history of one student: auto-send status, timeline, latest result, comparison by send, evolution photos, open answers with the trainer's replies and the ad-hoc send with its template
 const StudentFeedbackHistory = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { data, loading, error, reload } = useLoadResource(() => getStudentFeedbackHistory(id), id, {
+  const { data, loading, error, setData, reload } = useLoadResource(() => getStudentFeedbackHistory(id), id, {
     onSilentError: (message) => showToast(message, 'error'),
   });
   const adhoc = useAdhocSend(id, reload);
+  const replyEditorOf = useStudentFeedbackReplies(setData);
   // why: the signed URL of a photo lasts one hour, so the first photo that fails to load refreshes the history once, without the loading screen
   const photoRecovery = usePhotoLoadRecovery(() => reload({ silent: true }));
   const handleBack = () => navigate(`/trainer/students/${id}`);
@@ -220,6 +223,7 @@ const StudentFeedbackHistory = () => {
         autoSendEnabled={data.autoSend?.enabled === true}
         callName={callName}
         photoRecovery={photoRecovery}
+        replyEditorOf={replyEditorOf}
       />
       {adhoc.dialogProps && <AdhocConfirmDialog dialogProps={adhoc.dialogProps} template={adhoc.template} />}
     </div>

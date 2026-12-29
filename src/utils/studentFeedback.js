@@ -157,3 +157,10 @@ export const applyFeedbackRead = (inbox, id, readAt, statusFilter) => {
   const unreadCount = Math.max(0, (inbox.summary.unreadCount ?? 0) - 1);
   return { ...inbox, items, summary: { ...inbox.summary, unreadCount } };
 };
+
+// History payload after a reply was saved: only the feedback of that id changes, so a history of another student stays as it is
+export const applyFeedbackReply = (history, { id, readAt, trainerReply }) => {
+  if (!history) return history;
+  const feedbacks = history.feedbacks.map((feedback) => (feedback.id === id ? { ...feedback, readAt, trainerReply } : feedback));
+  return { ...history, feedbacks };
+};

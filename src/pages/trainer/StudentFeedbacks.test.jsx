@@ -320,6 +320,18 @@ describe('StudentFeedbacks', () => {
     expect(within(row).queryByText(/Invalid Date/)).not.toBeInTheDocument();
   });
 
+  it('shows a "Respondido" badge, also on phone width, only on the feedbacks the trainer replied to', async () => {
+    mockApi([{ ...ANA, repliedAt: '2026-11-11T15:00:00.000Z' }, { ...BRUNO, repliedAt: null }, CARLA]);
+    renderPage();
+    await waitForRows();
+
+    const badges = within(rowOf('Ana Souza')).getAllByText('Respondido');
+    badges.forEach((badge) => expect(badge).toHaveClass('badge'));
+    expect(badges.some((badge) => badge.closest('.table-col-desktop-only') === null)).toBe(true);
+    expect(within(rowOf('Bruno Lima')).queryByText('Respondido')).not.toBeInTheDocument();
+    expect(within(rowOf('Carla Dias')).queryByText('Respondido')).not.toBeInTheDocument();
+  });
+
   it('offers "Marcar como lido" only on answered feedbacks that are unread', async () => {
     renderPage();
     await waitForRows();

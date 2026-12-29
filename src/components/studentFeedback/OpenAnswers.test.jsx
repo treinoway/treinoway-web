@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '../../test/test-utils';
+
+vi.mock('../../api/axios', () => ({
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}));
+vi.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+
 import OpenAnswers from './OpenAnswers';
 
 // Open answer with the fields of the trainer API
@@ -81,13 +87,12 @@ describe('OpenAnswers', () => {
     expect(screen.getByText('O que mais atrapalhou a rotina?')).toBeInTheDocument();
   });
 
-  it('leaves out a feedback in which the student wrote nothing', () => {
+  it('also shows a feedback in which the student wrote nothing, in its place by date', () => {
     render(<OpenAnswers answered={[DAY_7, DAY_15_SILENT, DAY_21]} />);
 
-    expect(screen.getByText('7 dias')).toBeInTheDocument();
-    expect(screen.getByText('21 dias')).toBeInTheDocument();
-    expect(screen.queryByText('15 dias')).not.toBeInTheDocument();
-    expect(screen.queryByText('15/11/2026')).not.toBeInTheDocument();
+    expect(screen.getByText('15/11/2026')).toBeInTheDocument();
+    expect(comesBefore(screen.getByText('21 dias'), screen.getByText('15 dias'))).toBe(true);
+    expect(comesBefore(screen.getByText('15 dias'), screen.getByText('7 dias'))).toBe(true);
   });
 
   it('does not reorder the list it was given', () => {
@@ -98,11 +103,10 @@ describe('OpenAnswers', () => {
     expect(feedbacks).toEqual([DAY_7, DAY_15_SILENT, DAY_21]);
   });
 
-  it('renders nothing when no answered feedback has an open answer', () => {
-    const { container } = render(<OpenAnswers answered={[DAY_15_SILENT]} />);
+  it('shows the section when no answered feedback has an open answer', () => {
+    render(<OpenAnswers answered={[DAY_15_SILENT]} />);
 
-    expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByRole('region', { name: 'Respostas abertas' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Respostas abertas' })).getByText('15 dias')).toBeInTheDocument();
   });
 
   it('renders nothing when there is no answered feedback', () => {
