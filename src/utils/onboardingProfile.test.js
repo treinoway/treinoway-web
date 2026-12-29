@@ -10,19 +10,20 @@ const completeUser = {
   firstName: 'Ana',
   lastName: 'Silva',
   avatarUrl: 'https://cdn.example.com/ana.png',
+  phone: '+5511999998888',
 };
 
 describe('computeMissingProfileFields', () => {
-  it('only gates on first name, last name and avatar', () => {
-    expect(PROFILE_FIELDS).toEqual(['firstName', 'lastName', 'avatar']);
+  it('only gates on first name, last name, avatar and phone', () => {
+    expect(PROFILE_FIELDS).toEqual(['firstName', 'lastName', 'avatar', 'phone']);
   });
 
   it('returns all fields when input is nullish', () => {
-    expect(computeMissingProfileFields(null)).toEqual(['firstName', 'lastName', 'avatar']);
-    expect(computeMissingProfileFields(undefined)).toEqual(['firstName', 'lastName', 'avatar']);
+    expect(computeMissingProfileFields(null)).toEqual(['firstName', 'lastName', 'avatar', 'phone']);
+    expect(computeMissingProfileFields(undefined)).toEqual(['firstName', 'lastName', 'avatar', 'phone']);
   });
 
-  it('returns empty array when name, surname and avatar are set, ignoring birthDate, gender and address', () => {
+  it('returns empty array when name, surname, avatar and phone are set, ignoring birthDate, gender and address', () => {
     expect(computeMissingProfileFields(completeUser)).toEqual([]);
   });
 
@@ -31,8 +32,8 @@ describe('computeMissingProfileFields', () => {
   });
 
   it('detects missing top-level fields in canonical order', () => {
-    expect(computeMissingProfileFields({ firstName: '', lastName: '', avatarUrl: null }))
-      .toEqual(['firstName', 'lastName', 'avatar']);
+    expect(computeMissingProfileFields({ firstName: '', lastName: '', avatarUrl: null, phone: '' }))
+      .toEqual(['firstName', 'lastName', 'avatar', 'phone']);
   });
 
   it('treats whitespace-only values as missing', () => {

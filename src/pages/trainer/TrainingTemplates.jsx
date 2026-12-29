@@ -10,6 +10,7 @@ import LibraryListView from '../../components/LibraryListView';
 import { LibraryListRow } from '../../components/LibraryList';
 import LibraryFilterBar from '../../components/LibraryFilterBar';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLibraryList from '../../hooks/useLibraryList';
 import { TRAINING_CATEGORY_OPTIONS, TRAINING_CATEGORY_LABEL } from '../../constants/trainingCategories';
@@ -81,7 +82,8 @@ const TrainingTemplates = () => {
 
   const hasActiveFilters = !!list.q || !!category || !!bodySegment;
   const isEmptyLibrary = list.total === 0 && !hasActiveFilters;
-  const canCreate = list.status === 'ready' && !isEmptyLibrary;
+  const canEdit = useCollaboration().can('library', 'edit');
+  const canCreate = canEdit && list.status === 'ready' && !isEmptyLibrary;
 
   const bodySegmentSelect = (
     <Select
@@ -134,15 +136,15 @@ const TrainingTemplates = () => {
           icon: Dumbbell,
           title: 'Sem treinos únicos ainda',
           description: 'Um treino único é uma ficha pré-configurada com categoria e segmento corporal, reutilizável em diferentes rotinas. Crie o primeiro e use-o como base ao montar os treinos dos seus alunos.',
-          actionLabel: 'Criar primeiro treino único',
-          onAction: handleCreate,
+          actionLabel: canEdit ? 'Criar primeiro treino único' : undefined,
+          onAction: canEdit ? handleCreate : undefined,
         }}
         toolbar={toolbar}
         refetching={list.refetching}
         nameLabel="Treino"
         columns={buildColumns(isAdmin)}
-        selectable
-        batch={list.items.length > 0 ? {
+        selectable={canEdit}
+        batch={canEdit && list.items.length > 0 ? {
           allSelected: list.allSelected,
           selectedCount: list.selectedIds.length,
           onToggleSelectAll: list.toggleSelectAll,
@@ -164,14 +166,14 @@ const TrainingTemplates = () => {
             key={template.id}
             title={template.name}
             cells={buildCells(template, isAdmin)}
-            selectable
+            selectable={canEdit}
             selectDisabled={!canDeleteTemplate(template, isAdmin)}
             selected={list.selectedIds.includes(template.id)}
             onToggleSelect={() => list.toggleSelect(template.id)}
             selectAriaLabel={`Selecionar ${template.name}`}
             onOpen={() => handleOpen(template)}
             ariaLabel={`Abrir treino único ${template.name}`}
-            rowMenuProps={canDeleteTemplate(template, isAdmin) ? {
+            rowMenuProps={canEdit && canDeleteTemplate(template, isAdmin) ? {
               ariaLabel: `Ações do modelo ${template.name}`,
               onEdit: () => handleOpen(template),
               onDelete: () => handleDelete(template),

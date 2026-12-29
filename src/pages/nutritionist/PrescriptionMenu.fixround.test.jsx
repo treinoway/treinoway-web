@@ -303,7 +303,7 @@ describe('PrescriptionMenu — fix round', () => {
       await renderLoaded();
 
       await user.click(within(breakfast()).getByRole('tab', { name: 'Opção 2' }));
-      await user.click(within(breakfast()).getByRole('button', { name: 'Remover opção 2' }));
+      await pickMealAction(user, 'Café da manhã', 'Excluir opção 2');
       await confirmIfAsked(user);
 
       await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/nutritionist/meal-options/opt-1b'));
@@ -312,15 +312,23 @@ describe('PrescriptionMenu — fix round', () => {
     });
 
     it('offers no removal for option 1', async () => {
+      const user = userEvent.setup();
       mockApi({ plan: planWithSecondOption() });
       await renderLoaded();
 
       expect(within(breakfast()).queryByRole('button', { name: /Remover opção/ })).not.toBeInTheDocument();
+      await user.click(within(breakfast()).getByRole('button', { name: 'Ações de Café da manhã' }));
+      expect(screen.getByRole('button', { name: 'Duplicar opção 1 como opção 3' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Excluir opção/ })).not.toBeInTheDocument();
     });
 
     it('offers no removal when the meal has a single option', async () => {
+      const user = userEvent.setup();
       await renderLoaded();
       expect(within(breakfast()).queryByRole('button', { name: /Remover opção/ })).not.toBeInTheDocument();
+      await user.click(within(breakfast()).getByRole('button', { name: 'Ações de Café da manhã' }));
+      expect(screen.getByRole('button', { name: 'Duplicar como opção 2' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Excluir opção/ })).not.toBeInTheDocument();
     });
   });
 
@@ -439,7 +447,7 @@ describe('PrescriptionMenu — fix round', () => {
     });
   });
 
-  describe('"+ Substituta" in the meal header', () => {
+  describe('"Duplicar como opção N" in the meal menu', () => {
     it('adds an option to the meal (never a per-item substitute) and selects it', async () => {
       const user = userEvent.setup();
       const withOption = buildPlan();
@@ -447,7 +455,7 @@ describe('PrescriptionMenu — fix round', () => {
       api.post.mockResolvedValue({ data: withOption });
       await renderLoaded();
 
-      await user.click(within(breakfast()).getByRole('button', { name: '+ Substituta' }));
+      await pickMealAction(user, 'Café da manhã', 'Duplicar como opção 2');
 
       await waitFor(() => expect(api.post).toHaveBeenCalledWith('/nutritionist/meals/meal-1/options'));
       expect(api.post.mock.calls.map(([url]) => url).some((url) => url.includes('/substitutes'))).toBe(false);
@@ -455,10 +463,15 @@ describe('PrescriptionMenu — fix round', () => {
       expect(within(breakfast()).getByText('Tapioca (goma hidratada)')).toBeInTheDocument();
     });
 
-    it('offers one "+ Substituta" per meal, not per item', async () => {
+    it('offers one duplication per meal in its menu, not per item, no "+ Opção" button and no "+ Substituta"', async () => {
+      const user = userEvent.setup();
       await renderLoaded();
-      expect(within(breakfast()).getAllByRole('button', { name: /Substituta/ })).toHaveLength(1);
-      expect(within(screen.getByRole('rowgroup', { name: 'Almoço' })).getAllByRole('button', { name: /Substituta/ })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: '+ Opção' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Substituta/ })).not.toBeInTheDocument();
+      await user.click(within(breakfast()).getByRole('button', { name: 'Ações de Café da manhã' }));
+      expect(screen.getAllByRole('button', { name: 'Duplicar como opção 2' })).toHaveLength(1);
+      await user.click(within(screen.getByRole('rowgroup', { name: 'Almoço' })).getByRole('button', { name: 'Ações de Almoço' }));
+      expect(screen.getAllByRole('button', { name: 'Duplicar como opção 2' })).toHaveLength(1);
     });
   });
 

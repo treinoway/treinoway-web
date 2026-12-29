@@ -21,9 +21,27 @@ const eyebrowText = (patient) => {
   return ['Prescrição', personName(patient), weight].filter(Boolean).join(' · ');
 };
 
+// Pending-changes warning Badge, with the discard action (disabled while publishing) when the plan was already published.
+const PendingChanges = ({ plan, publishing, onDiscard }) => {
+  if (!plan?.hasUnpublishedChanges) return null;
+  const showDiscard = Boolean(onDiscard) && plan.status === 'published';
+  return (
+    <div className="prescription__pending">
+      <Badge tone="warning" variant="tag">Alterações não publicadas</Badge>
+      {showDiscard && <button type="button" className="btn btn--ghost" onClick={onDiscard} disabled={publishing}>Descartar alterações</button>}
+    </div>
+  );
+};
+
+PendingChanges.propTypes = {
+  plan: PropTypes.shape({ status: PropTypes.string, hasUnpublishedChanges: PropTypes.bool }),
+  publishing: PropTypes.bool.isRequired,
+  onDiscard: PropTypes.func,
+};
+
 // Shell shared by the three prescription steps: breadcrumb, header, stepper, sticky save/navigation bar.
 const PrescriptionLayout = ({
-  step, patient, plan, title, subtitle, saveStatusText, saveStatus, onRetrySave, onBeforeNavigate, footerExtra, children,
+  step, patient, plan, title, subtitle, saveStatusText, saveStatus, onRetrySave, onBeforeNavigate, onDiscard, publishing = false, footerExtra, children,
 }) => {
   const navigate = useNavigate();
   const basePath = `/nutritionist/patients/${patient.id}/plan`;
@@ -47,7 +65,7 @@ const PrescriptionLayout = ({
           <p className="prescription__eyebrow">{eyebrowText(patient)}</p>
           <h1 className="prescription__title">{title}</h1>
           {subtitle && <p className="prescription__subtitle">{subtitle}</p>}
-          {plan?.hasUnpublishedChanges && <Badge tone="warning" variant="tag">Alterações não publicadas</Badge>}
+          <PendingChanges plan={plan} publishing={publishing} onDiscard={onDiscard} />
         </div>
         <div className="prescription__view">
           <SegmentedChoice
@@ -82,13 +100,15 @@ PrescriptionLayout.propTypes = {
     email: PropTypes.string,
     weightKg: PropTypes.number,
   }).isRequired,
-  plan: PropTypes.shape({ hasUnpublishedChanges: PropTypes.bool }),
+  plan: PropTypes.shape({ status: PropTypes.string, hasUnpublishedChanges: PropTypes.bool }),
   title: PropTypes.string.isRequired,
   subtitle: PropTypes.string,
   saveStatusText: PropTypes.string,
   saveStatus: PropTypes.string,
   onRetrySave: PropTypes.func,
   onBeforeNavigate: PropTypes.func,
+  onDiscard: PropTypes.func,
+  publishing: PropTypes.bool,
   footerExtra: PropTypes.node,
   children: PropTypes.node,
 };

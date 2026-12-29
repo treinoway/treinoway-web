@@ -20,6 +20,24 @@ const en = {
     ALREADY_ON_TIER: 'You are already on this plan.',
   },
   messageCodes: {
+    'collaborator.planRequired': 'Collaborators are available on the Diamond plan.',
+    'collaborator.limitReached': 'You reached the limit of 5 collaborators.',
+    'collaborator.notFound': 'Collaborator not found.',
+    'collaborator.accessDenied': 'You no longer have access to this account.',
+    'collaborator.ownerPlanInactive': "The account owner's plan no longer allows collaborators.",
+    'collaborator.permissionDenied': 'You are not allowed to do this in this account.',
+    'collaborator.routeNotAllowed': 'This action is not available to collaborators.',
+    'collaborator.invite.selfInvite': 'You cannot invite yourself.',
+    'collaborator.invite.alreadyExists': 'This e-mail already has a pending invite or already collaborates with you.',
+    'collaborator.invite.notFound': 'Invite not found.',
+    'collaborator.invite.expired': 'This invite has expired. Ask for a new one.',
+    'collaborator.invite.emailMismatch': 'This invite was sent to another e-mail. Sign in with the invited account.',
+    'collaborator.invite.emailNotVerified': 'Confirm your e-mail to answer this invite.',
+    'collaborator.invite.notPending': 'This invite is no longer pending.',
+    'collaborator.invite.resendCooldown': 'Wait a moment before resending this invite.',
+    'collaborator.invite.maxSends': 'This invite reached the resend limit.',
+    'collaborator.invite.dailyLimit': 'You reached the daily invite limit. Try again later.',
+    'collaborator.invite.emailSendFailed': 'Could not send the invite e-mail. Try again shortly.',
     'student.alreadyLinked': 'This student is already linked to your account.',
     'resource.notFound': 'Resource not found.',
     'internal.serverError': 'Internal server error. Please try again later.',
@@ -285,6 +303,7 @@ const en = {
       firstName: 'first name',
       lastName: 'last name',
       avatar: 'photo',
+      phone: 'phone',
     },
     aria: {
       pendingRow: 'Complete {title}, pending. {subtitle}',
@@ -319,6 +338,13 @@ const en = {
     },
     firstName: { required: 'Enter your first name' },
     lastName: { required: 'Enter your last name' },
+    phone: {
+      label: 'Phone (WhatsApp)',
+      display: 'Phone',
+      placeholder: '(11) 99999-8888',
+      required: 'Enter your phone',
+      invalid: 'Invalid phone. Use area code + number or + country code.',
+    },
   },
 
   protocolTemplates: {
@@ -560,6 +586,7 @@ const en = {
     },
     actions: {
       import_from_template: 'Routine applied',
+      create_protocol: 'Student routine created',
       add_training_to_protocol: 'Workout added',
       add_exercises_to_training: 'Exercises added',
       create_exercise_template: 'Exercise created',
@@ -844,6 +871,12 @@ const en = {
   students: {
     viewProfileAria: 'View {name}’s profile.',
     rowBlockersAria: '{name} — {blockers}. View profile.',
+    openWhatsapp: 'Open in WhatsApp',
+  },
+
+  phoneReminder: {
+    message: 'Your profile is missing a phone.',
+    action: 'Add phone',
   },
 
   studentDetail: {
@@ -854,6 +887,8 @@ const en = {
     trainerInCharge: 'Trainer in charge',
     hero: {
       noRoutine: 'No active routine',
+      noPhone: 'No phone',
+      openWhatsapp: 'Open in WhatsApp',
     },
     loading: {
       student: 'Loading student',
@@ -1429,6 +1464,12 @@ const en = {
   },
   banner: {
     dismiss: 'Dismiss notice',
+  },
+  collaboration: {
+    switcher: {
+      unnamedOwner: 'Unnamed account',
+      ownerPlanInactive: "Owner's plan inactive",
+    },
   },
   inviteRedeem: {
     openTitle: 'You no longer need an invite',

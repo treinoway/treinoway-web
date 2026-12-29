@@ -5,9 +5,13 @@ import { useParams } from 'react-router-dom';
 import { getOverview, getPlan, getSheet, patchGuidance, publishPlan } from '../../api/nutrition';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
+import useConfirmDialog from '../../hooks/useConfirmDialog';
 import usePlanAutosave from '../../hooks/usePlanAutosave';
+import usePlanDiscard from '../../hooks/usePlanDiscard';
 import usePlanMutation from '../../hooks/usePlanMutation';
 import useLoadResource from '../../hooks/useLoadResource';
+import useRestorablePlan from '../../hooks/useRestorablePlan';
+import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import LoadState from '../../components/nutrition/LoadState';
 import PrescriptionLayout from '../../components/nutrition/PrescriptionLayout';
 import {
@@ -82,13 +86,15 @@ PublishAction.propTypes = {
 };
 
 // Editor of the guidance step: water, free meal, supplements, notes, preview and publish.
-const GuidanceEditor = ({ patient, initialPlan, weightKg }) => {
+const GuidanceEditor = ({ patient, initialPlan, weightKg, onDiscarded }) => {
   const { showToast } = useToast();
   const [plan, setPlan] = useState(initialPlan);
   const [form, setForm] = useState(() => initialForm(initialPlan.guidance));
   const [publishing, setPublishing] = useState(false);
+  const { dialogProps, requestConfirm } = useConfirmDialog();
   const runMutation = usePlanMutation(setPlan);
   const autosave = usePlanAutosave({ value: toPayload(form), save: (payload) => runMutation.applyLatest(() => patchGuidance(plan.id, payload)) });
+  const requestDiscard = usePlanDiscard({ planId: plan.id, autosaves: [autosave], settleMutations: runMutation.settled, requestConfirm, onDiscarded });
   const setField = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const updateSupplement = (key, changes) => setForm((prev) => ({
@@ -125,6 +131,8 @@ const GuidanceEditor = ({ patient, initialPlan, weightKg }) => {
       saveStatus={autosave.status}
       onRetrySave={autosave.retry}
       onBeforeNavigate={autosave.flush}
+      onDiscard={requestDiscard}
+      publishing={publishing}
       footerExtra={<PublishAction plan={plan} publishing={publishing} onPublish={handlePublish} />}
     >
       <div className="guidance-board">
@@ -144,6 +152,7 @@ const GuidanceEditor = ({ patient, initialPlan, weightKg }) => {
           supplements={form.supplements.filter((row) => row.name.trim())}
         />
       </div>
+      {dialogProps && <ConfirmDialog {...dialogProps} />}
     </PrescriptionLayout>
   );
 };
@@ -152,7 +161,24 @@ GuidanceEditor.propTypes = {
   patient: PropTypes.object.isRequired,
   initialPlan: PropTypes.object.isRequired,
   weightKg: PropTypes.number,
+  onDiscarded: PropTypes.func.isRequired,
 };
+
+// Loaded guidance step: remounts the editor with the plan the discard returned.
+const GuidanceStep = ({ data }) => {
+  const restorable = useRestorablePlan(data.plan);
+  return (
+    <GuidanceEditor
+      key={restorable.key}
+      patient={data.overview.patient}
+      initialPlan={restorable.plan}
+      weightKg={data.sheet.weightKg}
+      onDiscarded={restorable.restore}
+    />
+  );
+};
+
+GuidanceStep.propTypes = { data: PropTypes.object.isRequired };
 
 /** Prescrição 3 · Orientações: water, free meal, supplements, notes, app preview and publish. */
 const PrescriptionGuidance = () => {
@@ -162,13 +188,7 @@ const PrescriptionGuidance = () => {
 
   return (
     <LoadState loading={resource.loading} error={resource.error} onRetry={resource.reload}>
-      {data && (
-        <GuidanceEditor
-          patient={data.overview.patient}
-          initialPlan={data.plan}
-          weightKg={data.sheet.weightKg}
-        />
-      )}
+      {data && <GuidanceStep data={data} />}
     </LoadState>
   );
 };

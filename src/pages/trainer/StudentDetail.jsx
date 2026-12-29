@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, ChevronDown, UserX } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAiChat } from '../../contexts/AiChatContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import { getStudentFeedbackHistory } from '../../api/studentFeedback';
@@ -142,9 +143,10 @@ const requestAnamneses = (studentId) => api.get(`/trainer/students/${studentId}/
 /**
  * One list owned by the student of the route. Data is keyed by id: until the current id has
  * answered it reads as loading/empty, and a late response (or error) for a previous id is ignored.
- * A refetch keeps showing the current list until the new one arrives.
+ * A refetch keeps showing the current list until the new one arrives. While `enabled` is false
+ * nothing is requested and the list reads as empty.
  */
-const useStudentResource = (id, request, showToast) => {
+const useStudentResource = (id, request, showToast, enabled = true) => {
   const [state, setState] = useState({ id: null, data: EMPTY_LIST });
   const currentIdRef = useRef(id);
 
@@ -153,6 +155,7 @@ const useStudentResource = (id, request, showToast) => {
   }, [id]);
 
   const fetchResource = useCallback(() => {
+    if (!enabled) return Promise.resolve();
     const isStale = () => currentIdRef.current !== id;
     return request(id)
       .then((response) => {
@@ -163,19 +166,20 @@ const useStudentResource = (id, request, showToast) => {
         setState({ id, data: EMPTY_LIST });
         showToast(err.userMessage || translateError(err), 'error');
       });
-  }, [id, request, showToast]);
+  }, [id, request, showToast, enabled]);
 
   useEffect(() => {
     fetchResource();
   }, [fetchResource]);
 
   const isCurrent = state.id === id;
-  return { data: isCurrent ? state.data : EMPTY_LIST, loading: !isCurrent, refetch: fetchResource };
+  return { data: isCurrent ? state.data : EMPTY_LIST, loading: enabled && !isCurrent, refetch: fetchResource };
 };
 
-const useStudentRecords = (id, showToast) => {
+/** Protocols and anamneses of the student; the anamneses are only requested when `canViewAnamneses`. */
+const useStudentRecords = (id, showToast, canViewAnamneses) => {
   const protocols = useStudentResource(id, requestProtocols, showToast);
-  const anamneses = useStudentResource(id, requestAnamneses, showToast);
+  const anamneses = useStudentResource(id, requestAnamneses, showToast, canViewAnamneses);
   return {
     protocols: protocols.data,
     protocolsLoading: protocols.loading,
@@ -202,9 +206,15 @@ const StudentDetail = () => {
   const location = useLocation();
   const { showToast } = useToast();
   const { user, hasRole } = useAuth();
+  const { can, isActing } = useCollaboration();
+  const canEditStudents = can('students', 'edit');
+  const canViewAnamneses = can('anamneses', 'view');
+  const canEditAnamneses = can('anamneses', 'edit');
+  const canViewFinance = can('finance', 'view');
+  const canEditFinance = can('finance', 'edit');
   const { startConversation } = useAiChat();
-  const showStudentFeedback = useStudentFeedbackAccess();
-  const isNutritionist = hasRole('NUTRITIONIST');
+  const showStudentFeedback = useStudentFeedbackAccess() && can('feedbacks', 'view');
+  const showNutrition = hasRole('NUTRITIONIST') && !isActing;
   // why: the card only decorates itself with the history, so a failed load stays silent and the card keeps its static text
   const { data: feedbackHistory } = useLoadResource(() => getStudentFeedbackHistory(id), id, { enabled: showStudentFeedback });
 
@@ -219,8 +229,8 @@ const StudentDetail = () => {
   const { student, notFound: studentNotLinked, loading: studentLoading } = useLinkedStudent(id, location.state?.student ?? null, showToast);
   const studentName = student ? getStudentDisplayName(student) : null;
   const dashboard = useStudentDashboard(id, period);
-  const subscription = useStudentSubscriptionManager(id, studentName, SERVICE_TYPE.TRAINING);
-  const records = useStudentRecords(id, showToast);
+  const subscription = useStudentSubscriptionManager(id, studentName, SERVICE_TYPE.TRAINING, { enabled: canViewFinance });
+  const records = useStudentRecords(id, showToast, canViewAnamneses);
 
   const summary = dashboard.summary.data;
   const recentSessions = dashboard.recentSessions.data?.data ?? [];
@@ -322,10 +332,13 @@ const StudentDetail = () => {
         nextPayment={subscription.currentCharge}
         planName={activePlanName}
         lastWorkoutAt={student?.lastWorkoutAt ?? undefined}
-        onAssignPlan={subscription.openAssign}
+        showPlan={canViewFinance}
+        onAssignPlan={canEditFinance ? subscription.openAssign : undefined}
       />
 
-      <StudentSubscriptionSection manager={subscription} onViewHistory={handleViewSubscriptionHistory} />
+      {canViewFinance && (
+        <StudentSubscriptionSection manager={subscription} onViewHistory={handleViewSubscriptionHistory} readOnly={!canEditFinance} />
+      )}
 
       <section className="student-detail__section" aria-labelledby="student-diagnosis-heading">
         <h2 id="student-diagnosis-heading" className="student-detail__section-title type-body-lg-strong">
@@ -336,19 +349,21 @@ const StudentDetail = () => {
             protocols={sortedProtocols}
             loading={records.protocolsLoading}
             onOpen={(protocol) => navigate(`/trainer/protocols/${protocol.id}`)}
-            onCreate={handleCreateProtocol}
+            onCreate={canEditStudents ? handleCreateProtocol : undefined}
             onViewAll={() => navigate(`/trainer/students/${id}/protocols`)}
           />
-          <StudentAnamnesesCard
-            anamneses={records.anamneses}
-            loading={records.anamnesesLoading}
-            onViewAll={() => navigate(`/trainer/students/${id}/anamneses`)}
-            onLink={handleOpenLinkForm}
-            onFill={(link) => navigate(getAnamnesisFillPath(id, link.anamnesis.id))}
-            onViewResponses={(link) => navigate(`/trainer/students/${id}/anamneses/${link.anamnesis.id}/response`)}
-          />
+          {canViewAnamneses && (
+            <StudentAnamnesesCard
+              anamneses={records.anamneses}
+              loading={records.anamnesesLoading}
+              onViewAll={() => navigate(`/trainer/students/${id}/anamneses`)}
+              onLink={canEditAnamneses ? handleOpenLinkForm : undefined}
+              onFill={canEditAnamneses ? (link) => navigate(getAnamnesisFillPath(id, link.anamnesis.id)) : undefined}
+              onViewResponses={(link) => navigate(`/trainer/students/${id}/anamneses/${link.anamnesis.id}/response`)}
+            />
+          )}
           {showStudentFeedback && <StudentFeedbackCard onViewAll={() => navigate(studentFeedbackHistoryPath(id))} history={feedbackHistory} />}
-          {isNutritionist && <StudentNutritionCard studentId={id} studentEmail={student?.email ?? undefined} />}
+          {showNutrition && <StudentNutritionCard studentId={id} studentEmail={student?.email ?? undefined} />}
         </div>
       </section>
 

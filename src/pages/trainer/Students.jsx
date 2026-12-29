@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { Plus, CloudUpload, ArrowRight, Search, SearchX, CircleAlert, Users } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
+import { useCollaboration } from '../../contexts/CollaborationContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { t, translateError, extractErrorInfo } from '../../i18n';
 import { isEmailVerificationRequired } from '../../lib/emailVerificationGate';
@@ -218,7 +219,7 @@ const StudentsBody = ({ students, filtered, visibleCount, onShowMore, loadError,
         icon={Users}
         title="Sem alunos ainda"
         description="Vincule seu primeiro aluno para começar a gerenciar treinos e acompanhar a evolução."
-        actionLabel="Vincular primeiro aluno"
+        actionLabel={onLink ? 'Vincular primeiro aluno' : undefined}
         onAction={onLink}
       />
     );
@@ -246,9 +247,9 @@ StudentsBody.propTypes = {
   onShowMore: PropTypes.func.isRequired,
   loadError: PropTypes.string,
   onRetry: PropTypes.func.isRequired,
-  onLink: PropTypes.func.isRequired,
+  onLink: PropTypes.func,
   onOpen: PropTypes.func.isRequired,
-  onUnlink: PropTypes.func.isRequired,
+  onUnlink: PropTypes.func,
   toolbar: PropTypes.node,
 };
 
@@ -284,6 +285,9 @@ const Students = () => {
 
   const studentImport = useStudentImport(showToast, { onImported: showImportedTab });
   const capUpgrade = useStudentCapUpgrade();
+  const { can, isActing } = useCollaboration();
+  const canEdit = can('students', 'edit');
+  const showAdminImport = isAdmin && !isActing;
 
   const fetchStudents = useCallback(async () => {
     setLoading(true);
@@ -430,7 +434,7 @@ const Students = () => {
     );
   }
 
-  const pageTabs = isAdmin ? ADMIN_PAGE_TABS : PAGE_TABS;
+  const pageTabs = showAdminImport ? ADMIN_PAGE_TABS : PAGE_TABS;
   // why: if admin is lost while on "Importados", fall back to the roster instead of an empty tab
   const visibleTab = pageTabs.some((tab) => tab.id === activeTab) ? activeTab : STUDENTS_TAB;
 
@@ -453,20 +457,22 @@ const Students = () => {
           <Users size={24} strokeWidth={2} aria-hidden="true" />
           <h1 className="ds-page-header__title type-h1">Meus alunos</h1>
         </div>
-        <div className="ds-page-header__actions">
-          {isAdmin && (
-            <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
-              <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
-              Importar alunos
-            </button>
-          )}
-          {students.length > 0 && (
-            <button type="button" className="btn btn--primary btn--lg" onClick={handleOpenLinkModal}>
-              <Plus size={20} strokeWidth={2} aria-hidden="true" />
-              Vincular aluno
-            </button>
-          )}
-        </div>
+        {canEdit && (
+          <div className="ds-page-header__actions">
+            {showAdminImport && (
+              <button type="button" className="btn btn--ghost" onClick={studentImport.open}>
+                <CloudUpload size={16} strokeWidth={2} aria-hidden="true" />
+                Importar alunos
+              </button>
+            )}
+            {students.length > 0 && (
+              <button type="button" className="btn btn--primary btn--lg" onClick={handleOpenLinkModal}>
+                <Plus size={20} strokeWidth={2} aria-hidden="true" />
+                Vincular aluno
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <StudentsTabs tabs={pageTabs} activeTab={visibleTab} onChange={setActiveTab} />
@@ -491,9 +497,9 @@ const Students = () => {
             onShowMore={handleShowMore}
             loadError={loadError}
             onRetry={fetchStudents}
-            onLink={handleOpenLinkModal}
+            onLink={canEdit ? handleOpenLinkModal : undefined}
             onOpen={handleOpenStudent}
-            onUnlink={handleUnlinkStudent}
+            onUnlink={canEdit ? handleUnlinkStudent : undefined}
             toolbar={toolbar}
           />
         </div>

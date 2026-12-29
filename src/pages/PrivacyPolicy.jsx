@@ -23,7 +23,7 @@ const PrivacyPolicy = () => {
             <div className="legal-hero-text">
               <p className="legal-eyebrow">Política de Privacidade</p>
               <h1 className="legal-title">Privacidade e proteção de dados</h1>
-              <p className="legal-last-updated">Última atualização: 9 de setembro de 2026</p>
+              <p className="legal-last-updated">Última atualização: 28 de dezembro de 2026</p>
             </div>
           </div>
 
@@ -203,6 +203,11 @@ const PrivacyPolicy = () => {
                   hospedagem em nuvem, banco de dados e autenticação (como Firebase/Google) necessários
                   para o funcionamento da plataforma — esses provedores atuam como operadores sob
                   contrato de proteção de dados compatível com a LGPD;
+                </li>
+                <li>
+                  <strong>Com ferramentas de medição do Google:</strong> na versão web, o Google Analytics
+                  e o Google Ads recebem dados técnicos de navegação para medir o uso da plataforma e o
+                  resultado das campanhas da própria TeuFit, conforme a Seção 11.3;
                 </li>
                 <li>
                   <strong>Com serviços de inteligência artificial:</strong> modelos de IA utilizados
@@ -449,9 +454,38 @@ const PrivacyPolicy = () => {
                 já descritas na Seção 4 — e não o consentimento. Você pode exercer o direito de oposição
                 previsto na Seção 7 desta política pelos canais indicados na Seção 13.
               </p>
+
+              <h3 className="legal-subsection-title">
+                11.3 Medição de visitas e de campanhas (versão web)
+              </h3>
               <p>
-                <strong>Não utilizamos cookies ou identificadores de rastreamento publicitário</strong>,
-                nem compartilhamos dados com terceiros para fins de publicidade comportamental.
+                A versão web da TeuFit pode carregar o <strong>Google Tag Manager</strong>, que ativa o{' '}
+                <strong>Google Analytics</strong> e a tag de conversão do <strong>Google Ads</strong>,
+                ambos fornecidos pelo Google. Essas ferramentas usam cookies e identificadores para
+                contar visitas, saber de onde vêm os novos cadastros e medir o resultado dos anúncios
+                da própria TeuFit:
+              </p>
+              <ul className="legal-list">
+                <li>
+                  <strong>O que enviamos:</strong> apenas o nome de ações da conta, como &quot;conta
+                  criada&quot; ou &quot;primeiro treino enviado&quot;, sem nome, e-mail, telefone, CPF ou dados
+                  de saúde;
+                </li>
+                <li>
+                  <strong>O que o Google recebe:</strong> dados técnicos de navegação, como endereço IP,
+                  tipo de navegador e dispositivo, páginas visitadas e o endereço completo da página,
+                  que em alguns casos contém identificadores internos da plataforma;
+                </li>
+                <li>
+                  <strong>Como recusar:</strong> você pode bloquear ou apagar cookies nas configurações
+                  do seu navegador, ou opor-se a esse tratamento pelos canais indicados na Seção 13.
+                </li>
+              </ul>
+              <p>
+                O Google trata esses dados também segundo a sua própria política de privacidade.{' '}
+                <strong>Não vendemos dados pessoais</strong> e não os usamos para publicidade
+                comportamental de terceiros: a medição serve apenas para avaliar e melhorar as
+                campanhas da TeuFit.
               </p>
             </section>
 
@@ -503,7 +537,7 @@ const PrivacyPolicy = () => {
           <span className="legal-footer-brand">TeuFit</span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <span className="legal-footer-copy">
-            Política de Privacidade — Última atualização: 9 de setembro de 2026
+            Política de Privacidade — Última atualização: 28 de dezembro de 2026
           </span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <Link to="/terms" className="legal-contact-link">Termos e Condições</Link>

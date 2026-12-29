@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { translateError } from '../i18n';
+import { t, translateError } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, Users } from 'lucide-react';
 import api from '../api/axios';
 import NoStudentsModal from '../components/NoStudentsModal';
+import Banner from '../components/ds/Banner';
 import ProfessionChoiceCard from '../components/ProfessionChoiceCard';
 import { OnboardingChecklistView } from '../components/OnboardingChecklistCard';
 import WelcomeHero from '../components/WelcomeHero';
@@ -13,13 +15,36 @@ import DashboardBanners from '../components/banners/DashboardBanners';
 import ControlTower from '../components/ControlTower';
 import ActionGrid from '../components/ActionGrid';
 import ActionCard from '../components/ActionCard';
+import CollaborationInviteCallouts from '../components/collaborators/CollaborationInviteCallouts';
 import useTrainerRoster from '../hooks/useTrainerRoster';
 import useTrainerDashboard from '../hooks/useTrainerDashboard';
 import useOnboardingChecklist from '../hooks/useOnboardingChecklist';
+import usePendingCollaborationInvites from '../hooks/usePendingCollaborationInvites';
+import usePhoneReminder from '../hooks/usePhoneReminder';
 import formatHeroDateLabel from '../utils/formatHeroDate';
 import getGreeting from '../utils/getGreeting';
 
 const SKIP_STORAGE_KEY = 'treinoway.skipNoStudentsWarning';
+const PHONE_REMINDER_ROUTE = '/profile?edit=1&focus=missing';
+
+// Dashboard banner asking the trainer for the phone, with a shortcut to the profile form.
+const PhoneReminderBanner = ({ onAdd, onDismiss }) => (
+  <Banner
+    onDismiss={onDismiss}
+    action={(
+      <button type="button" className="btn btn--secondary" onClick={onAdd}>
+        {t('phoneReminder.action')}
+      </button>
+    )}
+  >
+    {t('phoneReminder.message')}
+  </Banner>
+);
+
+PhoneReminderBanner.propTypes = {
+  onAdd: PropTypes.func.isRequired,
+  onDismiss: PropTypes.func.isRequired,
+};
 
 const Dashboard = () => {
   const { user, hasRole, refreshUser, updateTokens } = useAuth();
@@ -38,6 +63,12 @@ const Dashboard = () => {
   const controlTower = useTrainerDashboard(showTrainerCards);
   const onboardingChecklist = useOnboardingChecklist(showTrainerCards);
   const rosterEmpty = roster.hasCounts && roster.isEmpty;
+  const collaborationInvites = usePendingCollaborationInvites();
+  const phoneReminder = usePhoneReminder({
+    me: onboardingChecklist.loading ? null : onboardingChecklist.me,
+    enabled: showTrainerCards,
+    userId: user?.id,
+  });
 
   useEffect(() => {
     if (refreshUser) {
@@ -126,7 +157,19 @@ const Dashboard = () => {
         greeting={greeting}
       />
 
+      <CollaborationInviteCallouts
+        invites={collaborationInvites.invites}
+        busyId={collaborationInvites.busyId}
+        onAccept={collaborationInvites.accept}
+        onDecline={collaborationInvites.decline}
+        onDismiss={collaborationInvites.dismiss}
+      />
+
       <DashboardBanners />
+
+      {phoneReminder.visible && (
+        <PhoneReminderBanner onAdd={() => navigate(PHONE_REMINDER_ROUTE)} onDismiss={phoneReminder.dismiss} />
+      )}
 
       {showProfessionChoice && <ProfessionChoiceCard />}
 

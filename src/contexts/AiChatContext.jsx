@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { useAuth } from './AuthContext';
+import { useCollaboration } from './CollaborationContext';
 import api from '../api/axios';
 import { openChatStream, readChatEvents } from '../api/aiChatStream';
 import { t, translateError } from '../i18n';
@@ -126,6 +127,8 @@ export const AiChatProvider = ({ children }) => {
   const ownerIdRef = useRef(userIdRef.current);
   const accessTokenRef = useRef(accessToken);
   accessTokenRef.current = accessToken;
+  const actingId = useCollaboration().activeCollaboration?.id ?? null;
+  const actingIdRef = useRef(actingId);
 
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationIdState] = useState(null);
@@ -176,6 +179,12 @@ export const AiChatProvider = ({ children }) => {
     startNewConversation();
     ownerIdRef.current = user?.id ?? null;
   }, [user?.id, startNewConversation]);
+
+  useEffect(() => {
+    if (actingIdRef.current === actingId) return;
+    actingIdRef.current = actingId;
+    startNewConversation();
+  }, [actingId, startNewConversation]);
 
   useEffect(() => {
     const controllerRef = streamControllerRef;

@@ -44,11 +44,12 @@ const buildFirstPaymentPeriod = (created) => {
  * and cancel. API calls live here; components only render. `serviceKind`
  * (`training` on a student page, `nutrition` on a patient page) narrows the
  * assignable plans to that kind + `both` and tags a quick-created plan.
+ * `enabled: false` (no finance access while acting) requests nothing.
  */
-const useStudentSubscriptionManager = (studentId, studentName, serviceKind = null) => {
+const useStudentSubscriptionManager = (studentId, studentName, serviceKind = null, { enabled = true } = {}) => {
   const { showToast } = useToast();
   const { ft } = useFinanceCopy();
-  const data = useStudentSubscription(studentId);
+  const data = useStudentSubscription(studentId, enabled);
   const paymentActions = usePaymentActions({ onChanged: data.reload, isOverview: false });
   const [assignMode, setAssignMode] = useState(null);
   const [cancelState, setCancelState] = useState(null);

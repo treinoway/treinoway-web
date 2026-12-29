@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react';
 import { getOverview, getPlan } from '../../api/nutrition';
 import useLoadResource from '../../hooks/useLoadResource';
 import useMenuEditor, { sortByOrder } from '../../hooks/useMenuEditor';
+import usePlanDiscard from '../../hooks/usePlanDiscard';
+import useRestorablePlan from '../../hooks/useRestorablePlan';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import AddMealModal from '../../components/nutrition/AddMealModal';
 import DayGoalTiles from '../../components/nutrition/DayGoalTiles';
@@ -79,19 +81,21 @@ const MenuTableHead = () => (
     <tr>
       <th scope="col" className="menu-table__col-food">Alimento</th>
       <th scope="col" className="menu-table__col-qty">Quantidade</th>
-      <th scope="col" className="menu-table__col-num">Energia{' '}<span>kcal</span></th>
+      <th scope="col" className="menu-table__col-num"><span>kcal</span></th>
       <th scope="col" className="menu-table__col-num">PTN{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">CHO{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">LIP{' '}<span>g</span></th>
       <th scope="col" className="menu-table__col-num">Fibras{' '}<span>g</span></th>
+      <th scope="col" className="menu-table__col-swaps">Trocas</th>
       <th scope="col" className="menu-table__col-remove"><span className="visually-hidden">Ações</span></th>
     </tr>
   </thead>
 );
 
 // Editor of the menu: day summary, one table with every meal and its options, inline search and quantity autosave.
-const MenuEditor = ({ patientId, initialPlan, patient }) => {
-  const { plan, drafts, autosave, activeOptions, handlers, dialogProps, mealActions } = useMenuEditor(initialPlan);
+const MenuEditor = ({ patientId, initialPlan, patient, onDiscarded }) => {
+  const { plan, drafts, autosave, settleMutations, activeOptions, handlers, dialogProps, requestConfirm, mealActions } = useMenuEditor(initialPlan);
+  const requestDiscard = usePlanDiscard({ planId: plan.id, autosaves: [autosave], settleMutations, requestConfirm, onDiscarded });
   const meals = withDraftQuantities(sortByOrder(plan.meals), drafts);
   const totals = dayTotals(meals);
   const goals = buildDayGoals(plan);
@@ -106,6 +110,7 @@ const MenuEditor = ({ patientId, initialPlan, patient }) => {
       subtitle={SUBTITLE}
       saveStatusText={autosave.statusText}
       onBeforeNavigate={autosave.flush}
+      onDiscard={requestDiscard}
     >
       <SummaryCard
         goalsPath={`${planPath}/goals`}
@@ -174,6 +179,26 @@ MenuEditor.propTypes = {
   patientId: PropTypes.string.isRequired,
   initialPlan: PropTypes.object.isRequired,
   patient: PropTypes.object,
+  onDiscarded: PropTypes.func.isRequired,
+};
+
+// Loaded menu step: remounts the editor with the plan the discard returned.
+const MenuStep = ({ patientId, data }) => {
+  const restorable = useRestorablePlan(data.plan);
+  return (
+    <MenuEditor
+      key={restorable.key}
+      patientId={patientId}
+      initialPlan={restorable.plan}
+      patient={data.overview?.patient}
+      onDiscarded={restorable.restore}
+    />
+  );
+};
+
+MenuStep.propTypes = {
+  patientId: PropTypes.string.isRequired,
+  data: PropTypes.object.isRequired,
 };
 
 /** Prescrição 2 · Cardápio: meals, options, items and live totals against the goals. */
@@ -183,7 +208,7 @@ const PrescriptionMenu = () => {
 
   return (
     <LoadState loading={resource.loading} error={resource.error} onRetry={resource.reload}>
-      {resource.data && <MenuEditor patientId={patientId} initialPlan={resource.data.plan} patient={resource.data.overview?.patient} />}
+      {resource.data && <MenuStep patientId={patientId} data={resource.data} />}
     </LoadState>
   );
 };

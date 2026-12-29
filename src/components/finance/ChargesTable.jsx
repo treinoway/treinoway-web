@@ -80,9 +80,9 @@ MarkPaidButton.propTypes = {
   onMarkPaid: PropTypes.func.isRequired,
 };
 
-// Column cells of a charge row; the action cell holds "Marcar pago" only while the charge is open.
-const buildChargeCells = (payment, { today, labels, isMutating, onMarkPaid }) => {
-  const action = isOpenPayment(payment) && (
+// Column cells of a charge row; the action cell holds "Marcar pago" only while the charge is open and writable.
+const buildChargeCells = (payment, { today, labels, isMutating, readOnly, onMarkPaid }) => {
+  const action = !readOnly && isOpenPayment(payment) && (
     <MarkPaidButton
       payment={payment}
       ariaLabel={labels.markPaidAria}
@@ -99,13 +99,18 @@ const buildChargeCells = (payment, { today, labels, isMutating, onMarkPaid }) =>
   };
 };
 
-// One charge of the Financeiro overview: student, status, plan, date, amount, "Marcar pago" and the menu.
-const ChargeRow = ({ payment, isMutating, handlers }) => {
+// One charge of the Financeiro overview: student, status, plan, date, amount, "Marcar pago" and the menu (both dropped when `readOnly`).
+const ChargeRow = ({ payment, isMutating, readOnly, handlers }) => {
   const navigate = useNavigate();
   const { ft } = useFinanceCopy();
   const today = todayDateString();
   const labels = buildLabels(payment, today, ft('finance.unnamedStudent'));
   const studentId = payment.student?.id;
+  const rowMenuProps = readOnly ? undefined : {
+    ariaLabel: labels.menuAria,
+    extraItems: buildMenuItems(payment, handlers),
+    triggerDisabled: isMutating,
+  };
 
   const handleOpen = () => navigate(`/financeiro/alunos/${studentId}`, {
     state: { studentName: labels.name },
@@ -119,12 +124,8 @@ const ChargeRow = ({ payment, isMutating, handlers }) => {
       onOpen={studentId ? handleOpen : undefined}
       muted={payment.effectiveStatus === PAYMENT_STATUS.CANCELLED}
       busy={isMutating}
-      cells={buildChargeCells(payment, { today, labels, isMutating, onMarkPaid: handlers.onMarkPaid })}
-      rowMenuProps={{
-        ariaLabel: labels.menuAria,
-        extraItems: buildMenuItems(payment, handlers),
-        triggerDisabled: isMutating,
-      }}
+      cells={buildChargeCells(payment, { today, labels, isMutating, readOnly, onMarkPaid: handlers.onMarkPaid })}
+      rowMenuProps={rowMenuProps}
     />
   );
 };
@@ -132,11 +133,12 @@ const ChargeRow = ({ payment, isMutating, handlers }) => {
 ChargeRow.propTypes = {
   payment: paymentShape.isRequired,
   isMutating: PropTypes.bool.isRequired,
+  readOnly: PropTypes.bool.isRequired,
   handlers: handlersShape.isRequired,
 };
 
-// Charges of one status section of the Financeiro overview as a design-system table.
-const ChargesTable = ({ payments, mutatingId, handlers }) => {
+// Charges of one status section of the Financeiro overview as a design-system table; `readOnly` offers no payment write.
+const ChargesTable = ({ payments, mutatingId, readOnly = false, handlers }) => {
   const { ft } = useFinanceCopy();
   return (
     <ListTable nameLabel={ft('finance.table.student')} columns={COLUMNS}>
@@ -145,6 +147,7 @@ const ChargesTable = ({ payments, mutatingId, handlers }) => {
           key={payment.id}
           payment={payment}
           isMutating={mutatingId === payment.id}
+          readOnly={readOnly}
           handlers={handlers}
         />
       ))}
@@ -155,6 +158,7 @@ const ChargesTable = ({ payments, mutatingId, handlers }) => {
 ChargesTable.propTypes = {
   payments: PropTypes.arrayOf(paymentShape).isRequired,
   mutatingId: PropTypes.string,
+  readOnly: PropTypes.bool,
   handlers: handlersShape.isRequired,
 };
 

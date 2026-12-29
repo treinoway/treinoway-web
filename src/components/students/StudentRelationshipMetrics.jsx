@@ -27,11 +27,11 @@ AdherenceMetric.propTypes = { summary: PropTypes.object };
 /**
  * Read-only renewal figure. Replace/cancel/history live in the "Assinatura" block
  * below (single place for subscription actions); only the no-plan state keeps the
- * "Atribuir plano" shortcut.
+ * "Atribuir plano" shortcut, when `onAssignPlan` is given.
  */
 const RenewalMetric = ({ subscription, nextPayment, planName, onAssignPlan }) => {
   if (!subscription) {
-    const assignAction = (
+    const assignAction = onAssignPlan && (
       <button type="button" className="btn btn--ghost metric-card-action" onClick={onAssignPlan}>
         {td('metrics.assignPlan')}
       </button>
@@ -61,7 +61,7 @@ RenewalMetric.propTypes = {
   subscription: PropTypes.object,
   nextPayment: PropTypes.object,
   planName: PropTypes.string,
-  onAssignPlan: PropTypes.func.isRequired,
+  onAssignPlan: PropTypes.func,
 };
 
 const LastSessionMetric = ({ lastWorkoutAt }) => {
@@ -74,13 +74,16 @@ const LastSessionMetric = ({ lastWorkoutAt }) => {
 
 LastSessionMetric.propTypes = { lastWorkoutAt: PropTypes.string };
 
-const METRIC_COUNT = 3;
+// Grid classes for a row of `count` metrics.
+const metricGridClass = (count) => `metric-grid metric-grid--${count} student-detail__metrics`;
 
-const MetricsSkeleton = () => (
-  <div className="metric-grid metric-grid--3 student-detail__metrics" role="status" aria-label={td('loading.metrics')}>
-    {Array.from({ length: METRIC_COUNT }, (_, index) => <MetricSkeleton key={index} />)}
+const MetricsSkeleton = ({ count }) => (
+  <div className={metricGridClass(count)} role="status" aria-label={td('loading.metrics')}>
+    {Array.from({ length: count }, (_, index) => <MetricSkeleton key={index} />)}
   </div>
 );
+
+MetricsSkeleton.propTypes = { count: PropTypes.number.isRequired };
 
 /**
  * "Aderência e relacionamento": month adherence (dashboard summary), renewal of the
@@ -88,6 +91,7 @@ const MetricsSkeleton = () => (
  *
  * One `loading` flag for the whole row: the three figures come from three sources, and
  * they appear together once every source has answered — never one by one.
+ * `showPlan: false` (no finance access while acting) drops the renewal figure.
  */
 const StudentRelationshipMetrics = ({
   loading,
@@ -96,21 +100,27 @@ const StudentRelationshipMetrics = ({
   nextPayment,
   planName,
   lastWorkoutAt,
+  showPlan = true,
   onAssignPlan,
-}) => (
-  <section className="student-detail__section" aria-labelledby="student-relationship-heading">
-    <h2 id="student-relationship-heading" className="student-detail__section-title type-body-lg-strong">
-      {td('sections.relationship')}
-    </h2>
-    {loading ? <MetricsSkeleton /> : (
-      <div className="metric-grid metric-grid--3 student-detail__metrics">
-        <AdherenceMetric summary={summary} />
-        <RenewalMetric subscription={subscription} nextPayment={nextPayment} planName={planName} onAssignPlan={onAssignPlan} />
-        <LastSessionMetric lastWorkoutAt={lastWorkoutAt} />
-      </div>
-    )}
-  </section>
-);
+}) => {
+  const metricCount = showPlan ? 3 : 2;
+  return (
+    <section className="student-detail__section" aria-labelledby="student-relationship-heading">
+      <h2 id="student-relationship-heading" className="student-detail__section-title type-body-lg-strong">
+        {td('sections.relationship')}
+      </h2>
+      {loading ? <MetricsSkeleton count={metricCount} /> : (
+        <div className={metricGridClass(metricCount)}>
+          <AdherenceMetric summary={summary} />
+          {showPlan && (
+            <RenewalMetric subscription={subscription} nextPayment={nextPayment} planName={planName} onAssignPlan={onAssignPlan} />
+          )}
+          <LastSessionMetric lastWorkoutAt={lastWorkoutAt} />
+        </div>
+      )}
+    </section>
+  );
+};
 
 StudentRelationshipMetrics.propTypes = {
   loading: PropTypes.bool,
@@ -119,7 +129,8 @@ StudentRelationshipMetrics.propTypes = {
   nextPayment: PropTypes.object,
   planName: PropTypes.string,
   lastWorkoutAt: PropTypes.string,
-  onAssignPlan: PropTypes.func.isRequired,
+  showPlan: PropTypes.bool,
+  onAssignPlan: PropTypes.func,
 };
 
 export default StudentRelationshipMetrics;

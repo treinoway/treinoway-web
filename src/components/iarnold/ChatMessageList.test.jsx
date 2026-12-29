@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '../../test/test-utils';
 import ChatMessageList from './ChatMessageList';
+import en from '../../i18n/locales/en';
 
 // Returns the conversation list.
 const list = () => screen.getByRole('list', { name: 'Conversa com iArnold' });
@@ -64,6 +65,31 @@ describe('ChatMessageList', () => {
     );
 
     expect(screen.getByText('2 ações executadas')).toBeInTheDocument();
+  });
+
+  it('labels a successful create_protocol action as a student routine inside the success badge', () => {
+    render(
+      <ChatMessageList
+        userInitials="JS"
+        messages={[
+          {
+            id: 'b',
+            role: 'assistant',
+            content: 'Rotina pronta',
+            actionsExecuted: [{ tool: 'create_protocol', success: true }],
+          },
+        ]}
+      />
+    );
+
+    const badge = screen.getByText('Rotina criada para o aluno');
+    expect(badge).toHaveClass('badge');
+    expect(badge).toHaveClass('badge--success');
+    expect(screen.queryByText('iArnold.actions.create_protocol')).not.toBeInTheDocument();
+  });
+
+  it('translates the create_protocol action label in en', () => {
+    expect(en.iArnold.actions.create_protocol).toBe('Student routine created');
   });
 
   it('marks the streaming message busy and shows the backend status', () => {

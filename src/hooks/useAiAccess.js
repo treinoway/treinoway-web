@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useCollaboration } from '../contexts/CollaborationContext';
 import { captureAnomaly } from '../lib/sentry';
 
 /**
@@ -58,12 +59,22 @@ export function resolveAiAccess(user) {
   return { canUseAi: true, planDataMissing: true };
 }
 
+// While acting, iArnold follows the collaboration: the `ai` area and the owner's plan (the quota spent is the owner's).
+const resolveActingAiAccess = (collaboration) => ({
+  canUseAi: collaboration.can('ai', 'edit')
+    && resolveAiAccess({ platformPlan: collaboration.activeCollaboration.ownerPlan }).canUseAi,
+  planDataMissing: false,
+});
+
 /**
  * @returns {boolean} whether the iArnold entry points should be rendered.
  */
 export default function useAiAccess() {
   const { user, hasRole } = useAuth();
-  const { canUseAi, planDataMissing } = resolveAiAccess(user);
+  const collaboration = useCollaboration();
+  const { canUseAi, planDataMissing } = collaboration.isActing
+    ? resolveActingAiAccess(collaboration)
+    : resolveAiAccess(user);
 
   const shouldReport = planDataMissing && hasRole('TRAINER');
   // Local de-dup key only — never sent to Sentry (email is PII).

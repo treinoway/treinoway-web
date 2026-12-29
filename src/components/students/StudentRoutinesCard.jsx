@@ -58,13 +58,15 @@ const RoutinesEmpty = ({ onCreate }) => (
       <p className="type-body-strong">{td('routines.emptyTitle')}</p>
       <p className="type-caption">{td('routines.emptyDescription')}</p>
     </div>
-    <button type="button" className="btn btn--primary" onClick={onCreate}>
-      {td('routines.create')}
-    </button>
+    {onCreate && (
+      <button type="button" className="btn btn--primary" onClick={onCreate}>
+        {td('routines.create')}
+      </button>
+    )}
   </div>
 );
 
-RoutinesEmpty.propTypes = { onCreate: PropTypes.func.isRequired };
+RoutinesEmpty.propTypes = { onCreate: PropTypes.func };
 
 const RoutinesBody = ({ protocols, onOpen, onCreate, onViewAll }) => {
   if (protocols.length === 0) return <RoutinesEmpty onCreate={onCreate} />;
@@ -95,11 +97,11 @@ const RoutinesBody = ({ protocols, onOpen, onCreate, onViewAll }) => {
 RoutinesBody.propTypes = {
   protocols: PropTypes.array.isRequired,
   onOpen: PropTypes.func.isRequired,
-  onCreate: PropTypes.func.isRequired,
+  onCreate: PropTypes.func,
   onViewAll: PropTypes.func.isRequired,
 };
 
-/** "Rotinas" card: the student's routines (active first) from GET /trainer/protocols?assigneeId. */
+/** "Rotinas" card: the student's routines (active first) from GET /trainer/protocols?assigneeId; without `onCreate` (view-only) it offers no "Nova rotina". */
 const StudentRoutinesCard = ({ protocols, loading, onOpen, onCreate, onViewAll }) => (
   <section className="section-card cockpit-card" aria-labelledby="student-routines-heading">
     <header className="cockpit-card__header">
@@ -108,7 +110,7 @@ const StudentRoutinesCard = ({ protocols, loading, onOpen, onCreate, onViewAll }
         <button type="button" className="btn btn--ghost" onClick={onViewAll} aria-label={td('routines.viewAllAria')}>
           {td('routines.viewAll')}
         </button>
-        {protocols.length > 0 && (
+        {protocols.length > 0 && onCreate && (
           <button type="button" className="btn btn--secondary" onClick={onCreate}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             {td('routines.create')}
@@ -126,7 +128,7 @@ StudentRoutinesCard.propTypes = {
   protocols: PropTypes.array.isRequired,
   loading: PropTypes.bool,
   onOpen: PropTypes.func.isRequired,
-  onCreate: PropTypes.func.isRequired,
+  onCreate: PropTypes.func,
   onViewAll: PropTypes.func.isRequired,
 };
 

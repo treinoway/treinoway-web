@@ -28,10 +28,11 @@ const buildRowClass = (payment) => [
   payment.effectiveStatus === PAYMENT_STATUS.CANCELLED ? 'charge-row--void' : '',
 ].filter(Boolean).join(' ');
 
-// One history / StudentDetail charge row named by its cycle: status Badge, "Marcar pago" when open, and the ⋮ menu.
+// One history / StudentDetail charge row named by its cycle: status Badge, "Marcar pago" when open, and the ⋮ menu (both dropped when `readOnly`).
 const PaymentRow = ({
   payment,
   isMutating = false,
+  readOnly = false,
   onMarkPaid,
   onMarkPaidOnDate,
   onEdit,
@@ -41,6 +42,7 @@ const PaymentRow = ({
   const today = todayDateString();
   const labels = buildLabels(payment, today);
   const menuItems = buildMenuItems(payment, { onMarkPaidOnDate, onEdit, onRevert, onVoid });
+  const showMarkPaid = !readOnly && isOpenPayment(payment);
 
   return (
     <article className={buildRowClass(payment)} aria-busy={isMutating || undefined}>
@@ -60,7 +62,7 @@ const PaymentRow = ({
       <div className="charge-row__figures">
         <span className="charge-row__amount type-h4">{formatMoneyBRL(payment.amount)}</span>
         <div className="charge-row__action">
-          {isOpenPayment(payment) && (
+          {showMarkPaid && (
             <button
               type="button"
               className="btn btn--secondary"
@@ -73,9 +75,11 @@ const PaymentRow = ({
           )}
         </div>
       </div>
-      <div className="charge-row__menu">
-        <RowMenu ariaLabel={labels.menuAria} extraItems={menuItems} triggerDisabled={isMutating} />
-      </div>
+      {!readOnly && (
+        <div className="charge-row__menu">
+          <RowMenu ariaLabel={labels.menuAria} extraItems={menuItems} triggerDisabled={isMutating} />
+        </div>
+      )}
     </article>
   );
 };
@@ -96,6 +100,7 @@ PaymentRow.propTypes = {
   }).isRequired,
   variant: PropTypes.oneOf(Object.values(PAYMENT_ROW_VARIANT)),
   isMutating: PropTypes.bool,
+  readOnly: PropTypes.bool,
   onMarkPaid: PropTypes.func.isRequired,
   onMarkPaidOnDate: PropTypes.func.isRequired,
   onEdit: PropTypes.func.isRequired,

@@ -14,6 +14,7 @@ import {
 import { StudentStatus, getStudentStatus } from '../../utils/studentStatus';
 import { STUDENT_COLUMN, STUDENT_COLUMN_LABEL } from '../../constants/student';
 import { PLAN_BLOCKER } from '../../constants/platformPlan';
+import { buildWhatsappUrl } from '../../utils/whatsappLink';
 
 export const PLATFORM_BLOCKER = PLAN_BLOCKER;
 
@@ -92,6 +93,25 @@ const LastWorkoutValue = ({ lastWorkoutAt }) => (
 
 LastWorkoutValue.propTypes = { lastWorkoutAt: PropTypes.string };
 
+// Opens the student's WhatsApp conversation in a new tab.
+const openWhatsapp = (phone) => {
+  window.open(buildWhatsappUrl(phone), '_blank', 'noopener,noreferrer');
+};
+
+// Row menu props: "Abrir no WhatsApp" when the student has a phone, "Desvincular" when allowed; none without items.
+const buildRowMenuProps = (student, fullName, onUnlink) => {
+  const extraItems = student.phone
+    ? [{ label: t('students.openWhatsapp'), onClick: () => openWhatsapp(student.phone) }]
+    : [];
+  if (!onUnlink && extraItems.length === 0) return undefined;
+  return {
+    ariaLabel: `Ações de ${fullName}`,
+    extraItems,
+    onDelete: onUnlink ? () => onUnlink(student) : undefined,
+    deleteLabel: 'Desvincular',
+  };
+};
+
 // One student of the Meus Alunos table: identity, status, adherence, last workout and the row menu.
 const StudentRow = ({ student, onOpen, onUnlink }) => {
   const fullName = getStudentDisplayName(student);
@@ -102,7 +122,7 @@ const StudentRow = ({ student, onOpen, onUnlink }) => {
 
   return (
     <ListTableRow
-      lead={<Avatar name={fullName} />}
+      lead={<Avatar name={fullName} src={student.avatarUrl ?? undefined} />}
       title={fullName}
       subtitle={student.email}
       nameExtra={tags}
@@ -113,11 +133,7 @@ const StudentRow = ({ student, onOpen, onUnlink }) => {
         [STUDENT_COLUMN.ADHERENCE]: <AdherenceValue student={student} />,
         [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutValue lastWorkoutAt={student.lastWorkoutAt} />,
       }}
-      rowMenuProps={{
-        ariaLabel: `Ações de ${fullName}`,
-        onDelete: () => onUnlink(student),
-        deleteLabel: 'Desvincular',
-      }}
+      rowMenuProps={buildRowMenuProps(student, fullName, onUnlink)}
     />
   );
 };
@@ -128,6 +144,7 @@ StudentRow.propTypes = {
     firstName: PropTypes.string,
     lastName: PropTypes.string,
     email: PropTypes.string,
+    avatarUrl: PropTypes.string,
     billingStatus: PropTypes.oneOf(['overdue', 'due_soon', 'ok', 'none']),
     adherence: PropTypes.number,
     adherenceCompleted: PropTypes.number,
@@ -135,9 +152,10 @@ StudentRow.propTypes = {
     lastWorkoutAt: PropTypes.string,
     blockers: PropTypes.arrayOf(PropTypes.string),
     blockersLabel: PropTypes.arrayOf(PropTypes.string),
+    phone: PropTypes.string,
   }).isRequired,
   onOpen: PropTypes.func.isRequired,
-  onUnlink: PropTypes.func.isRequired,
+  onUnlink: PropTypes.func,
 };
 
 export default StudentRow;

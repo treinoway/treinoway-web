@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import useGoogleAuth from '../hooks/useGoogleAuth';
 import GoogleIcon from '../components/GoogleIcon';
@@ -8,6 +8,7 @@ import AuthLegalFooter from '../components/AuthLegalFooter';
 import PasswordField from '../components/PasswordField';
 import { getTranslations, t } from '../i18n';
 import { splitFullName } from '../utils/splitFullName';
+import { COLLABORATION_TOKEN_PARAM, COLLABORATOR_INVITE_PATH } from '../constants/collaboration';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,6 +27,16 @@ const validateSignup = ({ name, email, password }) => {
   return errors;
 };
 
+// Destination after signing up and the login link, both keeping a collaborator invite token when the signup came from one.
+const resolveInviteRoutes = (collaborationToken) => {
+  if (!collaborationToken) return { destination: HOME_PATH, loginLink: LOGIN_PATH };
+  const encoded = encodeURIComponent(collaborationToken);
+  return {
+    destination: `${COLLABORATOR_INVITE_PATH}?token=${encoded}`,
+    loginLink: `${LOGIN_PATH}?${COLLABORATION_TOKEN_PARAM}=${encoded}`,
+  };
+};
+
 // Open signup: Google or name + e-mail + password, straight into the app with no code step.
 const Signup = () => {
   const [name, setName] = useState('');
@@ -37,8 +48,10 @@ const Signup = () => {
   const submittingRef = useRef(false);
   const { signupDirect, loginWithGoogle, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { destination, loginLink } = resolveInviteRoutes(searchParams.get(COLLABORATION_TOKEN_PARAM));
 
-  const goHome = () => navigate(HOME_PATH, { replace: true });
+  const goHome = () => navigate(destination, { replace: true });
   const showFailure = (message, errorCode = null) => setFailure({ message, errorCode });
 
   const { startGoogleAuth, isExchanging } = useGoogleAuth({
@@ -48,7 +61,7 @@ const Signup = () => {
   });
 
   if (isAuthenticated) {
-    return <Navigate to={HOME_PATH} replace />;
+    return <Navigate to={destination} replace />;
   }
 
   const clearFieldError = (field) => setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -125,7 +138,7 @@ const Signup = () => {
             {showLoginShortcut && (
               <>
                 {' '}
-                <Link to={LOGIN_PATH} className="text-link">{t('signupDirect.login')}</Link>
+                <Link to={loginLink} className="text-link">{t('signupDirect.login')}</Link>
               </>
             )}
           </p>
@@ -184,7 +197,7 @@ const Signup = () => {
 
         <p className="auth-footer">
           {t('signupDirect.footerPrompt')}{' '}
-          <Link to={LOGIN_PATH} className="link">{t('signupDirect.login')}</Link>
+          <Link to={loginLink} className="link">{t('signupDirect.login')}</Link>
         </p>
       </div>
 
