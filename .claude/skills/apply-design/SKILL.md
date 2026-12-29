@@ -589,7 +589,7 @@ Pieces of a screen where someone compares and picks a plan (platform subscriptio
 - `ds/PlanCard` (`src/components/ds/PlanCard.jsx`: `title`, `price` `{ amount, listAmount?, period, note? }`, `features`, `badge`, `action`, `current`) → `article.plan-card` named by its `h3` title (H4): title + optional `badge` (a `ds/Badge`, Tag style), `PriceTag`, `FeatureList`, then the `action` the caller passes (a `.btn`).
   - Surface: `--background-surface-elevated`, `--radius-lg`, padding `--spacing-lg`, 1px transparent border. **No shadow, no hover transform.**
   - `current` → `.plan-card--current`: `--background-surface` + 1px `--action-primary-default` border (the plan in use). It is an outline of the whole card, not a status stripe; the state itself is still said in words (disabled "Seu plano" button).
-  - One `btn--primary` in the whole grid (the recommended plan); the other cards use `btn--secondary`. Grid is the caller's: 1 column at 375px, 2 from 768px, 4 from 1280px.
+  - One `btn--primary` in the whole grid (the recommended plan); the other cards use `btn--secondary`. Grid is the caller's: 1 column by default, 3 from 1024px (three plans on sale, so no empty cell).
 
 ```jsx
 <PlanCard
