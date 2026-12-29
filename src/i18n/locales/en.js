@@ -746,6 +746,7 @@ const en = {
       status: 'Status',
       invoice: 'Invoice',
       openInvoice: 'View invoice',
+      refundNotice: 'The amount can take up to 10 business days to show on your card statement.',
     },
     cancel: {
       message:
