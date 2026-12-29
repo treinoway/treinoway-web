@@ -573,8 +573,8 @@ describe('Assinatura', () => {
 
       expect(dialog).toHaveClass(DS.ConfirmDialog);
       expect(dialog).toHaveTextContent('04/01/2027');
-      expect(dialog).toHaveTextContent(/preço de Fundador/);
-      expect(dialog).toHaveTextContent('30 dias');
+      expect(dialog).toHaveTextContent('Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.');
+      expect(dialog).not.toHaveTextContent('30 dias');
       expect(within(dialog).getByRole('button', { name: 'Manter assinatura' })).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Cancelar assinatura' })).toBeInTheDocument();
       expect(api.post).not.toHaveBeenCalled();

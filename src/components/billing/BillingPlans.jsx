@@ -20,6 +20,13 @@ const CYCLES = [BillingCycle.MONTHLY, BillingCycle.YEARLY];
 // True when the trainer has the right to the founder price (in use or still claimable).
 const hasFounderRight = (plan) => Boolean(plan.founder?.active || plan.founder?.eligible);
 
+// Intro of the section: the founder price in use, the founder offer on the first subscription, or the no lock-in line.
+const buildIntro = ({ founder }) => {
+  if (founder?.active) return tf('billing.plans.founderIntro', { percent: founder.discountPercent });
+  if (founder?.eligible) return tf('billing.plans.founderOfferIntro', { percent: founder.discountPercent });
+  return t('billing.plans.intro');
+};
+
 // Note under the price: how the cycle is billed, and that a founder gets no discount on this plan.
 const buildPriceNote = (catalogPlan, cycle, founder) => {
   const cycleNote = cycle === BillingCycle.YEARLY ? t('billing.plans.noteYearly') : t('billing.plans.noteMonthly');
@@ -155,15 +162,12 @@ const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChan
   // why: an answer without `plans` is a broken catalog, not one still loading.
   const error = catalog.error || (catalog.data && !plans ? t('billing.plans.loadError') : null);
   const retry = <button type="button" className="btn btn--secondary" onClick={() => catalog.reload()}>{t('billing.retry')}</button>;
-  const intro = hasFounderRight(plan)
-    ? tf('billing.plans.founderIntro', { percent: plan.founder.discountPercent })
-    : t('billing.plans.intro');
   return (
     <section className="section-card billing-section" aria-label={t('billing.plans.title')}>
       <div className="billing-section__head">
         <div className="billing-section__intro">
           <h2 className="billing-section__title type-h3">{t('billing.plans.title')}</h2>
-          <p className="billing-section__text type-body">{intro}</p>
+          <p className="billing-section__text type-body">{buildIntro(plan)}</p>
         </div>
         <Segmented
           ariaLabel={t('billing.cycle.aria')}

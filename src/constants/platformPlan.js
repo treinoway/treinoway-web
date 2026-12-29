@@ -40,6 +40,3 @@ export const BILLING_TIME_ZONE = 'America/Sao_Paulo';
 
 // Blocker the roster carries on a student paused by the plan cap.
 export const PLAN_BLOCKER = 'blocked_on_plan';
-
-// Days a founder keeps the right to the founder price without a subscription (service FOUNDER_GRACE_DAYS).
-export const FOUNDER_GRACE_DAYS = 30;
