@@ -1,7 +1,6 @@
-import { formatTrialEnd, getInitialCycle, hasUnpaidCheckout, isChargePending } from './platformPlan';
+import { formatTrialEnd, getInitialCycle, hasUnpaidCheckout } from './platformPlan';
 import { makePlan, makeBetaPlan, makeTrialPlan, makeFreePlan } from '../test/platformPlanFixtures';
 
-const PIX = { billingType: 'PIX' };
 const CARD = { billingType: 'CREDIT_CARD' };
 
 // ISO string of an instant given as calendar fields of the runtime time zone (month is 1-12).
@@ -10,12 +9,12 @@ const localInstant = ([year, month, day, hour, minute]) => new Date(year, month 
 describe('platformPlan utils (review round 2)', () => {
   describe('hasUnpaidCheckout', () => {
     it.each([
-      ['a DIAMOND trial with a payment method', () => makeTrialPlan({ paymentMethod: PIX }), true],
+      ['a DIAMOND trial with a payment method', () => makeTrialPlan({ paymentMethod: CARD }), true],
       ['a PRO trial with a card', () => makeTrialPlan({ tier: 'PRO', paymentMethod: CARD }), true],
-      ['a BETA trainer with a payment method', () => makeBetaPlan({ paymentMethod: PIX }), true],
-      ['a BETA trainer still on trial with a payment method', () => makeBetaPlan({ status: 'TRIALING', paymentMethod: PIX }), true],
-      ['a FREE trainer with a payment method', () => makeFreePlan({ paymentMethod: PIX }), true],
-      ['a past-due FREE trainer with a payment method', () => makeFreePlan({ status: 'PAST_DUE', paymentMethod: PIX }), true],
+      ['a BETA trainer with a payment method', () => makeBetaPlan({ paymentMethod: CARD }), true],
+      ['a BETA trainer still on trial with a payment method', () => makeBetaPlan({ status: 'TRIALING', paymentMethod: CARD }), true],
+      ['a FREE trainer with a payment method', () => makeFreePlan({ paymentMethod: CARD }), true],
+      ['a past-due FREE trainer with a payment method', () => makeFreePlan({ status: 'PAST_DUE', paymentMethod: CARD }), true],
       ['a paying PRO subscriber', () => makePlan(), false],
       ['a past-due PRO subscriber', () => makePlan({ status: 'PAST_DUE' }), false],
       ['a cancelled-at-period-end subscriber', () => makePlan({ cancelAtPeriodEnd: true }), false],
@@ -40,9 +39,9 @@ describe('platformPlan utils (review round 2)', () => {
       ['a monthly subscriber', () => makePlan(), 'MONTHLY'],
       ['a subscriber without a cycle', () => makePlan({ billingCycle: null }), 'MONTHLY'],
       ['a subscriber with a cycle the web does not know', () => makePlan({ billingCycle: 'WEEKLY' }), 'MONTHLY'],
-      ['a trial with an unpaid yearly checkout', () => makeTrialPlan({ billingCycle: 'YEARLY', paymentMethod: PIX }), 'MONTHLY'],
-      ['a BETA trainer with an unpaid yearly checkout', () => makeBetaPlan({ billingCycle: 'YEARLY', paymentMethod: PIX }), 'MONTHLY'],
-      ['a FREE trainer with an unpaid yearly checkout', () => makeFreePlan({ billingCycle: 'YEARLY', paymentMethod: PIX }), 'MONTHLY'],
+      ['a trial with an unpaid yearly checkout', () => makeTrialPlan({ billingCycle: 'YEARLY', paymentMethod: CARD }), 'MONTHLY'],
+      ['a BETA trainer with an unpaid yearly checkout', () => makeBetaPlan({ billingCycle: 'YEARLY', paymentMethod: CARD }), 'MONTHLY'],
+      ['a FREE trainer with an unpaid yearly checkout', () => makeFreePlan({ billingCycle: 'YEARLY', paymentMethod: CARD }), 'MONTHLY'],
       ['a yearly plan without a payment method (admin grant)', () => makePlan({ billingCycle: 'YEARLY', paymentMethod: null }), 'MONTHLY'],
       ['a trial without a checkout', () => makeTrialPlan(), 'MONTHLY'],
       ['a FREE trainer', () => makeFreePlan(), 'MONTHLY'],
@@ -50,21 +49,6 @@ describe('platformPlan utils (review round 2)', () => {
       ['no plan (undefined)', () => undefined, 'MONTHLY'],
     ])('opens on the right cycle for %s', (_label, buildPlan, expected) => {
       expect(getInitialCycle(buildPlan())).toBe(expected);
-    });
-  });
-
-  describe('isChargePending', () => {
-    it.each([
-      ['a charge with nothing to pay with', {}, true],
-      ['null payment data', { pixCopyPaste: null, qrCode: null, checkoutUrl: null }, true],
-      ['empty payment data', { pixCopyPaste: '', qrCode: '', checkoutUrl: '' }, true],
-      ['an invoice link only (not a way to pay here)', { invoiceUrl: 'https://asaas.example/i/pp-1' }, true],
-      ['a Pix copy-and-paste code', { pixCopyPaste: '00020126580014br.gov.bcb.pix' }, false],
-      ['a Pix QR code', { qrCode: 'iVBORw0KGgo=' }, false],
-      ['a hosted card page', { checkoutUrl: 'https://asaas.example/c/pp-1' }, false],
-      ['Pix and a hosted page together', { pixCopyPaste: '0002', qrCode: 'iVBOR', checkoutUrl: 'https://asaas.example/c/pp-1' }, false],
-    ])('for %s', (_label, payment, expected) => {
-      expect(isChargePending(payment)).toBe(expected);
     });
   });
 

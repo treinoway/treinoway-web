@@ -5,14 +5,14 @@ import { makeApiError, RAW_SERVER_MESSAGE } from '../test/platformPlanFixtures';
 
 vi.mock('../api/platformPlan', () => ({ checkoutPlan: vi.fn() }));
 
-const BODY = { tier: 'PRO', billingType: 'PIX', billingCycle: 'MONTHLY', cpfCnpj: '52998224725' };
+const BODY = { tier: 'PRO', billingCycle: 'MONTHLY' };
 const PAYMENT = {
   subscriptionId: 'sub-1',
-  checkoutUrl: null,
+  checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_a1b2c3',
   qrCode: null,
-  pixCopyPaste: '00020126580014br.gov.bcb.pix',
-  amount: 59.9,
-  dueDate: '2026-12-04',
+  pixCopyPaste: null,
+  amount: 47.9,
+  dueDate: null,
   firstChargeDate: '2026-12-04',
   billingCycle: 'MONTHLY',
 };
@@ -66,8 +66,8 @@ describe('usePlanCheckout', () => {
   it('puts error.userMessage in error and resolves with null when the checkout is refused', async () => {
     checkoutPlan.mockRejectedValue(makeApiError({
       status: 400,
-      messageCode: 'platformPlan.invalidTaxId',
-      userMessage: 'CPF ou CNPJ inválido.',
+      messageCode: 'platformPlan.checkoutFailed',
+      userMessage: 'Não foi possível iniciar o pagamento.',
     }));
     const { result } = renderHook(() => usePlanCheckout());
 
@@ -75,7 +75,7 @@ describe('usePlanCheckout', () => {
     await act(async () => { resolved = await result.current.submit(BODY); });
 
     expect(resolved).toBeNull();
-    expect(result.current.error).toBe('CPF ou CNPJ inválido.');
+    expect(result.current.error).toBe('Não foi possível iniciar o pagamento.');
     expect(result.current.payment).toBeNull();
     expect(result.current.submitting).toBe(false);
   });
@@ -92,7 +92,7 @@ describe('usePlanCheckout', () => {
   });
 
   it('clears the error on request without touching the rest', async () => {
-    checkoutPlan.mockRejectedValue(makeApiError({ userMessage: 'CPF ou CNPJ inválido.' }));
+    checkoutPlan.mockRejectedValue(makeApiError({ userMessage: 'Não foi possível iniciar o pagamento.' }));
     const { result } = renderHook(() => usePlanCheckout());
     await act(async () => { await result.current.submit(BODY); });
 
@@ -104,10 +104,10 @@ describe('usePlanCheckout', () => {
   });
 
   it('drops the previous error when a new attempt succeeds', async () => {
-    checkoutPlan.mockRejectedValueOnce(makeApiError({ userMessage: 'CPF ou CNPJ inválido.' }));
+    checkoutPlan.mockRejectedValueOnce(makeApiError({ userMessage: 'Não foi possível iniciar o pagamento.' }));
     const { result } = renderHook(() => usePlanCheckout());
     await act(async () => { await result.current.submit(BODY); });
-    expect(result.current.error).toBe('CPF ou CNPJ inválido.');
+    expect(result.current.error).toBe('Não foi possível iniciar o pagamento.');
 
     await act(async () => { await result.current.submit(BODY); });
 

@@ -6,8 +6,8 @@ import en from './locales/en';
 
 const PT_TERMS = 'Garantia de 7 dias no primeiro pagamento da conta: cancele nesta tela e devolvemos o valor, desde que tenha usado até 20 ações e 50 mensagens do iArnold. Não vale depois de renovação, troca de plano ou assinatura anterior. Renova a cada {cycle}; cancele quando quiser.';
 const EN_TERMS = "7-day guarantee on your account's first payment: cancel on this screen and we refund you, as long as you have used at most 20 iArnold actions and 50 iArnold messages. It does not apply after a renewal, a plan change or an earlier subscription. Renews every {cycle}; cancel anytime.";
-const PT_FOOTNOTE = 'Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pix ou cartão de crédito.';
-const EN_FOOTNOTE = "7-day guarantee on your account's first payment, for those who used at most 20 iArnold actions and 50 iArnold messages. Pix or credit card.";
+const PT_FOOTNOTE = 'Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold.';
+const EN_FOOTNOTE = "7-day guarantee on your account's first payment, for those who used at most 20 iArnold actions and 50 iArnold messages.";
 
 const NEW_COPY = [
   [
@@ -87,9 +87,11 @@ describe('billing copy: 7-day guarantee', () => {
       expect(en.billing.checkout.terms).toBe(EN_TERMS);
     });
 
-    it('states the rule in the footnote of the plans, in both locales', () => {
-      expect(ptBR.billing.plans.footnote).toBe(PT_FOOTNOTE);
-      expect(en.billing.plans.footnote).toBe(EN_FOOTNOTE);
+    it('states the rule in the footnote of the plans, in both locales, with no Pix', () => {
+      expect(ptBR.billing.plans.footnote.startsWith(PT_FOOTNOTE)).toBe(true);
+      expect(en.billing.plans.footnote.startsWith(EN_FOOTNOTE)).toBe(true);
+      expect(ptBR.billing.plans.footnote).not.toMatch(/pix|boleto/i);
+      expect(en.billing.plans.footnote).not.toMatch(/pix|boleto/i);
     });
   });
 

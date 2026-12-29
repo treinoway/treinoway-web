@@ -45,7 +45,7 @@ const REFUND_SUCCESS = 'Assinatura cancelada. O reembolso foi solicitado e volta
 const PLAIN_SUCCESS = 'Assinatura cancelada.';
 const REFUND_FAILED = 'Não foi possível solicitar o reembolso agora. Tente novamente em instantes.';
 
-const FOOTNOTE = 'Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pix ou cartão de crédito.';
+const FOOTNOTE = 'Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold.';
 const CHECKOUT_TERMS = 'Garantia de 7 dias no primeiro pagamento da conta: cancele nesta tela e devolvemos o valor, desde que tenha usado até 20 ações e 50 mensagens do iArnold. Não vale depois de renovação, troca de plano ou assinatura anterior. Renova a cada mês; cancele quando quiser.';
 
 const IN_GUARANTEE = { eligible: true, endsAt: '2026-12-11T15:00:00.000Z' };
@@ -141,6 +141,7 @@ describe('Assinatura: 7-day guarantee', () => {
       const { plans } = await renderPage(makeFreePlan());
 
       expect(plans).toHaveTextContent(FOOTNOTE);
+      expect(plans).not.toHaveTextContent(/pix|boleto|asaas/i);
     });
 
     it('states the rule and how to get the refund in the terms of the checkout', async () => {

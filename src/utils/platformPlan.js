@@ -5,8 +5,6 @@ import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER } from '../co
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const WARNING_RATIO = 0.8;
-const CPF_LENGTH = 11;
-const CNPJ_LENGTH = 14;
 const PAID_PAYMENT_STATUSES = ['CONFIRMED', 'RECEIVED'];
 const PURCHASABLE_TIERS = ['STARTER', 'PRO', 'PLATINUM', 'DIAMOND'];
 const UNPAID_CHECKOUT_TIERS = ['FREE', 'BETA'];
@@ -119,7 +117,7 @@ export const getPaymentStatusBadge = (status) => {
   return { label: t(`billing.paymentStatus.${known}`) || status, tone: PAYMENT_STATUS_TONE[known] ?? 'neutral' };
 };
 
-// Name of a payment method ("Pix"), or "Nenhuma cadastrada" without one.
+// Name of a payment method ("Cartão de crédito"), or "Nenhuma cadastrada" without one.
 export const getPaymentMethodLabel = (billingType) => {
   if (!billingType) return t('billing.paymentMethod.none');
   return t(`billing.paymentMethod.${billingType}`) || billingType;
@@ -172,23 +170,5 @@ export const findPlanAboveCap = (catalog, cap) => {
   return plans.find((catalogPlan) => catalogPlan.limits?.studentCap === null || catalogPlan.limits?.studentCap > cap) ?? null;
 };
 
-// Digits of a typed CPF or CNPJ.
-export const toTaxIdDigits = (value) => value.replace(/\D/g, '');
-
-// True when the digits have the length of a CPF or of a CNPJ.
-export const hasTaxIdLength = (digits) => digits.length === CPF_LENGTH || digits.length === CNPJ_LENGTH;
-
 // True when the roster marks the student as paused by the plan cap.
 export const isPausedByPlan = (student) => Array.isArray(student.blockers) && student.blockers.includes(PLAN_BLOCKER);
-
-// True when a charge can be paid with Pix here (QR code or copy-and-paste code).
-export const hasPixData = (payment) => Boolean(payment.pixCopyPaste || payment.qrCode);
-
-// True when a charge has nothing to pay with yet (the provider has not created it).
-export const isChargePending = (payment) => !hasPixData(payment) && !payment.checkoutUrl;
-
-// Modal title for the payment data of a charge: Pix, hosted card page, or a charge not created yet.
-export const getPaymentTitle = (payment) => {
-  if (hasPixData(payment)) return t('billing.payment.pixTitle');
-  return payment.checkoutUrl ? t('billing.payment.cardTitle') : t('billing.payment.pendingTitle');
-};

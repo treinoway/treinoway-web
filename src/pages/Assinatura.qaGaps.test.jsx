@@ -14,6 +14,8 @@ import {
   makePlanPayment,
   makeApiError,
   pinBillingClock,
+  STRIPE_INVOICE_URL,
+  stubLocationAssign,
 } from '../test/platformPlanFixtures';
 
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
@@ -33,8 +35,7 @@ const CANCEL_URL = '/trainer/platform-plan/cancel';
 const PREVIEW_PATH = '/trainer/platform-plan/change/preview';
 
 const DS = { ConfirmDialog: 'ds-dialog', Modal: 'ds-modal' };
-const PIX = { billingType: 'PIX' };
-const PIX_CODE = '00020126580014br.gov.bcb.pix0136teufit-exemplo';
+const CARD = { billingType: 'CREDIT_CARD' };
 const NO_LINKS = { checkoutUrl: null, qrCode: null, pixCopyPaste: null };
 
 const DISCARD = 'Descartar assinatura pendente';
@@ -57,10 +58,13 @@ const NO_REFUND_PREFIX = 'Sem reembolso';
 const PREVIEW_UPGRADE = { tier: 'DIAMOND', kind: 'UPGRADE', amount: 29.05, effectiveAt: '2026-12-04' };
 const PREVIEW_UPGRADE_FREE = { tier: 'DIAMOND', kind: 'UPGRADE', amount: 0, effectiveAt: '2026-12-04' };
 const PREVIEW_DOWNGRADE = { tier: 'STARTER', kind: 'DOWNGRADE', amount: null, effectiveAt: '2027-01-06' };
+// Previews the plan cards of a PRO subscriber read on load, before any dialog: only Diamond is an upgrade.
+const CARD_PREVIEWS = ['DIAMOND'];
 
 let server;
 let showToast;
 let refreshUser;
+let assign;
 
 /**
  * Tier a GET asked a change preview for, read from the query string or from axios `params`.
@@ -139,6 +143,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
       refreshUser,
     });
     vi.mocked(isNative).mockReturnValue(false);
+    assign = stubLocationAssign();
     server = {
       plan: makePlan(),
       catalog: makeCatalog({ founder: true }),
@@ -151,11 +156,12 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   describe('BETA trainer with an unpaid pending checkout', () => {
     it.each([
-      ['with the payment method of the checkout', PIX],
+      ['with the payment method of the checkout', CARD],
       ['without a payment method', null],
     ])('shows the beta value, not the price of the checkout, in the summary (%s)', async (_label, paymentMethod) => {
       const { summary } = await renderPage({
@@ -238,7 +244,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(
         /^Mudar para o Diamond\? Você paga agora R\$\s29,05, a diferença dos dias que faltam neste período\.$/,
       ));
@@ -250,7 +256,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
     it('posts the change of tier, as today, when the previewed upgrade is confirmed', async () => {
       const user = userEvent.setup();
       server.preview = () => PREVIEW_UPGRADE;
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 29.05 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: STRIPE_INVOICE_URL, amount: 29.05 } });
       await renderPage();
       await pressChange(user, 'Diamond');
       await waitFor(() => expect(dialog()).toHaveAccessibleName(/Você paga agora R\$\s29,05/));
@@ -259,7 +265,8 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
       expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'DIAMOND' });
-      expect(await screen.findByRole('dialog', { name: 'Pague com Pix' })).toHaveClass(DS.Modal);
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE_INVOICE_URL));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('says the change is applied now with no charge when the upgrade amount is zero', async () => {
@@ -269,7 +276,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(UPGRADE_NO_CHARGE));
       expect(dialog()).not.toHaveTextContent(/R\$/);
       expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled();
@@ -282,7 +289,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Starter');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['STARTER']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'STARTER']));
       await waitFor(() => expect(dialog()).toHaveAccessibleName(DOWNGRADE_DATED));
       expect(dialog()).not.toHaveTextContent('05/01/2027');
     });
@@ -295,7 +302,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       const busy = within(dialog()).getByRole('button', { name: LOADING });
       expect(busy).toBeDisabled();
       expect(within(dialog()).queryByRole('button', { name: CONFIRM_CHANGE })).not.toBeInTheDocument();
@@ -315,7 +322,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Diamond');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['DIAMOND']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND']));
       await waitFor(() => expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled());
       expect(dialog()).toHaveAccessibleName(GENERIC_UPGRADE);
       await user.click(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE }));
@@ -329,7 +336,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       await pressChange(user, 'Starter');
 
-      await waitFor(() => expect(previewTiers()).toEqual(['STARTER']));
+      await waitFor(() => expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'STARTER']));
       await waitFor(() => expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled());
       expect(dialog()).toHaveAccessibleName(GENERIC_DOWNGRADE);
       await user.click(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE }));
@@ -351,7 +358,7 @@ describe('Assinatura: QA gaps of the subscription page', () => {
       await pressChange(user, 'Starter');
 
       await waitFor(() => expect(dialog()).toHaveAccessibleName(DOWNGRADE_DATED));
-      expect(previewTiers()).toEqual(['DIAMOND', 'STARTER']);
+      expect(previewTiers()).toEqual([...CARD_PREVIEWS, 'DIAMOND', 'STARTER']);
       expect(api.post).not.toHaveBeenCalled();
     });
   });
@@ -408,30 +415,6 @@ describe('Assinatura: QA gaps of the subscription page', () => {
 
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(api.post).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('"Já paguei" after a plan change with a charge', () => {
-    it('reads the plan again and refreshes the signed-in user when the trainer says it is paid', async () => {
-      const user = userEvent.setup();
-      server.plan = makePlan({ tier: 'PRO', priceAmount: 47.9 });
-      server.preview = () => PREVIEW_UPGRADE;
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 29.05 } });
-      await renderPage();
-      await pressChange(user, 'Diamond');
-      await waitFor(() => expect(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE })).toBeEnabled());
-      await user.click(within(dialog()).getByRole('button', { name: CONFIRM_CHANGE }));
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(1));
-      server.plan = makePlan({ tier: 'DIAMOND', priceAmount: 89.9 });
-
-      await user.click(within(modal).getByRole('button', { name: 'Já paguei' }));
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(3));
-      await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(within(screen.getByRole('region', { name: 'Seu plano' })).getByRole('heading', { name: 'Diamond' })).toBeInTheDocument());
     });
   });
 });

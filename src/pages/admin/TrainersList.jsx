@@ -43,10 +43,15 @@ const StatusBadge = ({ status }) => {
 
 StatusBadge.propTypes = { status: PropTypes.string.isRequired };
 
-// Warnings shown in the change dialog: Asaas overwrite and over-cap students blocked.
-const PlanWarnings = ({ trainer, nextTier }) => (
+// Paid-subscription warning of the change dialog; when it also blocks the Beta, one sentence says both.
+const getPaidSubscriptionWarning = (betaBlocked) => (betaBlocked
+  ? `${t('adminTrainers.betaBlockedHint')} ${t('adminTrainers.overwriteWarning')}`
+  : t('adminTrainers.paidSubscriptionWarning'));
+
+// Warnings shown in the change dialog: a paid subscription (`hasAsaasSubscription`, any provider) may overwrite the tier, and over-cap students are blocked.
+const PlanWarnings = ({ trainer, nextTier, betaBlocked }) => (
   <>
-    {trainer.hasAsaasSubscription && <Banner tone="warning">{t('adminTrainers.asaasWarning')}</Banner>}
+    {trainer.hasAsaasSubscription && <Banner tone="warning">{getPaidSubscriptionWarning(betaBlocked)}</Banner>}
     {isTierDowngrade(trainer.tier, nextTier) && <Banner tone="warning">{t('adminTrainers.downgradeWarning')}</Banner>}
   </>
 );
@@ -54,6 +59,7 @@ const PlanWarnings = ({ trainer, nextTier }) => (
 PlanWarnings.propTypes = {
   trainer: PropTypes.shape({ tier: PropTypes.string, hasAsaasSubscription: PropTypes.bool }).isRequired,
   nextTier: PropTypes.string.isRequired,
+  betaBlocked: PropTypes.bool.isRequired,
 };
 
 // Modal to pick a new plan for one trainer; the page owns the request.
@@ -94,9 +100,8 @@ const ChangePlanModal = ({ trainer, saving, onSave, onClose }) => {
               </option>
             ))}
           </Select>
-          {betaBlocked && <p className="field-hint type-caption">{t('adminTrainers.betaBlockedHint')}</p>}
         </div>
-        <PlanWarnings trainer={trainer} nextTier={tier} />
+        <PlanWarnings trainer={trainer} nextTier={tier} betaBlocked={betaBlocked} />
       </div>
     </Modal>
   );
@@ -144,7 +149,7 @@ const buildRowMenuItems = (trainer, { onChangePlan, onSendInvite }) => {
     label: t(inviteStatus === 'pending' ? 'adminTrainers.resendInvite' : 'adminTrainers.sendInvite'),
     onClick: () => onSendInvite(trainer),
     disabled: blocked || noEmail,
-    title: blocked ? t('adminTrainers.inviteBlockedAsaas') : undefined,
+    title: blocked ? t('adminTrainers.inviteBlockedPaid') : undefined,
   });
   return items;
 };

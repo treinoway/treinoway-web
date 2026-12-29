@@ -36,8 +36,8 @@ const KEEP = 'Manter assinatura';
 
 const GUARANTEE_PAID = 'Você está na garantia de 7 dias. Ao cancelar, devolvemos o valor pago e sua conta vai para o plano Grátis agora.';
 const GUARANTEE_BETA = 'Você está na garantia de 7 dias. Ao cancelar, devolvemos o valor pago e você continua no beta.';
-const FOUNDER_RULE = 'O preço de Fundador é perdido após 30 dias sem assinatura.';
-const FOUNDER_LOSS = /preço de Fundador é perdido/;
+const FOUNDER_RULE = 'Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.';
+const FOUNDER_LOSS = /Fundador/;
 
 const PLAIN_SUCCESS = 'Assinatura cancelada.';
 const REFUND_SUCCESS = 'Assinatura cancelada. O reembolso foi solicitado e volta pelo mesmo meio de pagamento.';
@@ -153,7 +153,7 @@ describe('Assinatura: review fixes of the cancel flow', () => {
     it.each([
       ['inside the guarantee', IN_GUARANTEE],
       ['outside the guarantee', OUT_OF_GUARANTEE],
-    ])('keeps the founder-loss warning for a paid tier with the founder price %s (regression guard)', async (_label, guarantee) => {
+    ])('keeps the founder-loss warning for a paid tier with the founder price %s', async (_label, guarantee) => {
       const user = userEvent.setup();
       const { summary } = await renderPage(makePlan({ guarantee, founder: FOUNDER_ACTIVE }));
 
