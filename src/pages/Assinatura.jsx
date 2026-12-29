@@ -9,6 +9,7 @@ import BillingSummary from '../components/billing/BillingSummary';
 import BillingPlans from '../components/billing/BillingPlans';
 import BillingCharges from '../components/billing/BillingCharges';
 import CheckoutModal from '../components/billing/CheckoutModal';
+import RenewalCardBanner from '../components/billing/RenewalCardBanner';
 import UpgradeChargedBanner from '../components/billing/UpgradeChargedBanner';
 import ActiveStudentsModal from '../components/billing/ActiveStudentsModal';
 import useBillingData from '../hooks/useBillingData';
@@ -21,6 +22,7 @@ import usePageRestore from '../hooks/usePageRestore';
 import {
   canCancelPlan,
   getInitialCycle,
+  getPendingInvoiceUrl,
   getPendingPrice,
   hasBoughtPlanDuringBeta,
   isChargeDeferred,
@@ -61,6 +63,14 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   // why: the banner takes the focus when it mounts, so it waits for the dialog to close and give the focus back.
   const chargedUpgrade = actions.dialogProps ? null : actions.chargedUpgrade;
 
+  const canManage = canManagePayment(plan, purchasesHidden);
+
+  const handlePayInvoice = () => {
+    const invoiceUrl = getPendingInvoiceUrl(plan);
+    if (invoiceUrl) window.location.assign(invoiceUrl);
+    else portal.open();
+  };
+
   const handleCheckoutCreated = () => {
     setCheckout(null);
     data.refresh();
@@ -70,14 +80,25 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
     <div className="billing-page">
       <BillingHeader />
       {chargedUpgrade && <UpgradeChargedBanner {...chargedUpgrade} onDismiss={actions.dismissChargedUpgrade} />}
+      {actions.cardNotice && (
+        <RenewalCardBanner
+          {...actions.cardNotice}
+          onManagePayment={portal.open}
+          managingPayment={portal.opening}
+          onDismiss={actions.dismissCardNotice}
+        />
+      )}
       {confirming && <Banner>{t('billing.checkoutReturn.confirming')}</Banner>}
       <BillingSummary
         plan={plan}
         pendingPrice={getPendingPrice(plan, data.catalog.data?.plans)}
         onCancel={canCancel ? actions.requestCancel : undefined}
         cancelLabel={cancelLabel}
-        onManagePayment={canManagePayment(plan, purchasesHidden) ? portal.open : undefined}
+        onManagePayment={canManage ? portal.open : undefined}
         managingPayment={portal.opening}
+        onPayInvoice={canManage ? handlePayInvoice : undefined}
+        onReactivate={purchasesHidden ? undefined : actions.reactivate}
+        reactivating={actions.reactivating}
         onChooseActive={chooser.open}
         choosing={chooser.opening}
       />

@@ -1615,6 +1615,18 @@ const ptBR = {
       awaitingPaymentHow:
         "Você continua no {plan} até o pagamento ser confirmado. Abra a fatura em aberto para pagar, com o mesmo cartão ou com outro. Para desistir, use \"Manter {plan}\".",
       payInvoice: "Pagar fatura",
+      awaitingPaymentAmount:
+        "Pague {amount} até {date} às {time} para liberar o {next}. Até lá, você continua no {plan}.",
+      awaitingPaymentAmountNoDate: "Pague {amount} para liberar o {next}. Até lá, você continua no {plan}.",
+      cancelledTitle: "Assinatura cancelada",
+      cancelled: "Seu {plan} continua ativo até {date} e não será renovado.",
+      cancelledHow:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será de {amount}, em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      cancelledHowDowngrade:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será de {amount}, do {next}, em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      cancelledHowNoAmount:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      reactivate: "Reativar assinatura",
       nextChargeAmount: "{amount} em {date}",
       downgradeScheduled: "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}.",
       downgradeScheduledPrice:
@@ -1666,6 +1678,7 @@ const ptBR = {
       startsOn: "Começa em {date}",
       startsAfterBeta: "Começa depois do beta",
       changeAfterStart: "Você poderá mudar de plano depois que o {plan} começar.",
+      reactivateToChange: "Para trocar de plano, reative a assinatura.",
       subscribe: "Assinar {plan}",
       change: "Mudar para {plan}",
       keep: "Manter {plan}",
@@ -1724,6 +1737,15 @@ const ptBR = {
       keep: "Voltar",
       confirm: "Descartar assinatura pendente",
       success: "Assinatura pendente descartada.",
+    },
+    reactivate: {
+      success: "Assinatura reativada. Próxima cobrança de {amount} em {date}.",
+      successCard: "Assinatura reativada. Próxima cobrança de {amount} em {date}, no cartão final {last4}.",
+      cardMissing: "Nenhum cartão salvo para a renovação. Cadastre um até {date} para não perder o {plan}.",
+      cardExpiring:
+        "O cartão final {last4} vence antes da próxima cobrança. Atualize-o até {date} para não perder o {plan}.",
+      conflict:
+        "Não dá mais para reativar esta assinatura. Atualizamos a página com a situação atual do plano.",
     },
     change: {
       confirmUpgrade:

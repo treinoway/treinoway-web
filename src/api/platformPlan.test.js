@@ -7,6 +7,7 @@ import {
   checkoutPlan,
   changePlan,
   cancelPlan,
+  reactivatePlan,
   setActiveStudents,
   openBillingPortal,
 } from './platformPlan';
@@ -111,6 +112,16 @@ describe('platformPlan api', () => {
 
     expect(api.post.mock.calls[0][0]).toBe('/trainer/platform-plan/cancel');
     expect(result).toEqual({ cancelAtPeriodEnd: true });
+  });
+
+  it('reactivatePlan posts to the reactivate endpoint without a body and returns the answer', async () => {
+    const answer = { cancelAtPeriodEnd: false, nextChargeAt: '2027-01-29T15:00:00.000Z', nextChargeAmount: 79.9, cardStatus: 'OK', card: { brand: 'visa', last4: '4242' } };
+    api.post.mockResolvedValue({ data: answer });
+
+    const result = await reactivatePlan();
+
+    expect(api.post.mock.calls).toEqual([['/trainer/platform-plan/reactivate']]);
+    expect(result).toEqual(answer);
   });
 
   it('setActiveStudents puts the chosen ids and returns the body', async () => {
