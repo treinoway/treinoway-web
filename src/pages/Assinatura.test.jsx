@@ -166,8 +166,8 @@ describe('Assinatura', () => {
     it('reads the plan and the catalog of the trainer', async () => {
       await renderPage();
 
-      expect(api.get).toHaveBeenCalledWith(PLAN_URL);
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith(CATALOG_URL));
+      expect(api.get).toHaveBeenCalledWith(PLAN_URL, expect.anything());
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(CATALOG_URL, expect.anything()));
     });
 
     it('shows error.userMessage when the plan cannot be loaded, never the raw server message', async () => {
@@ -520,7 +520,7 @@ describe('Assinatura', () => {
       const table = within(charges).getByRole('table');
       expect(table).toHaveClass('table', DS.ListTable);
       expect(table.closest('.table-card')).toBeInTheDocument();
-      expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL);
+      expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL, expect.anything());
       const bodyRows = within(table).getAllByRole('row').filter((row) => row.closest('tbody'));
       expect(bodyRows).toHaveLength(3);
       expect(bodyRows[0]).toHaveTextContent('Pro mensal, dezembro');
@@ -745,7 +745,7 @@ describe('Assinatura', () => {
       ['free with paused students', () => makeFreePlan()],
     ])('shows no plans, no purchase and no upgrade or cancel control (%s)', async (_label, buildPlan) => {
       const { container } = await renderPage({ plan: buildPlan() });
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PLAN_URL));
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PLAN_URL, expect.anything()));
 
       expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
       expect(screen.queryByRole('article')).not.toBeInTheDocument();

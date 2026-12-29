@@ -58,6 +58,10 @@ export const canCancelPlan = (plan, purchasesHidden) => {
 export const isPlanChangedConflict = (error) =>
   error?.response?.status === 409 && error.response.data?.error === 'PLATFORM_PLAN_CHECKOUT_CONFLICT';
 
+// True when the service refused a plan change because the subscription cannot change now (409 PLATFORM_PLAN_CHANGE_NOT_ALLOWED), e.g. another change is already pending.
+export const isChangeNotAllowed = (error) =>
+  error?.response?.status === 409 && error.response.data?.error === 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED';
+
 // Billing cycle the plan cards open on: the cycle of the subscriber or of the plan bought during the beta, monthly for everyone else.
 export const getInitialCycle = (plan) => {
   const hasOwnCycle = isSubscriber(plan) || hasBoughtPlanDuringBeta(plan);
@@ -87,6 +91,13 @@ export const isDowngradeScheduled = (plan) =>
   && !plan.cancelAtPeriodEnd
   && plan.status !== PlanStatus.PAST_DUE
   && formatPlanDate(plan.currentPeriodEnd) !== '-';
+
+// True when a subscriber's upgrade waits for its invoice to be paid (e.g. the card was declined): not cancelled and not past due.
+export const isUpgradeAwaitingPayment = (plan) =>
+  isSubscriber(plan)
+  && isTierDowngrade(plan.pendingTier, plan.tier)
+  && !plan.cancelAtPeriodEnd
+  && plan.status !== PlanStatus.PAST_DUE;
 
 // Formats the end of the trial as dd/mm/aaaa, by the rule of `formatPlanEnd`.
 export const formatTrialEnd = (value) => formatPlanEnd(value);

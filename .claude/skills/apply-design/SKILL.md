@@ -595,7 +595,7 @@ Pieces of a screen where someone compares and picks a plan (platform subscriptio
 ```jsx
 <PlanCard
   title="Platinum"
-  price={{ amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Cobrado todo mês' }}
+  price={{ amount: 59.9, listAmount: 99.9, period: 'por mês' }}
   features={['Até 100 alunos ativos', 'Financeiro e cobrança dos alunos']}
   badge={<Badge tone="brand" variant="tag">Recomendado</Badge>}
   action={<button type="button" className="btn btn--primary">Assinar Platinum</button>}

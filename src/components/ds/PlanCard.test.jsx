@@ -4,7 +4,7 @@ import PlanCard from './PlanCard';
 import Badge from './Badge';
 
 const FEATURES = ['Até 100 alunos ativos', 'Financeiro e cobrança dos alunos'];
-const PRICE = { amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Cobrado todo mês' };
+const PRICE = { amount: 59.9, listAmount: 99.9, period: 'por mês', note: 'Sem desconto de Fundador' };
 
 describe('PlanCard', () => {
   it('is an article named by the plan title, with the block class and an h3 title', () => {
@@ -24,7 +24,7 @@ describe('PlanCard', () => {
     expect(tag).toHaveTextContent('R$ 59,90');
     expect(tag).toHaveTextContent('por mês');
     expect(tag.querySelector('.price-tag__old')).toHaveTextContent('R$ 99,90');
-    expect(tag.querySelector('.price-tag__note')).toHaveTextContent('Cobrado todo mês');
+    expect(tag.querySelector('.price-tag__note')).toHaveTextContent('Sem desconto de Fundador');
   });
 
   it('lists the features through a FeatureList', () => {
