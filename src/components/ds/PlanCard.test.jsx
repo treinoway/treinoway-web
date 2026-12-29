@@ -68,4 +68,20 @@ describe('PlanCard', () => {
     expect(card.querySelector('.badge')).not.toBeInTheDocument();
     expect(card.querySelector('.price-tag__old')).not.toBeInTheDocument();
   });
+
+  it('renders the action note as a caption paragraph right before the action, and nothing without it', () => {
+    const action = <button type="button" className="btn btn--secondary">Mudar para Pro</button>;
+    const { container, rerender } = render(
+      <PlanCard title="Pro" price={PRICE} features={FEATURES} action={action} actionNote="Você não paga nada agora." />,
+    );
+
+    const note = screen.getByText('Você não paga nada agora.');
+    expect(note.tagName).toBe('P');
+    expect(note).toHaveClass('plan-card__action-note', 'type-caption');
+    expect(note.nextElementSibling).toBe(screen.getByRole('button', { name: 'Mudar para Pro' }));
+
+    rerender(<PlanCard title="Pro" price={PRICE} features={FEATURES} action={action} />);
+
+    expect(container.querySelector('.plan-card__action-note')).not.toBeInTheDocument();
+  });
 });

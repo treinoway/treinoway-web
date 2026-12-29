@@ -725,6 +725,11 @@ const en = {
       subscribe: 'Subscribe to {plan}',
       change: 'Switch to {plan}',
       keep: 'Keep {plan}',
+      upgradeToday: {
+        charge: 'You pay {amount} today for the difference over the days left in this period.',
+        noCharge: 'If you switch today, you pay nothing now.',
+        loading: "Calculating today's amount...",
+      },
       cycleLocked: {
         MONTHLY: 'Changing plans keeps your current cycle (monthly).',
         YEARLY: 'Changing plans keeps your current cycle (yearly).',
