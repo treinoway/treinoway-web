@@ -1,5 +1,7 @@
 # Design Tokens - Treinoway (Mobile -> Web)
 
+> **Historico, nao usar.** Este documento descreve os tokens antigos do app (Poppins, `#0055FF`). O web usa o design system TeuFit (Nunito Sans e tokens semanticos), definido em [`.claude/skills/apply-design/SKILL.md`](.claude/skills/apply-design/SKILL.md) e em `src/index.css`.
+
 Este documento consolida os tokens usados no app Flutter para facilitar a implementacao no projeto web.
 
 ## Visao geral
