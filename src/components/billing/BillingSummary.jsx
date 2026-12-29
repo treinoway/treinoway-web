@@ -3,6 +3,8 @@ import Badge from '../ds/Badge';
 import Banner from '../ds/Banner';
 import MetricCard from '../ds/MetricCard';
 import Meter from '../ds/Meter';
+import AwaitingPaymentBanner from './AwaitingPaymentBanner';
+import CancelledPlanBanner from './CancelledPlanBanner';
 import { PlanStatus } from '../../constants/platformPlan';
 import {
   formatCyclePrice,
@@ -17,6 +19,7 @@ import {
   getUsageTone,
   hasBoughtPlanDuringBeta,
   hasSubscription,
+  isCancelledInPeriod,
   isCheckoutDiscardable,
   isDowngradeScheduled,
   isUpgradeAwaitingPayment,
@@ -74,31 +77,14 @@ const getDowngradeText = (plan, pendingPrice) => {
   return tf('billing.summary.downgradeScheduledPrice', { ...names, price: formatCyclePrice(pendingPrice, plan.billingCycle) });
 };
 
-// Banner of an upgrade whose invoice is not paid yet; the way to pay it appears only when `onManagePayment` is given.
-const AwaitingPaymentBanner = ({ plan, onManagePayment, managingPayment }) => {
-  const bodyKey = onManagePayment ? 'billing.summary.awaitingPaymentHow' : 'billing.summary.awaitingPayment';
-  const payAction = onManagePayment ? (
-    <div className="ds-banner__actions billing-summary__banner-actions">
-      <button type="button" className="btn btn--secondary" onClick={onManagePayment} disabled={managingPayment}>
-        {managingPayment ? t('billing.loading') : t('billing.summary.payInvoice')}
-      </button>
-    </div>
-  ) : undefined;
-  return (
-    <Banner tone="warning" action={payAction}>
-      <strong className="type-body-strong">
-        {tf('billing.summary.awaitingPaymentTitle', { plan: getTierLabel(plan.pendingTier) })}
-      </strong>
-      <span>{tf(bodyKey, { plan: getTierLabel(plan.tier) })}</span>
-    </Banner>
-  );
-};
-
-// Notice of the tier that comes next: a banner for a scheduled downgrade or an upgrade waiting for payment, a plain sentence for the other cases, nothing without one.
-const PendingNotice = ({ plan, pendingPrice, onManagePayment, managingPayment }) => {
+// Notice of what comes next: a banner for a cancelled plan still running (ahead of any other), a scheduled downgrade or an upgrade waiting for payment, a plain sentence for the other pending changes, nothing without one.
+const PendingNotice = ({ plan, pendingPrice, onPayInvoice, managingPayment, onReactivate, reactivating }) => {
+  if (isCancelledInPeriod(plan)) {
+    return <CancelledPlanBanner plan={plan} pendingPrice={pendingPrice} onReactivate={onReactivate} reactivating={reactivating} />;
+  }
   if (isDowngradeScheduled(plan)) return <Banner tone="info">{getDowngradeText(plan, pendingPrice)}</Banner>;
   if (isUpgradeAwaitingPayment(plan)) {
-    return <AwaitingPaymentBanner plan={plan} onManagePayment={onManagePayment} managingPayment={managingPayment} />;
+    return <AwaitingPaymentBanner plan={plan} onPayInvoice={onPayInvoice} busy={managingPayment} />;
   }
   const text = getPendingText(plan);
   return text && <p className="billing-section__text type-body">{text}</p>;
@@ -192,17 +178,13 @@ const planShape = PropTypes.shape({
   paymentMethod: PropTypes.object,
 });
 
-AwaitingPaymentBanner.propTypes = {
-  plan: planShape.isRequired,
-  onManagePayment: PropTypes.func,
-  managingPayment: PropTypes.bool,
-};
-
 PendingNotice.propTypes = {
   plan: planShape.isRequired,
   pendingPrice: PropTypes.number,
-  onManagePayment: PropTypes.func,
+  onPayInvoice: PropTypes.func,
   managingPayment: PropTypes.bool,
+  onReactivate: PropTypes.func,
+  reactivating: PropTypes.bool,
 };
 
 PlanUsage.propTypes = {
@@ -237,8 +219,20 @@ SummaryActions.propTypes = {
   cancelLabel: PropTypes.string,
 };
 
-// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled). `onManagePayment` is given only to a subscriber who can open the payment portal. `pendingPrice` is what a scheduled downgrade will cost per cycle, when known.
-const BillingSummary = ({ plan, pendingPrice, onCancel, cancelLabel, onManagePayment, managingPayment = false, onChooseActive, choosing }) => {
+// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled). `onManagePayment` is given only to a subscriber who can open the payment portal. `pendingPrice` is what a scheduled downgrade will cost per cycle, when known. `onPayInvoice` pays the open invoice of an upgrade (the portal by default). `onReactivate` undoes a cancellation (`reactivating` while it runs) and is left out where purchases are hidden.
+const BillingSummary = ({
+  plan,
+  pendingPrice,
+  onCancel,
+  cancelLabel,
+  onManagePayment,
+  managingPayment = false,
+  onPayInvoice = onManagePayment,
+  onReactivate,
+  reactivating = false,
+  onChooseActive,
+  choosing,
+}) => {
   const status = getPlanStatusBadge(plan.status);
   return (
     <section className="section-card billing-section" aria-label={t('billing.summary.aria')}>
@@ -258,8 +252,10 @@ const BillingSummary = ({ plan, pendingPrice, onCancel, cancelLabel, onManagePay
       <PendingNotice
         plan={plan}
         pendingPrice={pendingPrice}
-        onManagePayment={onManagePayment}
+        onPayInvoice={onPayInvoice}
         managingPayment={managingPayment}
+        onReactivate={onReactivate}
+        reactivating={reactivating}
       />
       <dl className="billing-summary__facts">
         <Fact label={t('billing.summary.price')} value={getPriceText(plan)} />
@@ -278,6 +274,9 @@ BillingSummary.propTypes = {
   cancelLabel: PropTypes.string,
   onManagePayment: PropTypes.func,
   managingPayment: PropTypes.bool,
+  onPayInvoice: PropTypes.func,
+  onReactivate: PropTypes.func,
+  reactivating: PropTypes.bool,
   onChooseActive: PropTypes.func.isRequired,
   choosing: PropTypes.bool.isRequired,
 };

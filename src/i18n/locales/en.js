@@ -674,6 +674,17 @@ const en = {
       awaitingPaymentHow:
         'You stay on {plan} until the payment is confirmed. Open the unpaid invoice to pay it, with the same card or another one. To give up the change, use "Keep {plan}".',
       payInvoice: 'Pay invoice',
+      awaitingPaymentAmount: 'Pay {amount} by {date} at {time} to unlock {next}. Until then, you stay on {plan}.',
+      awaitingPaymentAmountNoDate: 'Pay {amount} to unlock {next}. Until then, you stay on {plan}.',
+      cancelledTitle: 'Subscription canceled',
+      cancelled: 'Your {plan} stays active until {date} and will not renew.',
+      cancelledHow:
+        'Your {plan} stays active until {date} and will not renew. If you reactivate now, nothing is charged today: the next charge will be {amount}, on {date}. If you prefer, you can subscribe again after that date.',
+      cancelledHowDowngrade:
+        'Your {plan} stays active until {date} and will not renew. If you reactivate now, nothing is charged today: the next charge will be {amount}, for {next}, on {date}. If you prefer, you can subscribe again after that date.',
+      cancelledHowNoAmount:
+        'Your {plan} stays active until {date} and will not renew. If you reactivate now, nothing is charged today: the next charge will be on {date}. If you prefer, you can subscribe again after that date.',
+      reactivate: 'Reactivate subscription',
       nextChargeAmount: '{amount} on {date}',
       downgradeScheduled: 'You stay on {plan} until {date}. After that, your plan changes to {next}.',
       downgradeScheduledPrice:
@@ -724,6 +735,7 @@ const en = {
       startsOn: 'Starts on {date}',
       startsAfterBeta: 'Starts after the beta',
       changeAfterStart: 'You can change plans once {plan} starts.',
+      reactivateToChange: 'To change plans, reactivate your subscription.',
       subscribe: 'Subscribe to {plan}',
       change: 'Switch to {plan}',
       keep: 'Keep {plan}',
@@ -781,6 +793,13 @@ const en = {
       keep: 'Back',
       confirm: 'Discard pending subscription',
       success: 'Pending subscription discarded.',
+    },
+    reactivate: {
+      success: 'Subscription reactivated. Next charge of {amount} on {date}.',
+      successCard: 'Subscription reactivated. Next charge of {amount} on {date}, to the card ending in {last4}.',
+      cardMissing: 'No card saved for the renewal. Add one by {date} to keep {plan}.',
+      cardExpiring: 'The card ending in {last4} expires before the next charge. Update it by {date} to keep {plan}.',
+      conflict: 'This subscription can no longer be reactivated. We updated the page with the current state of your plan.',
     },
     change: {
       confirmUpgrade: 'Switch to {plan}? You pay now only the difference for the days left in this period.',

@@ -11,6 +11,7 @@ import {
   getCyclePrice,
   getTierLabel,
   hasBoughtPlanDuringBeta,
+  isCancelledInPeriod,
   isDowngradeScheduled,
   isSubscriber,
   isUpgradeAwaitingPayment,
@@ -121,7 +122,7 @@ const getUpgradeNote = (preview) => {
 const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, upgradePreviews }) => {
   const subscriber = isSubscriber(plan);
   const canKeep = Boolean(plan.pendingTier) && !plan.cancelAtPeriodEnd;
-  const ownCyclePreviews = isOtherCycle(plan, cycle) ? undefined : upgradePreviews;
+  const shownPreviews = plan.cancelAtPeriodEnd || isOtherCycle(plan, cycle) ? undefined : upgradePreviews;
   const changeLocked = isChangeLocked(plan, cycle);
   const handlers = { keep: () => onKeep?.(), change: onChange, subscribe: onSubscribe };
   const bought = hasBoughtPlanDuringBeta(plan);
@@ -145,7 +146,7 @@ const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, 
             price={{ ...getCyclePrice(catalogPlan, cycle), note: buildPriceNote(catalogPlan, cycle, founder) }}
             features={buildPlanFeatures(catalogPlan)}
             badge={getPlanBadge({ startLabel, pending: plan.pendingTier === catalogPlan.tier, awaitingPayment, recommended })}
-            actionNote={kind === 'change' ? getUpgradeNote(ownCyclePreviews?.[catalogPlan.tier]) : undefined}
+            actionNote={kind === 'change' ? getUpgradeNote(shownPreviews?.[catalogPlan.tier]) : undefined}
             action={(
               <PlanAction
                 kind={kind}
@@ -210,6 +211,9 @@ const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChan
       </div>
       {isOtherCycle(plan, cycle) && (
         <p className="billing-section__text type-caption">{t(`billing.plans.cycleLocked.${plan.billingCycle}`)}</p>
+      )}
+      {isCancelledInPeriod(plan) && (
+        <p className="billing-section__text type-caption">{t('billing.plans.reactivateToChange')}</p>
       )}
       {hasBoughtPlanDuringBeta(plan) && (
         <p className="billing-section__text type-caption">

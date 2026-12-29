@@ -55,6 +55,12 @@ export const cancelPlan = async () => {
   return data;
 };
 
+// Undoes a cancellation at the period end: the plan renews again, with nothing charged now (`{ cancelAtPeriodEnd, nextChargeAt, nextChargeAmount, cardStatus, card }`).
+export const reactivatePlan = async () => {
+  const { data } = await api.post(`${BASE_URL}/reactivate`);
+  return data;
+};
+
 // Sets which students stay active on the plan; the others are paused.
 export const setActiveStudents = async (studentIds) => {
   const { data } = await api.put(`${BASE_URL}/active-students`, { studentIds });

@@ -68,7 +68,6 @@ describe('BillingSummary', () => {
   describe('pending change', () => {
     it.each([
       ['of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }, 'Pro'],
-      ['to a higher plan, on a plan cancelled at the period end', { pendingTier: 'DIAMOND', cancelAtPeriodEnd: true }, 'Diamond'],
       ['to a higher plan, on a past due plan', { pendingTier: 'DIAMOND', status: 'PAST_DUE' }, 'Diamond'],
     ])('keeps the plain sentence for a change %s', (_label, overrides, name) => {
       const { summary } = renderSummary(makePlan(overrides), { onManagePayment: vi.fn() });
@@ -174,7 +173,6 @@ describe('BillingSummary', () => {
     });
 
     it.each([
-      ['cancelled at the period end', { cancelAtPeriodEnd: true }, /29\/01\/2027$/],
       ['past due', { status: 'PAST_DUE' }, /^Venceu em 29\/01\/2027$/],
       ['without a period end', { currentPeriodEnd: null }, /^Sem cobrança$/],
     ])('keeps the plain sentence and next charge on a plan %s, even with a price', (_label, overrides, nextCharge) => {
