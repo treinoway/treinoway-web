@@ -23147,6 +23147,10 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 .billing-page { display: flex; flex-direction: column; gap: var(--spacing-xl); }
 .billing-page .ds-page-header { margin-bottom: 0; }
+/* Focused by script when it mounts; the scroll margin keeps it below the mobile top app bar */
+.billing-charged { border-radius: var(--radius-lg); scroll-margin-top: calc(var(--top-app-bar-offset) + var(--spacing-lg)); }
+.billing-charged:focus { outline: none; }
+.billing-charged:focus-visible { box-shadow: var(--focus-ring); }
 .billing-section { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 .billing-section__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .billing-section__intro { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }

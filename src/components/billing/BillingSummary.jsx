@@ -66,8 +66,8 @@ const Fact = ({ label, value }) => (
 
 Fact.propTypes = { label: PropTypes.string.isRequired, value: PropTypes.string.isRequired };
 
-// Usage of one plan limit: the count, the cap (or "sem limite") and a meter while the plan has a cap.
-const UsageCard = ({ label, used, cap, support, action }) => {
+// Usage of one plan limit: the count, the cap (or `uncappedSuffix`, "sem limite" by default) and a meter while the plan has a cap.
+const UsageCard = ({ label, used, cap, uncappedSuffix = t('billing.usage.unlimited'), support, action }) => {
   const capped = typeof cap === 'number';
   const meter = capped && cap > 0 ? (
     <Meter
@@ -80,7 +80,7 @@ const UsageCard = ({ label, used, cap, support, action }) => {
     <MetricCard
       label={label}
       value={used}
-      valueSuffix={capped ? tf('billing.usage.ofCap', { cap }) : t('billing.usage.unlimited')}
+      valueSuffix={capped ? tf('billing.usage.ofCap', { cap }) : uncappedSuffix}
       pill={meter}
       support={support}
       action={action}
@@ -92,14 +92,23 @@ UsageCard.propTypes = {
   label: PropTypes.string.isRequired,
   used: PropTypes.number.isRequired,
   cap: PropTypes.number,
+  uncappedSuffix: PropTypes.string,
   support: PropTypes.string.isRequired,
   action: PropTypes.node,
+};
+
+// Cap and texts of the iArnold card: a cap for the trainer, a cap for each student (no total to show), or no limit.
+const getAiAllowance = ({ aiActionsTrainerCap: cap = null, aiActionsPerStudent: perStudent } = {}) => {
+  if (cap === 0) return { cap, support: t('billing.usage.aiNotIncluded') };
+  if (cap === null && perStudent > 0) {
+    return { cap, uncappedSuffix: '', support: tf('billing.usage.aiSupportPerStudent', { n: perStudent }) };
+  }
+  return { cap, support: t('billing.usage.aiSupport') };
 };
 
 // Students and iArnold usage of the plan, with the way into the active-students chooser while some are paused.
 const PlanUsage = ({ plan, onChooseActive, choosing }) => {
   const { active = 0, blocked = 0, cap = plan.limits?.studentCap ?? null } = plan.usage?.students ?? {};
-  const aiCap = plan.limits?.aiActionsTrainerCap ?? null;
   // why: the allowance of the trial is for the whole trial, not renewed each month.
   const aiLabel = plan.status === PlanStatus.TRIALING ? t('billing.usage.aiActionsTrial') : t('billing.usage.aiActions');
   const chooseAction = blocked > 0 && typeof cap === 'number' ? (
@@ -119,8 +128,7 @@ const PlanUsage = ({ plan, onChooseActive, choosing }) => {
       <UsageCard
         label={aiLabel}
         used={plan.usage?.aiActions?.total ?? 0}
-        cap={aiCap}
-        support={aiCap === 0 ? t('billing.usage.aiNotIncluded') : t('billing.usage.aiSupport')}
+        {...getAiAllowance(plan.limits ?? undefined)}
       />
     </div>
   );
