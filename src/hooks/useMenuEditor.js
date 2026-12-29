@@ -109,7 +109,7 @@ const useMealActions = (plan, runMutation, requestConfirm) => {
   return { editingMeal, addingMeal, savingMeal, setEditingMeal, setAddingMeal, saveMeal, createMeal, confirmDeleteMeal, confirmRemoveOption, moveMeal };
 };
 
-// State and handlers of the menu step: plan, drafts, autosave, active options, meal actions and item swaps.
+// State and handlers of the menu step: plan, drafts, autosave, active options, meal actions, item swaps and settleMutations (waits for the mutations in flight).
 const useMenuEditor = (initialPlan) => {
   const [plan, setPlan] = useState(initialPlan);
   const [activeOptions, setActiveOptions] = useState({});
@@ -143,7 +143,17 @@ const useMenuEditor = (initialPlan) => {
     ...swapHandlers(runMutation),
   };
 
-  return { plan, drafts: quantities.drafts, autosave: quantities.autosave, activeOptions, handlers, dialogProps, mealActions };
+  return {
+    plan,
+    drafts: quantities.drafts,
+    autosave: quantities.autosave,
+    settleMutations: runMutation.settled,
+    activeOptions,
+    handlers,
+    dialogProps,
+    requestConfirm,
+    mealActions,
+  };
 };
 
 export default useMenuEditor;

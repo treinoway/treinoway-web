@@ -4,8 +4,12 @@ import { useParams } from 'react-router-dom';
 import { getOverview, getPlan, getSheet, patchGoals, saveSheet } from '../../api/nutrition';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
+import useConfirmDialog from '../../hooks/useConfirmDialog';
 import usePlanAutosave from '../../hooks/usePlanAutosave';
+import usePlanDiscard from '../../hooks/usePlanDiscard';
 import useLoadResource from '../../hooks/useLoadResource';
+import useRestorablePlan from '../../hooks/useRestorablePlan';
+import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import EditSheetModal from '../../components/nutrition/EditSheetModal';
 import EnergyCard from '../../components/nutrition/EnergyCard';
 import LoadState from '../../components/nutrition/LoadState';
@@ -27,13 +31,14 @@ const computeMacros = (goals, weightKg) => {
 };
 
 // Editor of the goals: energy card (sheet, protocol, routine, activities, objective) and macro targets card.
-const GoalsEditor = ({ patient, plan, initialSheet, trainerName }) => {
+const GoalsEditor = ({ patient, plan, sheet, trainerName, onSheetChange, onDiscarded }) => {
   const { showToast } = useToast();
   const [goals, setGoals] = useState(plan.goals);
-  const [sheet, setSheet] = useState(initialSheet);
   const [editingSheet, setEditingSheet] = useState(false);
   const [savingSheet, setSavingSheet] = useState(false);
+  const { dialogProps, requestConfirm } = useConfirmDialog();
   const autosave = usePlanAutosave({ value: goals, save: (value) => patchGoals(plan.id, value) });
+  const requestDiscard = usePlanDiscard({ planId: plan.id, autosaves: [autosave], requestConfirm, onDiscarded });
   const panel = buildEnergyPanel(goals, sheet);
   const macros = computeMacros(goals, sheet.weightKg);
   const setGoal = (key) => (value) => setGoals((prev) => ({ ...prev, [key]: value }));
@@ -41,7 +46,7 @@ const GoalsEditor = ({ patient, plan, initialSheet, trainerName }) => {
   const handleSaveSheet = async (body) => {
     setSavingSheet(true);
     try {
-      setSheet(await saveSheet(patient.id, body));
+      onSheetChange(await saveSheet(patient.id, body));
       setEditingSheet(false);
     } catch (error) {
       showToast(error.userMessage || translateError(error), 'error');
@@ -61,6 +66,7 @@ const GoalsEditor = ({ patient, plan, initialSheet, trainerName }) => {
       saveStatus={autosave.status}
       onRetrySave={autosave.retry}
       onBeforeNavigate={autosave.flush}
+      onDiscard={requestDiscard}
     >
       <div className="goals-board">
         <EnergyCard
@@ -77,6 +83,7 @@ const GoalsEditor = ({ patient, plan, initialSheet, trainerName }) => {
       {editingSheet && (
         <EditSheetModal sheet={sheet} submitting={savingSheet} onClose={() => setEditingSheet(false)} onSubmit={handleSaveSheet} />
       )}
+      {dialogProps && <ConfirmDialog {...dialogProps} />}
     </PrescriptionLayout>
   );
 };
@@ -84,9 +91,30 @@ const GoalsEditor = ({ patient, plan, initialSheet, trainerName }) => {
 GoalsEditor.propTypes = {
   patient: PropTypes.object.isRequired,
   plan: PropTypes.object.isRequired,
-  initialSheet: PropTypes.object.isRequired,
+  sheet: PropTypes.object.isRequired,
   trainerName: PropTypes.string,
+  onSheetChange: PropTypes.func.isRequired,
+  onDiscarded: PropTypes.func.isRequired,
 };
+
+// Loaded goals step: keeps the sheet across a discard and remounts the editor with the plan the discard returned.
+const GoalsStep = ({ data }) => {
+  const restorable = useRestorablePlan(data.plan);
+  const [sheet, setSheet] = useState(data.sheet);
+  return (
+    <GoalsEditor
+      key={restorable.key}
+      patient={data.overview.patient}
+      plan={restorable.plan}
+      sheet={sheet}
+      trainerName={data.overview.trainer?.firstName}
+      onSheetChange={setSheet}
+      onDiscarded={restorable.restore}
+    />
+  );
+};
+
+GoalsStep.propTypes = { data: PropTypes.object.isRequired };
 
 /** Prescrição 1 · Metas e gasto energético, with live calculation and autosave. */
 const PrescriptionGoals = () => {
@@ -96,14 +124,7 @@ const PrescriptionGoals = () => {
 
   return (
     <LoadState loading={resource.loading} error={resource.error} onRetry={resource.reload}>
-      {data && (
-        <GoalsEditor
-          patient={data.overview.patient}
-          plan={data.plan}
-          initialSheet={data.sheet}
-          trainerName={data.overview.trainer?.firstName}
-        />
-      )}
+      {data && <GoalsStep data={data} />}
     </LoadState>
   );
 };

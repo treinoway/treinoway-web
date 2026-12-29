@@ -19,7 +19,7 @@ const buildStatusText = ({ status, savedAt, reason }) => {
   return '';
 };
 
-// Debounced autosave of one serializable value; flush()/retry() resolve true when nothing is left unsaved.
+// Debounced autosave of one value; flush()/retry() resolve true when nothing is left unsaved, cancel() stops every later send (also on unmount), resume() undoes it.
 const usePlanAutosave = ({ value, save }) => {
   const [state, setState] = useState(INITIAL_STATE);
   const serialized = JSON.stringify(value);
@@ -28,6 +28,7 @@ const usePlanAutosave = ({ value, save }) => {
   const inFlight = useRef(null);
   const timer = useRef(null);
   const mounted = useRef(true);
+  const cancelled = useRef(false);
 
   useEffect(() => {
     latest.current = { value, serialized, save };
@@ -35,7 +36,7 @@ const usePlanAutosave = ({ value, save }) => {
 
   const saveLatest = useCallback(async () => {
     const { value: current, serialized: currentSerialized, save: send } = latest.current;
-    if (currentSerialized === savedRef.current) return true;
+    if (cancelled.current || currentSerialized === savedRef.current) return true;
     if (mounted.current) setState((prev) => ({ ...prev, status: AUTOSAVE_STATUS.SAVING }));
     try {
       await send(current);
@@ -66,6 +67,17 @@ const usePlanAutosave = ({ value, save }) => {
     return () => clearTimeout(timer.current);
   }, [serialized, flush]);
 
+  const cancel = useCallback(() => {
+    cancelled.current = true;
+    clearTimeout(timer.current);
+    return inFlight.current ?? Promise.resolve(true);
+  }, []);
+
+  const resume = useCallback(() => {
+    cancelled.current = false;
+    return flush();
+  }, [flush]);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -74,7 +86,7 @@ const usePlanAutosave = ({ value, save }) => {
     };
   }, [flush]);
 
-  return { status: state.status, statusText: buildStatusText(state), savedAt: state.savedAt, retry: flush, flush };
+  return { status: state.status, statusText: buildStatusText(state), savedAt: state.savedAt, retry: flush, flush, cancel, resume };
 };
 
 export default usePlanAutosave;

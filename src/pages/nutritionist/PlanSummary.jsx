@@ -15,7 +15,9 @@ import { translateError } from '../../i18n';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useLoadResource from '../../hooks/useLoadResource';
 import usePlanAutosave, { AUTOSAVE_STATUS } from '../../hooks/usePlanAutosave';
+import usePlanDiscard from '../../hooks/usePlanDiscard';
 import usePlanMutation from '../../hooks/usePlanMutation';
+import useRestorablePlan from '../../hooks/useRestorablePlan';
 import useStudentSubscriptionManager from '../../hooks/useStudentSubscriptionManager';
 import { SERVICE_TYPE } from '../../constants/finance';
 import { swapHandlers, useQuantityDrafts } from '../../hooks/useMenuEditor';
@@ -242,9 +244,8 @@ const usePlanActions = ({ flushAll, runMutation, plan, savedKey }) => {
 };
 
 // Summary of the plan: hero with KPIs and tabs, meals with swaps, day vs goals, app preview, message and publish.
-const SummaryContent = ({ patientId, initialPlan, overview }) => {
+const SummaryContent = ({ patientId, initialPlan, overview, tab, onTabChange, onDiscarded }) => {
   const [plan, setPlan] = useState(initialPlan);
-  const [tab, setTab] = useState('plan');
   const [message, setMessage] = useState(initialPlan.guidance.patientMessage ?? '');
   const [waterTargetMl, setWaterTargetMl] = useState(initialPlan.guidance.waterTargetMl ?? null);
   const [addingMeal, setAddingMeal] = useState(false);
@@ -254,6 +255,13 @@ const SummaryContent = ({ patientId, initialPlan, overview }) => {
   const autosave = usePlanAutosave({ value: guidance, save: (payload) => runMutation.applyLatest(() => patchGuidance(plan.id, payload)) });
   const flushAll = async () => (await quantities.autosave.flush()) && (await autosave.flush());
   const actions = usePlanActions({ flushAll, runMutation, plan, savedKey: JSON.stringify([guidance, quantities.drafts]) });
+  const requestDiscard = usePlanDiscard({
+    planId: plan.id,
+    autosaves: [quantities.autosave, autosave],
+    settleMutations: runMutation.settled,
+    requestConfirm,
+    onDiscarded,
+  });
   const { patient } = overview;
   const hasDrafts = Object.keys(quantities.drafts).length > 0;
   const meals = withDraftQuantities([...plan.meals].sort((a, b) => a.order - b.order), quantities.drafts);
@@ -268,12 +276,12 @@ const SummaryContent = ({ patientId, initialPlan, overview }) => {
   return (
     <div className="nutri-page">
       <PlanBreadcrumb patientName={personName(patient)} />
-      <PlanHero patient={patient} plan={plan} statusLines={statusLines} publishing={actions.publishing} onSaveDraft={actions.saveDraft} onPublish={actions.publish}>
+      <PlanHero patient={patient} plan={plan} statusLines={statusLines} publishing={actions.publishing} onSaveDraft={actions.saveDraft} onPublish={actions.publish} onDiscard={requestDiscard}>
         <div className="nutri-kpis">
           <AdherenceKpis adherence={overview.adherence7d} />
           <TrainerCard trainer={overview.trainer} />
         </div>
-        <PatientTabs ariaLabel="Seções do paciente" tabs={TABS} value={tab} onChange={setTab} />
+        <PatientTabs ariaLabel="Seções do paciente" tabs={TABS} value={tab} onChange={onTabChange} />
       </PlanHero>
       <TabBody tab={tab} patientId={patientId} patient={patient}>
         <div className="nutri-columns">
@@ -296,6 +304,31 @@ SummaryContent.propTypes = {
   patientId: PropTypes.string.isRequired,
   initialPlan: PropTypes.object.isRequired,
   overview: PropTypes.object.isRequired,
+  tab: PropTypes.string.isRequired,
+  onTabChange: PropTypes.func.isRequired,
+  onDiscarded: PropTypes.func.isRequired,
+};
+
+// Loaded summary: keeps the selected tab across a discard and remounts the content with the plan the discard returned.
+const SummaryScreen = ({ patientId, data }) => {
+  const restorable = useRestorablePlan(data.plan);
+  const [tab, setTab] = useState('plan');
+  return (
+    <SummaryContent
+      key={restorable.key}
+      patientId={patientId}
+      initialPlan={restorable.plan}
+      overview={data.overview}
+      tab={tab}
+      onTabChange={setTab}
+      onDiscarded={restorable.restore}
+    />
+  );
+};
+
+SummaryScreen.propTypes = {
+  patientId: PropTypes.string.isRequired,
+  data: PropTypes.object.isRequired,
 };
 
 /** Resumo do plano (tela A): the patient's plan, adherence, swaps and publish. */
@@ -306,7 +339,7 @@ const PlanSummary = () => {
 
   return (
     <LoadState loading={resource.loading} error={resource.error} onRetry={resource.reload}>
-      {data && <SummaryContent patientId={patientId} initialPlan={data.plan} overview={data.overview} />}
+      {data && <SummaryScreen patientId={patientId} data={data} />}
     </LoadState>
   );
 };
