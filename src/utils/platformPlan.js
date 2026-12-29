@@ -4,6 +4,7 @@ import { formatCurrencyBRL } from './currencyFormat';
 import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER, isTierDowngrade } from '../constants/platformPlan';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const HTTPS_URL = /^https:\/\/[^\s\\/]/;
 const WARNING_RATIO = 0.8;
 const PAID_PAYMENT_STATUSES = ['CONFIRMED', 'RECEIVED'];
 const PURCHASABLE_TIERS = ['STARTER', 'PRO', 'PLATINUM', 'DIAMOND'];
@@ -84,13 +85,22 @@ const isUtcMidnight = (value) => new Date(value).getTime() % MS_PER_DAY === 0;
 export const formatPlanEnd = (value) =>
   (value && isUtcMidnight(value) ? formatPlanDate(value) : formatDateInTimeZone(value, BILLING_TIME_ZONE));
 
-// True when a subscriber's change to a smaller plan just waits for the renewal: not cancelled, not past due, and with a usable renewal date.
-export const isDowngradeScheduled = (plan) =>
+// True when a subscriber who is not past due asked for a smaller plan at a usable renewal date, even if the plan was cancelled afterwards.
+export const hasPendingDowngrade = (plan) =>
   isSubscriber(plan)
   && isTierDowngrade(plan.tier, plan.pendingTier)
-  && !plan.cancelAtPeriodEnd
   && plan.status !== PlanStatus.PAST_DUE
   && formatPlanDate(plan.currentPeriodEnd) !== '-';
+
+// True when a subscriber's change to a smaller plan just waits for the renewal: not cancelled, not past due, and with a usable renewal date.
+export const isDowngradeScheduled = (plan) => hasPendingDowngrade(plan) && !plan.cancelAtPeriodEnd;
+
+// True when a subscriber cancelled but the paid period is still running, so the subscription can be reactivated.
+export const isCancelledInPeriod = (plan, now = new Date()) =>
+  isSubscriber(plan)
+  && plan.cancelAtPeriodEnd === true
+  && plan.status === PlanStatus.ACTIVE
+  && new Date(plan.currentPeriodEnd ?? NaN).getTime() > now.getTime();
 
 // True when a subscriber's upgrade waits for its invoice to be paid (e.g. the card was declined): not cancelled and not past due.
 export const isUpgradeAwaitingPayment = (plan) =>
@@ -98,6 +108,12 @@ export const isUpgradeAwaitingPayment = (plan) =>
   && isTierDowngrade(plan.pendingTier, plan.tier)
   && !plan.cancelAtPeriodEnd
   && plan.status !== PlanStatus.PAST_DUE;
+
+// Address of the open invoice of a pending upgrade; null when it is missing or not https.
+export const getPendingInvoiceUrl = (plan) => {
+  const invoiceUrl = plan?.pendingUpgradePayment?.invoiceUrl;
+  return HTTPS_URL.test(invoiceUrl ?? '') ? invoiceUrl : null;
+};
 
 // Formats the end of the trial as dd/mm/aaaa, by the rule of `formatPlanEnd`.
 export const formatTrialEnd = (value) => formatPlanEnd(value);
@@ -170,9 +186,9 @@ export const getCyclePrice = (catalogPlan, cycle) => {
   return { amount: price.amount, listAmount: price.listAmount, period: t(`billing.period.${cycle}`) };
 };
 
-// Amount the trainer pays per cycle once a scheduled downgrade starts; null without one or when the catalog does not price that tier.
+// Amount the trainer pays per cycle once a pending downgrade starts (on a cancelled plan, if it is reactivated); null without one or when the catalog does not price that tier.
 export const getPendingPrice = (plan, catalogPlans) => {
-  if (!isDowngradeScheduled(plan) || !plan.billingCycle || !Array.isArray(catalogPlans)) return null;
+  if (!hasPendingDowngrade(plan) || !plan.billingCycle || !Array.isArray(catalogPlans)) return null;
   const pendingPlan = catalogPlans.find(({ tier }) => tier === plan.pendingTier);
   return pendingPlan ? getCyclePrice(pendingPlan, plan.billingCycle).amount : null;
 };

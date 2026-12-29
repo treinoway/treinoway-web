@@ -26,6 +26,9 @@ export const PlanStatus = Object.freeze({
   CANCELED: 'CANCELED',
 });
 
+// State of the card that pays the next renewal, as answered by a reactivation.
+export const CardStatus = Object.freeze({ OK: 'OK', MISSING: 'MISSING', EXPIRING: 'EXPIRING', UNKNOWN: 'UNKNOWN' });
+
 export const PlatformPlanMessageCode = Object.freeze({
   STUDENT_CAP_EXCEEDED: 'platformPlan.studentCapExceeded',
 });

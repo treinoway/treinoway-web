@@ -423,10 +423,13 @@ describe('platformPlan utils', () => {
       expect(getPendingPrice(makePlan({ tier: 'DIAMOND', pendingTier, billingCycle }), plans)).toBe(amount);
     });
 
+    it('gives the amount of a downgrade scheduled before the plan was cancelled, which is what a reactivated plan renews at', () => {
+      expect(getPendingPrice(makePlan({ pendingTier: 'STARTER', cancelAtPeriodEnd: true }), plans)).toBe(19.9);
+    });
+
     it.each([
       ['nothing is pending', {}],
       ['the change is an upgrade', { pendingTier: 'DIAMOND' }],
-      ['the plan ends at the period end', { pendingTier: 'STARTER', cancelAtPeriodEnd: true }],
     ])('is null when %s', (_label, overrides) => {
       expect(getPendingPrice(makePlan(overrides), plans)).toBeNull();
     });
