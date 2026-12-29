@@ -120,8 +120,8 @@ const describeChange = (result, planName) => {
   return tf('billing.change.scheduled', { plan: planName, date: formatPlanDate(result.effectiveAt) });
 };
 
-// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; everything else ends in a toast and `onDone`.
-const usePlanActions = ({ plan, onDone }) => {
+// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; everything else ends in a toast and `onDone`. `onPreview(tier, preview)` receives each preview the change dialog loads.
+const usePlanActions = ({ plan, onDone, onPreview }) => {
   const { showToast } = useToast();
   const { dialogProps, requestConfirm } = useConfirmDialog();
   const [keeping, setKeeping] = useState(false);
@@ -162,7 +162,9 @@ const usePlanActions = ({ plan, onDone }) => {
     } catch {
       preview = null;
     }
-    if (changeSequenceRef.current === sequence) setChangeRequest({ tier, loading: false, preview });
+    if (changeSequenceRef.current !== sequence) return;
+    setChangeRequest({ tier, loading: false, preview });
+    if (preview) onPreview?.(tier, preview);
   };
 
   const requestChange = (tier) => {
