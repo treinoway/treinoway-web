@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCheck, ClipboardList, MessagesSquare, Settings2 } from 'lucide-react';
 import Avatar from '../../components/ds/Avatar';
+import Badge from '../../components/ds/Badge';
 import Banner from '../../components/ds/Banner';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import MetricCard from '../../components/ds/MetricCard';
@@ -97,7 +98,7 @@ const InboxFilters = ({ inbox }) => {
 
 InboxFilters.propTypes = { inbox: PropTypes.object.isRequired };
 
-// One feedback: student linked to the history, milestone, date received, index with band and, while unread, mark as read
+// One feedback: student linked to the history, whether the trainer replied, milestone, date received, index with band and, while unread, mark as read
 const FeedbackRow = ({ item, marking, onMarkRead }) => {
   const name = item.student.name || t('studentFeedback.unnamedStudent');
   const unread = isUnreadFeedback(item);
@@ -110,6 +111,7 @@ const FeedbackRow = ({ item, marking, onMarkRead }) => {
           <div className="student-feedback-student__identity">
             <Link className={`student-feedback-student__link ${unread ? 'type-body-strong' : 'type-body'}`} to={studentFeedbackHistoryPath(item.student.id)}>{name}</Link>
             {item.submittedAt && <span className="table-col-mobile-only admin-table__sub type-caption">{received}</span>}
+            {item.repliedAt && <Badge tone="success" variant="tag">{ti('replied')}</Badge>}
           </div>
         </div>
       </td>
