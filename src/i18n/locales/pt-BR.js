@@ -1616,6 +1616,7 @@ const ptBR = {
       aiActions: "Ações do iArnold neste mês",
       aiActionsTrial: "Ações do iArnold no teste",
       aiSupport: "Criações e edições feitas pelo iArnold.",
+      aiSupportPerStudent: "Criações e edições feitas pelo iArnold, até {n} por aluno.",
       aiNotIncluded: "Seu plano não inclui o iArnold.",
       unlimited: "sem limite",
       ofCap: "/ {cap}",

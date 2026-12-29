@@ -685,6 +685,7 @@ const en = {
       aiActions: 'iArnold actions this month',
       aiActionsTrial: 'iArnold actions in the trial',
       aiSupport: 'Creations and edits made by iArnold.',
+      aiSupportPerStudent: 'Creations and edits made by iArnold, up to {n} per student.',
       aiNotIncluded: 'Your plan does not include iArnold.',
       unlimited: 'no limit',
       ofCap: '/ {cap}',
