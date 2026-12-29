@@ -718,8 +718,9 @@ const en = {
       change: 'Switch to {plan}',
       keep: 'Keep {plan}',
       upgradeToday: {
-        charge: 'You pay {amount} today for the difference over the days left in this period.',
-        noCharge: 'If you switch today, you pay nothing now.',
+        charge: 'Today you pay {amount}',
+        chargeDetail: 'Difference for the days left in this period.',
+        noCharge: 'Today you pay nothing',
         loading: "Calculating today's amount...",
       },
       cycleLocked: {
