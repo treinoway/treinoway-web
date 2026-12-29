@@ -22,9 +22,9 @@ const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const PREVIEW_URL = '/trainer/platform-plan/change/preview';
 
 const NOTE = '.plan-card__action-note';
-const PRO_NOTE = 'Você paga R$ 59,92 hoje pela diferença dos dias que faltam neste período.';
-const DIAMOND_NOTE = 'Você paga R$ 129,50 hoje pela diferença dos dias que faltam neste período.';
-const NEWER_PRO_NOTE = 'Você paga R$ 58,00 hoje pela diferença dos dias que faltam neste período.';
+const PRO_NOTE = 'Hoje você paga R$ 59,92';
+const DIAMOND_NOTE = 'Hoje você paga R$ 129,50';
+const NEWER_PRO_NOTE = 'Hoje você paga R$ 58,00';
 
 let amounts;
 let showToast;

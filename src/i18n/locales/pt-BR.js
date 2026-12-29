@@ -1650,8 +1650,9 @@ const ptBR = {
       change: "Mudar para {plan}",
       keep: "Manter {plan}",
       upgradeToday: {
-        charge: "Você paga {amount} hoje pela diferença dos dias que faltam neste período.",
-        noCharge: "Mudando hoje, você não paga nada agora.",
+        charge: "Hoje você paga {amount}",
+        chargeDetail: "Diferença dos dias que faltam neste período.",
+        noCharge: "Hoje você não paga nada",
         loading: "Calculando o valor de hoje...",
       },
       cycleLocked: {

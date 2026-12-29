@@ -3,7 +3,10 @@ import BillingPlans from './BillingPlans';
 import { makeCatalog, makeFreePlan, makePlan } from '../../test/platformPlanFixtures';
 
 const NOTE = '.plan-card__action-note';
-const CHARGE_NOTE = 'Você paga R$ 59,92 hoje pela diferença dos dias que faltam neste período.';
+const NOTE_TITLE = '.plan-card__action-note-title';
+const NOTE_DETAIL = '.plan-card__action-note-detail';
+const CHARGE_TITLE = 'Hoje você paga R$ 59,92';
+const CHARGE_DETAIL = 'Diferença dos dias que faltam neste período.';
 const PRO_READY = { PRO: { status: 'ready', amount: 59.92 } };
 
 // Plans section of a monthly STARTER subscriber, with any prop replaced.
@@ -27,19 +30,21 @@ describe('BillingPlans: what the upgrade costs today', () => {
     const { container } = render(buildPlans({ upgradePreviews: PRO_READY }));
 
     const card = within(screen.getByRole('article', { name: 'Pro' }));
-    expect(card.getByText(CHARGE_NOTE)).toBe(noteOf('Pro'));
+    expect(card.getByText(CHARGE_TITLE)).toBe(noteOf('Pro').querySelector(NOTE_TITLE));
+    expect(card.getByText(CHARGE_DETAIL)).toBe(noteOf('Pro').querySelector(NOTE_DETAIL));
     expect(noteOf('Pro').nextElementSibling).toBe(card.getByRole('button', { name: 'Mudar para Pro' }));
     expect(container.querySelectorAll(NOTE)).toHaveLength(1);
   });
 
   it.each([
-    ['nothing is due today', { status: 'ready', amount: 0 }, 'Mudando hoje, você não paga nada agora.'],
-    ['the amount is loading', { status: 'loading' }, 'Calculando o valor de hoje...'],
-  ])('says so when %s, keeping the change button enabled', (_label, preview, text) => {
+    ['nothing is due today', { status: 'ready', amount: 0 }, 'Hoje você não paga nada', NOTE_TITLE, NOTE_DETAIL],
+    ['the amount is loading', { status: 'loading' }, 'Calculando o valor de hoje...', NOTE_DETAIL, NOTE_TITLE],
+  ])('says so when %s, keeping the change button enabled', (_label, preview, text, shownPart, absentPart) => {
     render(buildPlans({ upgradePreviews: { DIAMOND: preview } }));
 
-    expect(noteOf('Diamond')).toHaveTextContent(text);
-    expect(noteOf('Diamond').textContent).toHaveLength(text.length);
+    const card = within(screen.getByRole('article', { name: 'Diamond' }));
+    expect(card.getByText(text)).toBe(noteOf('Diamond').querySelector(shownPart));
+    expect(noteOf('Diamond').querySelector(absentPart)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mudar para Diamond' })).toBeEnabled();
   });
 

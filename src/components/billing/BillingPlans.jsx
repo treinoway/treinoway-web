@@ -98,9 +98,12 @@ const getPlanBadge = ({ startLabel, pending, recommended }) => {
 // Note above the change button: what the upgrade costs today, or that the amount is loading; nothing without a preview.
 const getUpgradeNote = (preview) => {
   if (!preview) return undefined;
-  if (preview.status === 'loading') return t('billing.plans.upgradeToday.loading');
-  if (preview.amount === 0) return t('billing.plans.upgradeToday.noCharge');
-  return tf('billing.plans.upgradeToday.charge', { amount: formatCurrencyBRL(preview.amount) });
+  if (preview.status === 'loading') return { detail: t('billing.plans.upgradeToday.loading') };
+  if (preview.amount === 0) return { title: t('billing.plans.upgradeToday.noCharge') };
+  return {
+    title: tf('billing.plans.upgradeToday.charge', { amount: formatCurrencyBRL(preview.amount) }),
+    detail: t('billing.plans.upgradeToday.chargeDetail'),
+  };
 };
 
 // The plan cards of the catalog for one cycle.
