@@ -305,7 +305,7 @@ describe('Assinatura with Stripe', () => {
     it('is not offered in the Teufit Coach build, even to a subscriber', async () => {
       vi.mocked(isNative).mockReturnValue(true);
       const summary = await renderPage();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL));
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL, expect.anything()));
 
       expect(within(summary).getByRole('heading', { name: 'Pro' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: MANAGE_PAYMENT })).not.toBeInTheDocument();

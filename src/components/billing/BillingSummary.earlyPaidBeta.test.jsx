@@ -101,18 +101,18 @@ describe('BillingSummary: BETA trainer who already paid a plan', () => {
       expect(summary).not.toHaveTextContent(/pendente/i);
     });
 
-    it('keeps the pending-change sentence of a paying subscriber with a scheduled downgrade', () => {
+    it('says when the scheduled downgrade of a paying subscriber happens, not that a plan was bought', () => {
       const summary = renderSummary(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', priceAmount: 89.9 }));
 
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
+      expect(within(summary).getByRole('note')).toHaveTextContent('Você continua no Diamond até 04/01/2027. Depois, seu plano muda para o Pro.');
       expect(summary).not.toHaveTextContent(/contratado|começa/);
       expect(factOf('Valor')).toHaveTextContent(/R\$\s89,90 por mês/);
     });
 
-    it('keeps that sentence for a subscriber even when the service sends currentPeriodStart', () => {
+    it('says the same for a subscriber when the service sends currentPeriodStart', () => {
       const summary = renderSummary(makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', currentPeriodStart: '2026-12-04T15:00:00.000Z' }));
 
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
+      expect(within(summary).getByRole('note')).toHaveTextContent('Você continua no Diamond até 04/01/2027. Depois, seu plano muda para o Pro.');
       expect(summary).not.toHaveTextContent(/contratado|começa/);
     });
   });

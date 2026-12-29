@@ -8,18 +8,23 @@ import {
   getCyclePrice,
   getPaymentMethodLabel,
   getPaymentStatusBadge,
+  getPendingPrice,
   getPlanStatusBadge,
   getTierLabel,
   getUsagePercent,
   getUsageTone,
   hasSubscription,
   isBillingEnabled,
+  isChangeNotAllowed,
+  isDowngradeScheduled,
   isPausedByPlan,
   isSubscriber,
+  isUpgradeAwaitingPayment,
   pickRecommendedTier,
 } from './platformPlan';
 import {
   BILLING_NOW,
+  makeApiError,
   makeBetaPlan,
   makeCatalog,
   makeCatalogPlan,
@@ -331,6 +336,111 @@ describe('platformPlan utils', () => {
     it('is false for a roster entry without blockers', () => {
       expect(isPausedByPlan({})).toBe(false);
       expect(isPausedByPlan({ blockers: null })).toBe(false);
+    });
+  });
+
+  describe('isDowngradeScheduled', () => {
+    it.each([
+      ['PRO', 'STARTER'],
+      ['PLATINUM', 'STARTER'],
+      ['DIAMOND', 'PLATINUM'],
+      ['DIAMOND', 'STARTER'],
+    ])('is true for a subscriber going from %s to %s', (tier, pendingTier) => {
+      expect(isDowngradeScheduled(makePlan({ tier, pendingTier }))).toBe(true);
+    });
+
+    it.each([
+      ['nothing is pending', {}],
+      ['the pending tier is higher', { pendingTier: 'DIAMOND' }],
+      ['the pending tier is the current one', { pendingTier: 'PRO' }],
+      ['a legacy PLATINUM moves to PRO, of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }],
+      ['the plan ends at the period end', { pendingTier: 'STARTER', cancelAtPeriodEnd: true }],
+      ['the plan is past due', { pendingTier: 'STARTER', status: 'PAST_DUE' }],
+      ['the plan is on a trial', { pendingTier: 'STARTER', status: 'TRIALING' }],
+      ['there is no payment method', { pendingTier: 'STARTER', paymentMethod: null }],
+      ['the plan was bought during the beta', { tier: 'BETA', pendingTier: 'STARTER' }],
+      ['there is no period end', { pendingTier: 'STARTER', currentPeriodEnd: null }],
+      ['the period end is not a date', { pendingTier: 'STARTER', currentPeriodEnd: 'soon' }],
+    ])('is false when %s', (_label, overrides) => {
+      expect(isDowngradeScheduled(makePlan(overrides))).toBe(false);
+    });
+  });
+
+  describe('isUpgradeAwaitingPayment', () => {
+    it.each([
+      ['STARTER', 'PRO'],
+      ['STARTER', 'DIAMOND'],
+      ['PRO', 'DIAMOND'],
+      ['PLATINUM', 'DIAMOND'],
+    ])('is true for a subscriber going from %s to %s', (tier, pendingTier) => {
+      expect(isUpgradeAwaitingPayment(makePlan({ tier, pendingTier }))).toBe(true);
+    });
+
+    it('does not need a period end', () => {
+      expect(isUpgradeAwaitingPayment(makePlan({ pendingTier: 'DIAMOND', currentPeriodEnd: null }))).toBe(true);
+    });
+
+    it.each([
+      ['nothing is pending', {}],
+      ['the pending tier is lower', { pendingTier: 'STARTER' }],
+      ['the pending tier is the current one', { pendingTier: 'PRO' }],
+      ['a legacy PLATINUM moves to PRO, of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }],
+      ['PRO moves to a legacy PLATINUM, of the same rank', { tier: 'PRO', pendingTier: 'PLATINUM' }],
+      ['the plan ends at the period end', { pendingTier: 'DIAMOND', cancelAtPeriodEnd: true }],
+      ['the plan is past due', { pendingTier: 'DIAMOND', status: 'PAST_DUE' }],
+      ['the plan is on a trial', { pendingTier: 'DIAMOND', status: 'TRIALING' }],
+      ['there is no payment method', { pendingTier: 'DIAMOND', paymentMethod: null }],
+      ['the plan was bought during the beta', { tier: 'BETA', pendingTier: 'PRO' }],
+    ])('is false when %s', (_label, overrides) => {
+      expect(isUpgradeAwaitingPayment(makePlan(overrides))).toBe(false);
+    });
+  });
+
+  describe('isChangeNotAllowed', () => {
+    it('is true for a 409 PLATFORM_PLAN_CHANGE_NOT_ALLOWED', () => {
+      expect(isChangeNotAllowed(makeApiError({ status: 409, error: 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED' }))).toBe(true);
+    });
+
+    it.each([
+      ['another 409', makeApiError({ status: 409, error: 'PLATFORM_PLAN_CHECKOUT_CONFLICT' })],
+      ['the same code with another status', makeApiError({ status: 400, error: 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED' })],
+      ['a 409 without a body', { response: { status: 409 } }],
+      ['a network error without a response', new Error('Network Error')],
+      ['no error', undefined],
+    ])('is false for %s', (_label, error) => {
+      expect(isChangeNotAllowed(error)).toBe(false);
+    });
+  });
+
+  describe('getPendingPrice', () => {
+    const { plans } = makeCatalog({ founder: true });
+
+    it.each([
+      ['monthly', 'STARTER', 'MONTHLY', 19.9],
+      ['yearly', 'STARTER', 'YEARLY', 199],
+      ['discounted monthly', 'PRO', 'MONTHLY', 47.9],
+    ])('gives the %s catalog amount of %s', (_label, pendingTier, billingCycle, amount) => {
+      expect(getPendingPrice(makePlan({ tier: 'DIAMOND', pendingTier, billingCycle }), plans)).toBe(amount);
+    });
+
+    it('gives the amount of a downgrade scheduled before the plan was cancelled, which is what a reactivated plan renews at', () => {
+      expect(getPendingPrice(makePlan({ pendingTier: 'STARTER', cancelAtPeriodEnd: true }), plans)).toBe(19.9);
+    });
+
+    it.each([
+      ['nothing is pending', {}],
+      ['the change is an upgrade', { pendingTier: 'DIAMOND' }],
+    ])('is null when %s', (_label, overrides) => {
+      expect(getPendingPrice(makePlan(overrides), plans)).toBeNull();
+    });
+
+    it.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['empty', []],
+      ['without the pending tier', plans.filter(({ tier }) => tier !== 'STARTER')],
+    ])('is null when the catalog is %s', (_label, catalogPlans) => {
+      expect(getPendingPrice(makePlan({ pendingTier: 'STARTER' }), catalogPlans)).toBeNull();
     });
   });
 });

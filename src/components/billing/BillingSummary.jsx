@@ -1,7 +1,10 @@
 import PropTypes from 'prop-types';
 import Badge from '../ds/Badge';
+import Banner from '../ds/Banner';
 import MetricCard from '../ds/MetricCard';
 import Meter from '../ds/Meter';
+import AwaitingPaymentBanner from './AwaitingPaymentBanner';
+import CancelledPlanBanner from './CancelledPlanBanner';
 import { PlanStatus } from '../../constants/platformPlan';
 import {
   formatCyclePrice,
@@ -16,8 +19,12 @@ import {
   getUsageTone,
   hasBoughtPlanDuringBeta,
   hasSubscription,
+  isCancelledInPeriod,
   isCheckoutDiscardable,
+  isDowngradeScheduled,
+  isUpgradeAwaitingPayment,
 } from '../../utils/platformPlan';
+import { formatCurrencyBRL } from '../../utils/currencyFormat';
 import { t, tf, tCount } from '../../i18n';
 
 // True when the plan has a price of its own to show: a BETA trainer with an unpaid checkout still pays nothing, so the price of that checkout is not theirs.
@@ -35,11 +42,14 @@ const getPriceText = (plan) => {
   return freeForNow || plan.tier === 'FREE' ? t('billing.summary.free') : '-';
 };
 
-// When the next charge happens, or what replaces it: overdue date, end of a cancelled plan, no charge.
-const getNextChargeText = (plan) => {
+// When the next charge happens (and its amount, when a scheduled downgrade changes it), or what replaces it: overdue date, end of a cancelled plan, no charge.
+const getNextChargeText = (plan, pendingPrice) => {
   const periodEnd = plan.currentPeriodEnd ? formatPlanDate(plan.currentPeriodEnd) : null;
   if (plan.status === PlanStatus.PAST_DUE && periodEnd) return tf('billing.summary.overdueSince', { date: periodEnd });
   if (plan.cancelAtPeriodEnd && periodEnd) return tf('billing.summary.endsAt', { date: periodEnd });
+  if (isDowngradeScheduled(plan) && typeof pendingPrice === 'number') {
+    return tf('billing.summary.nextChargeAmount', { amount: formatCurrencyBRL(pendingPrice), date: periodEnd });
+  }
   if (hasSubscription(plan) && periodEnd) return periodEnd;
   if (plan.tier === 'BETA') return t('billing.summary.noChargeBeta');
   return plan.status === PlanStatus.TRIALING ? t('billing.summary.noChargeTrial') : t('billing.summary.noCharge');
@@ -54,6 +64,30 @@ const getPendingText = (plan) => {
   return date
     ? tf('billing.summary.boughtStartsOn', { plan: planName, date })
     : tf('billing.summary.boughtStartsAfterBeta', { plan: planName });
+};
+
+// What a scheduled downgrade means: the current plan until the renewal, then the next one and its price when known.
+const getDowngradeText = (plan, pendingPrice) => {
+  const names = {
+    plan: getTierLabel(plan.tier),
+    next: getTierLabel(plan.pendingTier),
+    date: formatPlanDate(plan.currentPeriodEnd),
+  };
+  if (typeof pendingPrice !== 'number') return tf('billing.summary.downgradeScheduled', names);
+  return tf('billing.summary.downgradeScheduledPrice', { ...names, price: formatCyclePrice(pendingPrice, plan.billingCycle) });
+};
+
+// Notice of what comes next: a banner for a cancelled plan still running (ahead of any other), a scheduled downgrade or an upgrade waiting for payment, a plain sentence for the other pending changes, nothing without one.
+const PendingNotice = ({ plan, pendingPrice, onPayInvoice, managingPayment, onReactivate, reactivating }) => {
+  if (isCancelledInPeriod(plan)) {
+    return <CancelledPlanBanner plan={plan} pendingPrice={pendingPrice} onReactivate={onReactivate} reactivating={reactivating} />;
+  }
+  if (isDowngradeScheduled(plan)) return <Banner tone="info">{getDowngradeText(plan, pendingPrice)}</Banner>;
+  if (isUpgradeAwaitingPayment(plan)) {
+    return <AwaitingPaymentBanner plan={plan} onPayInvoice={onPayInvoice} busy={managingPayment} />;
+  }
+  const text = getPendingText(plan);
+  return text && <p className="billing-section__text type-body">{text}</p>;
 };
 
 // One labelled fact of the plan (price, next charge, payment method).
@@ -144,6 +178,15 @@ const planShape = PropTypes.shape({
   paymentMethod: PropTypes.object,
 });
 
+PendingNotice.propTypes = {
+  plan: planShape.isRequired,
+  pendingPrice: PropTypes.number,
+  onPayInvoice: PropTypes.func,
+  managingPayment: PropTypes.bool,
+  onReactivate: PropTypes.func,
+  reactivating: PropTypes.bool,
+};
+
 PlanUsage.propTypes = {
   plan: planShape.isRequired,
   onChooseActive: PropTypes.func.isRequired,
@@ -176,10 +219,21 @@ SummaryActions.propTypes = {
   cancelLabel: PropTypes.string,
 };
 
-// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled). `onManagePayment` is given only to a subscriber who can open the payment portal.
-const BillingSummary = ({ plan, onCancel, cancelLabel, onManagePayment, managingPayment = false, onChooseActive, choosing }) => {
+// "Seu plano" section: plan name, status and founder tag, what is paid and when, the payment method and the usage meters. `onCancel` is given only when the subscription can be cancelled here; `cancelLabel` names that button (an unpaid pending checkout is discarded, not cancelled). `onManagePayment` is given only to a subscriber who can open the payment portal. `pendingPrice` is what a scheduled downgrade will cost per cycle, when known. `onPayInvoice` pays the open invoice of an upgrade (the portal by default). `onReactivate` undoes a cancellation (`reactivating` while it runs) and is left out where purchases are hidden.
+const BillingSummary = ({
+  plan,
+  pendingPrice,
+  onCancel,
+  cancelLabel,
+  onManagePayment,
+  managingPayment = false,
+  onPayInvoice = onManagePayment,
+  onReactivate,
+  reactivating = false,
+  onChooseActive,
+  choosing,
+}) => {
   const status = getPlanStatusBadge(plan.status);
-  const pendingText = getPendingText(plan);
   return (
     <section className="section-card billing-section" aria-label={t('billing.summary.aria')}>
       <div className="billing-summary__head">
@@ -195,10 +249,17 @@ const BillingSummary = ({ plan, onCancel, cancelLabel, onManagePayment, managing
           cancelLabel={cancelLabel}
         />
       </div>
-      {pendingText && <p className="billing-section__text type-body">{pendingText}</p>}
+      <PendingNotice
+        plan={plan}
+        pendingPrice={pendingPrice}
+        onPayInvoice={onPayInvoice}
+        managingPayment={managingPayment}
+        onReactivate={onReactivate}
+        reactivating={reactivating}
+      />
       <dl className="billing-summary__facts">
         <Fact label={t('billing.summary.price')} value={getPriceText(plan)} />
-        <Fact label={t('billing.summary.nextCharge')} value={getNextChargeText(plan)} />
+        <Fact label={t('billing.summary.nextCharge')} value={getNextChargeText(plan, pendingPrice)} />
         <Fact label={t('billing.summary.method')} value={getPaymentMethodLabel(plan.paymentMethod?.billingType)} />
       </dl>
       <PlanUsage plan={plan} onChooseActive={onChooseActive} choosing={choosing} />
@@ -208,10 +269,14 @@ const BillingSummary = ({ plan, onCancel, cancelLabel, onManagePayment, managing
 
 BillingSummary.propTypes = {
   plan: planShape.isRequired,
+  pendingPrice: PropTypes.number,
   onCancel: PropTypes.func,
   cancelLabel: PropTypes.string,
   onManagePayment: PropTypes.func,
   managingPayment: PropTypes.bool,
+  onPayInvoice: PropTypes.func,
+  onReactivate: PropTypes.func,
+  reactivating: PropTypes.bool,
   onChooseActive: PropTypes.func.isRequired,
   choosing: PropTypes.bool.isRequired,
 };

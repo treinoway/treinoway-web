@@ -174,13 +174,13 @@ describe('BillingPlans: BETA trainer who already paid a plan', () => {
 
       expect(cardOf('Diamond')).toHaveClass(DS.PlanCard, DS.CurrentPlanCard);
       expect(cardOf('Pro')).not.toHaveClass(DS.CurrentPlanCard);
-      expect(within(cardOf('Pro')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(within(cardOf('Pro')).getByText('Começa em 04/01/2027')).toHaveClass(DS.Badge, 'badge--brand');
       ['Starter', 'Pro'].forEach((name) => {
         expect(within(cardOf(name)).getByRole('button', { name: `Mudar para ${name}` })).toBeDisabled();
       });
       expect(within(section).queryByText(ANY_CHANGE_LATER)).not.toBeInTheDocument();
       expect(within(section).queryByText(BOUGHT_LABEL)).not.toBeInTheDocument();
-      expect(within(section).queryByText(/^Começa /)).not.toBeInTheDocument();
+      expect(within(section).getAllByText(/^Começa /)).toHaveLength(1);
 
       await user.click(within(cardOf('Diamond')).getByRole('button', { name: 'Manter Diamond' }));
 
