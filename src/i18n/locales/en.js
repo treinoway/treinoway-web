@@ -702,6 +702,8 @@ const en = {
     plans: {
       title: 'Plans',
       founderIntro: 'Founder price: {percent}% off from Pro up, for as long as you stay subscribed.',
+      founderOfferIntro:
+        "Founder price on your first subscription: {percent}% off from Pro up, for as long as you stay subscribed. If you start on Starter, you won't get this discount later.",
       intro: 'No lock-in. Cancel whenever you want.',
       loadError: 'Could not load the plans.',
       studentsUpTo: { one: 'Up to {n} active student', other: 'Up to {n} active students' },
@@ -743,7 +745,7 @@ const en = {
       message:
         'Cancel subscription? You stay on {plan} until {date}. After that the account moves to Free and no data is deleted.',
       messageNoDate: 'Cancel the {plan} subscription? The account moves to Free and no data is deleted.',
-      founderRule: 'The Founder price is lost after {days} days without a subscription.',
+      founderRule: 'If you cancel, you lose the Founder price. If you subscribe again, you pay the full price.',
       keep: 'Keep subscription',
       confirm: 'Cancel subscription',
       success: 'Subscription canceled.',

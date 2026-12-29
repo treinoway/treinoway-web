@@ -1636,6 +1636,8 @@ const ptBR = {
       title: "Planos",
       founderIntro:
         "Preço de Fundador: {percent}% de desconto do Pro em diante, enquanto você for assinante.",
+      founderOfferIntro:
+        "Preço de Fundador na primeira assinatura: {percent}% de desconto do Pro em diante, enquanto você for assinante. Quem começa pelo Starter não tem esse desconto depois.",
       intro: "Sem fidelidade. Cancele quando quiser.",
       loadError: "Não foi possível carregar os planos.",
       studentsUpTo: { one: "Até {n} aluno ativo", other: "Até {n} alunos ativos" },
@@ -1678,7 +1680,7 @@ const ptBR = {
         "Cancelar assinatura? Você continua no {plan} até {date}. Depois disso a conta vai para o Grátis e nenhum dado é apagado.",
       messageNoDate:
         "Cancelar a assinatura do {plan}? A conta vai para o Grátis e nenhum dado é apagado.",
-      founderRule: "O preço de Fundador é perdido após {days} dias sem assinatura.",
+      founderRule: "Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.",
       keep: "Manter assinatura",
       confirm: "Cancelar assinatura",
       success: "Assinatura cancelada.",

@@ -11,6 +11,8 @@ import {
 
 const DS = { Badge: 'badge', Banner: 'ds-banner', PlanCard: 'plan-card', Segmented: 'segmented' };
 const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
+const NO_LOCK_IN = 'Sem fidelidade. Cancele quando quiser.';
+const FOUNDER_IN_USE = 'Preço de Fundador: 40% de desconto do Pro em diante, enquanto você for assinante.';
 
 // Load state of the catalog as the page hands it over.
 const loaded = (catalog = makeCatalog({ founder: true })) => ({ data: catalog, error: null, reload: vi.fn() });
@@ -93,18 +95,31 @@ describe('BillingPlans', () => {
   });
 
   describe('intro', () => {
-    it('announces the founder discount to a founder', () => {
-      const { section } = renderPlans({ plan: makeBetaPlan() });
+    it('offers the founder price on the first subscription, and warns about Starter, to an eligible trainer not using it yet', () => {
+      renderPlans({ plan: makeBetaPlan() });
 
-      expect(section).toHaveTextContent('Preço de Fundador: 40% de desconto do Pro em diante, enquanto você for assinante.');
-      expect(section).not.toHaveTextContent('Sem fidelidade. Cancele quando quiser.');
+      expect(screen.getByText('Preço de Fundador na primeira assinatura: 40% de desconto do Pro em diante, enquanto você for assinante. Quem começa pelo Starter não tem esse desconto depois.')).toBeInTheDocument();
+      expect(screen.queryByText(FOUNDER_IN_USE)).not.toBeInTheDocument();
+      expect(screen.queryByText(NO_LOCK_IN)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['still eligible', true],
+      ['no longer eligible', false],
+    ])('keeps the plain founder intro for a founder price in use, %s (regression guard)', (_label, eligible) => {
+      const founder = { eligible, active: true, discountPercent: 40, expiresAt: null };
+      const { section } = renderPlans({ plan: makePlan({ founder }) });
+
+      expect(screen.getByText(FOUNDER_IN_USE)).toBeInTheDocument();
+      expect(section).not.toHaveTextContent('primeira assinatura');
+      expect(section).not.toHaveTextContent(NO_LOCK_IN);
     });
 
     it('uses the discount the service gives', () => {
       const founder = { eligible: true, active: false, discountPercent: 25, expiresAt: null };
       const { section } = renderPlans({ plan: makeBetaPlan({ founder }) });
 
-      expect(section).toHaveTextContent('Preço de Fundador: 25% de desconto');
+      expect(section).toHaveTextContent('Preço de Fundador na primeira assinatura: 25% de desconto do Pro em diante');
     });
 
     it('says there is no lock-in to a trainer without the founder right', () => {
