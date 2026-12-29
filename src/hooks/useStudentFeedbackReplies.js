@@ -4,7 +4,7 @@ import { CollaborationArea } from '../constants/collaboration';
 import { useCollaboration } from '../contexts/CollaborationContext';
 import { useToast } from '../contexts/ToastContext';
 import { t, translateError } from '../i18n';
-import { applyFeedbackReply } from '../utils/studentFeedback';
+import { refreshStudentFeedbackUnreadCount } from './useStudentFeedbackUnreadCount';
 
 // Copy of the forms without the one of the given feedback
 const withoutForm = (forms, id) => Object.fromEntries(Object.entries(forms).filter(([key]) => key !== id));
@@ -23,17 +23,18 @@ const useReplyForms = () => {
   return { openId, forms, open: setOpenId, patch, discard };
 };
 
-// Saves replies: applies what the service answered to the history and drops the form; a failure keeps the draft
-const useSaveReply = (setHistory, { patch, discard }) => {
+// Saves replies: hands what the service answered to `applyReply`, drops the form and, when the reply marked the feedback as read, refreshes the unread count; a failure keeps the draft
+const useSaveReply = (applyReply, { patch, discard }) => {
   const { showToast } = useToast();
 
   return async (feedback, text) => {
     patch(feedback.id, { saving: true });
     try {
       const saved = await saveStudentFeedbackReply(feedback.id, text.trim());
-      setHistory((history) => applyFeedbackReply(history, saved));
+      applyReply(saved);
       discard(feedback.id);
       showToast(t(`studentFeedback.history.reply.${feedback.trainerReply ? 'saved' : 'sent'}`), 'success');
+      if (!feedback.readAt) refreshStudentFeedbackUnreadCount();
     } catch (err) {
       patch(feedback.id, { saving: false });
       showToast(err.userMessage || translateError(err), 'error');
@@ -42,10 +43,10 @@ const useSaveReply = (setHistory, { patch, discard }) => {
 };
 
 // Replies of the history page: answers the editor of a feedback (state and actions of its form), or undefined when the user may only read
-const useStudentFeedbackReplies = (setHistory) => {
+const useStudentFeedbackReplies = (applyReply) => {
   const canEdit = useCollaboration().can(CollaborationArea.FEEDBACKS, 'edit');
   const forms = useReplyForms();
-  const save = useSaveReply(setHistory, forms);
+  const save = useSaveReply(applyReply, forms);
 
   const editorOf = (feedback) => {
     const { draft, saving = false } = forms.forms[feedback.id] ?? {};

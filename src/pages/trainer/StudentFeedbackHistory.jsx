@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Send } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
-import { getStudentFeedbackHistory, sendAdhocStudentFeedback } from '../../api/studentFeedback';
+import { sendAdhocStudentFeedback } from '../../api/studentFeedback';
 import Banner from '../../components/ds/Banner';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import AutoSendStatus from '../../components/studentFeedback/AutoSendStatus';
@@ -14,9 +14,9 @@ import HistoryEmptyState from '../../components/studentFeedback/HistoryEmptyStat
 import LatestFeedback from '../../components/studentFeedback/LatestFeedback';
 import OpenAnswers from '../../components/studentFeedback/OpenAnswers';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
-import useLoadResource from '../../hooks/useLoadResource';
 import usePhotoLoadRecovery from '../../hooks/usePhotoLoadRecovery';
 import useStudentFeedbackConfig from '../../hooks/useStudentFeedbackConfig';
+import useStudentFeedbackHistory from '../../hooks/useStudentFeedbackHistory';
 import useStudentFeedbackReplies from '../../hooks/useStudentFeedbackReplies';
 import { useStudentFeedbackTemplateOptions } from '../../hooks/useStudentFeedbackTemplates';
 import { formatDayCount, isAnsweredFeedback, latestAnsweredPair, studentCallNameOf, studentTitleNameOf } from '../../utils/studentFeedback';
@@ -197,11 +197,11 @@ const StudentFeedbackHistory = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { data, loading, error, setData, reload } = useLoadResource(() => getStudentFeedbackHistory(id), id, {
+  const { data, loading, error, reload, applyReply } = useStudentFeedbackHistory(id, {
     onSilentError: (message) => showToast(message, 'error'),
   });
   const adhoc = useAdhocSend(id, reload);
-  const replyEditorOf = useStudentFeedbackReplies(setData);
+  const replyEditorOf = useStudentFeedbackReplies(applyReply);
   // why: the signed URL of a photo lasts one hour, so the first photo that fails to load refreshes the history once, without the loading screen
   const photoRecovery = usePhotoLoadRecovery(() => reload({ silent: true }));
   const handleBack = () => navigate(`/trainer/students/${id}`);
