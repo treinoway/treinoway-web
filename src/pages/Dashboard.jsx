@@ -23,6 +23,7 @@ import usePendingCollaborationInvites from '../hooks/usePendingCollaborationInvi
 import usePhoneReminder from '../hooks/usePhoneReminder';
 import formatHeroDateLabel from '../utils/formatHeroDate';
 import getGreeting from '../utils/getGreeting';
+import { trackTrainerAccountCreated } from '../lib/conversions';
 
 const SKIP_STORAGE_KEY = 'treinoway.skipNoStudentsWarning';
 const PHONE_REMINDER_ROUTE = '/profile?edit=1&focus=missing';
@@ -126,6 +127,7 @@ const Dashboard = () => {
       const newRefreshToken = response.data.refreshToken;
 
       updateTokens(newAccessToken, newRefreshToken);
+      trackTrainerAccountCreated();
 
       showToast('Conta de treinador ativada.', 'success');
 

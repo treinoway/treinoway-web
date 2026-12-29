@@ -2,6 +2,9 @@ import { act, renderHook } from '../test/test-utils';
 import useProfessionActivation from './useProfessionActivation';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../api/axios';
+import { trackTrainerAccountCreated } from '../lib/conversions';
+
+vi.mock('../lib/conversions', () => ({ trackTrainerAccountCreated: vi.fn(), trackFirstTrainingSent: vi.fn() }));
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 
@@ -46,7 +49,17 @@ describe('useProfessionActivation', () => {
     expect(vi.mocked(api.patch).mock.calls.map(([url]) => url)).toEqual(['/become-trainer']);
     expect(mockUpdateTokens).toHaveBeenCalledWith('trainer-access', 'trainer-refresh');
     expect(mockRefreshUser).toHaveBeenCalledTimes(1);
+    expect(trackTrainerAccountCreated).toHaveBeenCalledTimes(1);
     expect(result.current.activating).toBe(false);
+  });
+
+  it('does not count a nutritionist-only account as a trainer account', async () => {
+    vi.mocked(api.patch).mockResolvedValue({ data: TRAINER_TOKENS });
+    const { result } = renderHook(() => useProfessionActivation());
+
+    await runActivate(result, { training: false, nutrition: true });
+
+    expect(trackTrainerAccountCreated).not.toHaveBeenCalled();
   });
 
   it('rejects without reloading the user when the first call fails', async () => {
@@ -59,6 +72,7 @@ describe('useProfessionActivation', () => {
     expect(failure).toBe(error);
     expect(vi.mocked(api.patch).mock.calls.map(([url]) => url)).toEqual(['/become-trainer']);
     expect(mockUpdateTokens).not.toHaveBeenCalled();
+    expect(trackTrainerAccountCreated).not.toHaveBeenCalled();
     expect(mockRefreshUser).not.toHaveBeenCalled();
     expect(result.current.activating).toBe(false);
   });

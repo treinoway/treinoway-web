@@ -14,8 +14,11 @@ vi.mock('../contexts/ToastContext', () => ({
   useToast: vi.fn(),
 }));
 
+vi.mock('../lib/conversions', () => ({ trackTrainerAccountCreated: vi.fn(), trackFirstTrainingSent: vi.fn() }));
+
 import api from '../api/axios';
 import { useToast } from '../contexts/ToastContext';
+import { trackFirstTrainingSent } from '../lib/conversions';
 import useProtocolBuilder from './useProtocolBuilder';
 
 const mockShowToast = vi.fn();
@@ -465,6 +468,7 @@ describe('useProtocolBuilder — saveRoutine (single bulk request)', () => {
 
     // Exactly one request — the bulk endpoint.
     expect(api.post).toHaveBeenCalledTimes(1);
+    expect(trackFirstTrainingSent).toHaveBeenCalledTimes(1);
     const [url, payload] = api.post.mock.calls[0];
     expect(url).toBe('/trainer/protocols/with-trainings');
 
@@ -527,6 +531,18 @@ describe('useProtocolBuilder — saveRoutine (single bulk request)', () => {
     });
     // No legacy from-template endpoint is ever hit.
     expect(api.post).not.toHaveBeenCalledWith('/trainer/exercises/from-template', expect.anything());
+  });
+
+  it('does not report a sent routine when the save fails', async () => {
+    api.post.mockRejectedValue(new Error('fail'));
+    const { result } = renderHook(() => useProtocolBuilder('student-1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.saveRoutine({ name: 'X', assigneeId: 'student-1', startDate: '2026-05-01' }, []).catch(() => {});
+    });
+
+    expect(trackFirstTrainingSent).not.toHaveBeenCalled();
   });
 
   it('forwards a training library template FK as trainingTemplateId', async () => {

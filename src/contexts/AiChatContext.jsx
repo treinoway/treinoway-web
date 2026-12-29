@@ -8,6 +8,7 @@ import { t, translateError } from '../i18n';
 import { EMAIL_VERIFICATION_REQUIRED_CODE } from '../constants/emailVerification';
 import { isEmailVerificationRequired } from '../lib/emailVerificationGate';
 import { AI_PLAN_ERROR_CODES } from '../constants/platformPlan';
+import { trackFirstTrainingSent } from '../lib/conversions';
 
 const AiChatContext = createContext(null);
 
@@ -67,6 +68,12 @@ const buildChatError = (error, retryText) => {
   };
 };
 
+// iArnold tool that applies a routine from the library to a student.
+const SEND_ROUTINE_TOOL = 'import_from_template';
+
+// True when the turn sent a routine to a student.
+const hasSentRoutine = (actions) => Boolean(actions?.some(({ tool, success }) => tool === SEND_ROUTINE_TOOL && success));
+
 // Creates the handlers of one chat turn; every handler is a no-op once the turn is no longer current.
 const createTurnHandlers = ({ text, isCurrent, finish, setters }) => {
   const { setMessages, setStatusMessage, setChatError, setConversationId, setHasNewResponse } = setters;
@@ -85,6 +92,7 @@ const createTurnHandlers = ({ text, isCurrent, finish, setters }) => {
     setMessages((prev) => prev.map((message) => (message.isStreaming ? reply : message)));
     setConversationId(data.conversationId);
     setHasNewResponse(true);
+    if (hasSentRoutine(data.actionsExecuted)) trackFirstTrainingSent();
     finish();
   };
 

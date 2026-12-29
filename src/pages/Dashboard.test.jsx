@@ -7,6 +7,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../api/axios';
 import getGreeting from '../utils/getGreeting';
+import { trackTrainerAccountCreated } from '../lib/conversions';
+
+vi.mock('../lib/conversions', () => ({ trackTrainerAccountCreated: vi.fn(), trackFirstTrainingSent: vi.fn() }));
 
 const ACTIVE_MODE_KEY = 'treinoway.activeMode';
 const ME_URL = '/me?include=trainerOnboarding,address';
@@ -337,6 +340,7 @@ describe('Dashboard', () => {
       await waitFor(() => {
         expect(api.patch).toHaveBeenCalledWith('/become-trainer');
         expect(mockShowToast).toHaveBeenCalledWith('Conta de treinador ativada.', 'success');
+        expect(trackTrainerAccountCreated).toHaveBeenCalledTimes(1);
       });
     });
   });
