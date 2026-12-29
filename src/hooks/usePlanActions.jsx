@@ -120,13 +120,19 @@ const describeChange = (result, planName) => {
   return tf('billing.change.scheduled', { plan: planName, date: formatPlanDate(result.effectiveAt) });
 };
 
-// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; everything else ends in a toast and `onDone`. `onPreview(tier, preview)` receives each preview the change dialog loads.
+// True when the answer of a change says it was applied at once and charged to the card.
+const isChargedUpgrade = (result) => !result.pendingTier && Number.isFinite(result.amount) && result.amount > 0;
+
+// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; an upgrade charged at once ends in `onDone` and `chargedUpgrade` (`{ tier, amount }`, until dismissed or another action starts); everything else ends in a toast and `onDone`. `onPreview(tier, preview)` receives each preview the change dialog loads.
 const usePlanActions = ({ plan, onDone, onPreview }) => {
   const { showToast } = useToast();
   const { dialogProps, requestConfirm } = useConfirmDialog();
   const [keeping, setKeeping] = useState(false);
   const [changeRequest, setChangeRequest] = useState(null);
+  const [chargedUpgrade, setChargedUpgrade] = useState(null);
   const changeSequenceRef = useRef(0);
+
+  const dismissChargedUpgrade = () => setChargedUpgrade(null);
 
   const applyCancel = async (outcome) => {
     try {
@@ -140,6 +146,7 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
   };
 
   const requestCancel = () => {
+    dismissChargedUpgrade();
     setChangeRequest(null);
     const { outcome, ...dialog } = buildCancelDialog(plan);
     requestConfirm({ ...dialog, busyLabel: t('billing.loading'), onConfirm: () => applyCancel(outcome) });
@@ -149,6 +156,12 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
     const result = await changePlan(tier);
     if (result.checkoutUrl) {
       window.location.assign(result.checkoutUrl);
+      return;
+    }
+    if (isChargedUpgrade(result)) {
+      // why: the card was charged even if the refresh fails, so a rejected onDone must not hide it.
+      await Promise.allSettled([onDone()]);
+      setChargedUpgrade({ tier: result.tier, amount: result.amount });
       return;
     }
     showToast(describeChange(result, getTierLabel(tier)), 'success');
@@ -168,6 +181,7 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
   };
 
   const requestChange = (tier) => {
+    dismissChargedUpgrade();
     changeSequenceRef.current += 1;
     setChangeRequest({ tier, loading: true, preview: null });
     requestConfirm({
@@ -183,6 +197,7 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
 
   // why: asking for the tier already in use is how the service undoes a pending change; nothing is lost, so no dialog.
   const keepPlan = async () => {
+    dismissChargedUpgrade();
     setKeeping(true);
     try {
       await changePlan(plan.tier);
@@ -195,7 +210,7 @@ const usePlanActions = ({ plan, onDone, onPreview }) => {
     }
   };
 
-  return { dialogProps: shownDialogProps, requestCancel, requestChange, keepPlan, keeping };
+  return { dialogProps: shownDialogProps, requestCancel, requestChange, keepPlan, keeping, chargedUpgrade, dismissChargedUpgrade };
 };
 
 export default usePlanActions;

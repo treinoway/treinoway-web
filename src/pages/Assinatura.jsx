@@ -9,6 +9,7 @@ import BillingSummary from '../components/billing/BillingSummary';
 import BillingPlans from '../components/billing/BillingPlans';
 import BillingCharges from '../components/billing/BillingCharges';
 import CheckoutModal from '../components/billing/CheckoutModal';
+import UpgradeChargedBanner from '../components/billing/UpgradeChargedBanner';
 import ActiveStudentsModal from '../components/billing/ActiveStudentsModal';
 import useBillingData from '../hooks/useBillingData';
 import usePlanActions from '../hooks/usePlanActions';
@@ -54,6 +55,8 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   // why: a plan bought during the beta has its first invoice paid, so it is cancelled like a subscription, never discarded like an unpaid checkout.
   const cancelLabel = isCheckoutDiscardable(plan) ? t('billing.summary.discard') : undefined;
   const chargeDeferred = isChargeDeferred(plan);
+  // why: the banner takes the focus when it mounts, so it waits for the dialog to close and give the focus back.
+  const chargedUpgrade = actions.dialogProps ? null : actions.chargedUpgrade;
 
   const handleCheckoutCreated = () => {
     setCheckout(null);
@@ -63,6 +66,7 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   return (
     <div className="billing-page">
       <BillingHeader />
+      {chargedUpgrade && <UpgradeChargedBanner {...chargedUpgrade} onDismiss={actions.dismissChargedUpgrade} />}
       {confirming && <Banner>{t('billing.checkoutReturn.confirming')}</Banner>}
       <BillingSummary
         plan={plan}
