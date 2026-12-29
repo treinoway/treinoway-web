@@ -15,6 +15,9 @@ import {
   makeApiError,
   pinBillingClock,
   RAW_SERVER_MESSAGE,
+  STRIPE_CHECKOUT_URL,
+  STRIPE_INVOICE_URL,
+  stubLocationAssign,
 } from '../test/platformPlanFixtures';
 
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
@@ -35,9 +38,6 @@ const CANCEL_URL = '/trainer/platform-plan/cancel';
 const STUDENTS_URL = '/trainer/students';
 
 const DS = { Modal: 'ds-modal', ConfirmDialog: 'ds-dialog', Banner: 'ds-banner', Badge: 'badge' };
-const VALID_CPF_TYPED = '529.982.247-25';
-const PIX_CODE = '00020126580014br.gov.bcb.pix0136teufit-exemplo';
-const CARD_PAGE = 'https://asaas.example/i/upgrade-1';
 const NO_LINKS = { checkoutUrl: null, qrCode: null, pixCopyPaste: null };
 
 const ROSTER = [
@@ -48,6 +48,7 @@ const ROSTER = [
 let server;
 let showToast;
 let refreshUser;
+let assign;
 
 // Answers the GETs of the page from the `server` state of the current test; an Error in a slot rejects that request.
 const routeApi = () => {
@@ -84,12 +85,11 @@ const changeTo = async (user, name) => {
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mudar de plano' }));
 };
 
-// Opens the checkout of a plan, fills the tax id and continues.
+// Opens the checkout of a plan and presses "Ir para pagamento".
 const checkoutOf = async (user, name) => {
   await user.click(within(await findCard(name)).getByRole('button', { name: `Assinar ${name}` }));
   const dialog = screen.getByRole('dialog', { name: `Assinar ${name}` });
-  await user.type(within(dialog).getByLabelText('CPF ou CNPJ'), VALID_CPF_TYPED);
-  await user.click(within(dialog).getByRole('button', { name: 'Continuar' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Ir para pagamento' }));
 };
 
 describe('Assinatura extras', () => {
@@ -106,6 +106,7 @@ describe('Assinatura extras', () => {
       refreshUser,
     });
     vi.mocked(isNative).mockReturnValue(false);
+    assign = stubLocationAssign();
     server = {
       plan: makePlan(),
       catalog: makeCatalog({ founder: true }),
@@ -119,6 +120,7 @@ describe('Assinatura extras', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   describe('change plan', () => {
@@ -160,80 +162,44 @@ describe('Assinatura extras', () => {
       expect(showToast).not.toHaveBeenCalled();
     });
 
-    it('posts the tier and opens the payment Modal with the Pix code of the prorated charge', async () => {
+    it('posts the tier and sends the browser to the Stripe page when the upgrade answers with a checkoutUrl', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: STRIPE_INVOICE_URL, amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
 
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-      expect(modal).toHaveClass(DS.Modal);
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE_INVOICE_URL));
+      expect(assign).toHaveBeenCalledTimes(1);
       expect(api.post).toHaveBeenCalledTimes(1);
       expect(api.post).toHaveBeenCalledWith(CHANGE_URL, { tier: 'DIAMOND' });
-      expect(within(modal).getByRole('textbox', { name: 'Pix copia e cola' })).toHaveValue(PIX_CODE);
-      expect(modal).toHaveTextContent(/Valor: R\$\s12,34/);
-      expect(within(modal).queryByRole('link', { name: 'Abrir página de pagamento' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(showToast).not.toHaveBeenCalled();
     });
 
-    it('opens the payment Modal with the link to the hosted page for a card charge', async () => {
+    it('opens no payment Modal after an upgrade: no Pix code, no link, no "Já paguei"', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: CARD_PAGE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, checkoutUrl: STRIPE_INVOICE_URL, amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
 
-      const modal = await screen.findByRole('dialog', { name: 'Pague com cartão' });
-      const link = within(modal).getByRole('link', { name: 'Abrir página de pagamento' });
-      expect(link).toHaveAttribute('href', CARD_PAGE);
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(within(modal).queryByRole('textbox')).not.toBeInTheDocument();
-    });
-
-    it('closes the payment Modal from its secondary "Já paguei" button', async () => {
-      const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
-      await renderPage();
-      await changeTo(user, 'Diamond');
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-
-      const done = within(modal).getByRole('button', { name: 'Já paguei' });
-      expect(done).toHaveClass('btn', 'btn--secondary');
-      await user.click(done);
-
+      await waitFor(() => expect(assign).toHaveBeenCalled());
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Já paguei' })).not.toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/pix|asaas/i);
     });
 
-    it('closes the payment Modal from the "Fechar" icon button too', async () => {
+    it('ends in the toast, never a payment Modal, when an upgrade answer carries old Pix fields but no checkoutUrl', async () => {
       const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
+      api.post.mockResolvedValue({ data: { tier: 'DIAMOND', pendingTier: null, ...NO_LINKS, pixCopyPaste: '00020126580014br.gov.bcb.pix', amount: 12.34 } });
       await renderPage();
+
       await changeTo(user, 'Diamond');
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
 
-      await user.click(within(modal).getByRole('button', { name: 'Fechar' }));
-
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Plano alterado para Diamond.', 'success'));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-
-    it('reads plan and charges again and refreshes the signed-in user after an upgrade with a charge', async () => {
-      const user = userEvent.setup();
-      api.post.mockResolvedValue({ data: { tier: 'PRO', pendingTier: 'DIAMOND', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 12.34 } });
-      await renderPage();
-      await findCard('Diamond');
-      await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(1));
-      server.plan = makePlan({ pendingTier: 'DIAMOND' });
-
-      await changeTo(user, 'Diamond');
-
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
-      expect(getCount(CATALOG_URL)).toBe(1);
-      expect(refreshUser).toHaveBeenCalledTimes(1);
-      expect(await within(await findCard('Diamond')).findByText('Mudança pendente')).toBeInTheDocument();
+      expect(assign).not.toHaveBeenCalled();
     });
 
     it('confirms a scheduled downgrade with the date in a success toast, with no payment Modal, and refreshes', async () => {
@@ -325,62 +291,20 @@ describe('Assinatura extras', () => {
   });
 
   describe('checkout', () => {
-    it('says "Assinatura registrada", with a "Fechar" button and no "Já paguei", when the charge is not created yet', async () => {
+    it('posts the card checkout and sends the browser to the Stripe Checkout URL, with no payment Modal', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, amount: 47.9, dueDate: '2027-03-30', firstChargeDate: '2027-03-30', billingCycle: 'MONTHLY' },
+        data: { subscriptionId: 'sub-1', ...NO_LINKS, checkoutUrl: STRIPE_CHECKOUT_URL, amount: 47.9, firstChargeDate: '2027-03-30', billingCycle: 'MONTHLY', checkoutPending: true },
       });
       await renderPage({ plan: makeBetaPlan(), payments: [] });
 
       await checkoutOf(user, 'Pro');
 
-      const modal = await screen.findByRole('dialog', { name: 'Assinatura registrada' });
-      expect(modal).toHaveClass(DS.Modal);
-      expect(modal).toHaveTextContent('A cobrança ainda não foi gerada. Ela aparece nesta página quando estiver disponível.');
-      expect(modal).toHaveTextContent('Primeira cobrança em 30/03/2027');
-      expect(within(modal).queryByRole('textbox')).not.toBeInTheDocument();
-      expect(within(modal).queryByRole('link')).not.toBeInTheDocument();
-      const footerButtons = within(modal).getAllByRole('button').filter((button) => button.textContent.trim() !== '');
-      expect(footerButtons).toHaveLength(1);
-      expect(footerButtons[0]).toHaveTextContent(/^Fechar$/);
-      expect(footerButtons[0]).toHaveClass('btn', 'btn--secondary');
-      expect(within(modal).queryByRole('button', { name: 'Já paguei' })).not.toBeInTheDocument();
-    });
-
-    it('reads plan and charges again and refreshes the signed-in user when the checkout closes after a charge was created', async () => {
-      const user = userEvent.setup();
-      api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 47.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
-      });
-      await renderPage({ plan: makeBetaPlan(), payments: [] });
-      await checkoutOf(user, 'Pro');
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-      expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, expect.objectContaining({ tier: 'PRO' }));
-      expect(getCount(PLAN_URL)).toBe(1);
-      server.plan = makeBetaPlan({ paymentMethod: { billingType: 'PIX' } });
-
-      await user.click(within(modal).getByRole('button', { name: 'Já paguei' }));
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
-      expect(refreshUser).toHaveBeenCalledTimes(1);
-      expect(await screen.findByText('Pix')).toBeInTheDocument();
-    });
-
-    it('refreshes too when the checkout with a charge is closed from the "Fechar" icon button', async () => {
-      const user = userEvent.setup();
-      api.post.mockResolvedValue({
-        data: { subscriptionId: 'sub-1', ...NO_LINKS, pixCopyPaste: PIX_CODE, amount: 47.9, dueDate: '2026-12-04', firstChargeDate: '2026-12-04', billingCycle: 'MONTHLY' },
-      });
-      await renderPage({ plan: makeBetaPlan(), payments: [] });
-      await checkoutOf(user, 'Pro');
-      const modal = await screen.findByRole('dialog', { name: 'Pague com Pix' });
-
-      await user.click(within(modal).getByRole('button', { name: 'Fechar' }));
-
-      await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
-      expect(refreshUser).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE_CHECKOUT_URL));
+      expect(api.post).toHaveBeenCalledWith(CHECKOUT_URL, { tier: 'PRO', billingCycle: 'MONTHLY', billingType: 'CREDIT_CARD' });
+      expect(screen.queryByRole('dialog', { name: /Pague com|Assinatura registrada/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Já paguei' })).not.toBeInTheDocument();
     });
 
     it('does not read the plan again when the checkout is dismissed before any charge', async () => {
@@ -397,11 +321,12 @@ describe('Assinatura extras', () => {
 
     it('does not read the plan again when the checkout is closed after a refused request', async () => {
       const user = userEvent.setup();
-      api.post.mockRejectedValue(makeApiError({ status: 400, messageCode: 'platformPlan.invalidTaxId', userMessage: 'CPF ou CNPJ inválido.' }));
+      api.post.mockRejectedValue(makeApiError({ status: 502, messageCode: 'platformPlan.checkoutFailed', userMessage: 'Não foi possível iniciar o pagamento.' }));
       await renderPage({ plan: makeBetaPlan(), payments: [] });
       await checkoutOf(user, 'Pro');
       const dialog = screen.getByRole('dialog', { name: 'Assinar Pro' });
-      await within(dialog).findByText('CPF ou CNPJ inválido.');
+      await within(dialog).findByText('Não foi possível iniciar o pagamento.');
+      expect(assign).not.toHaveBeenCalled();
 
       await user.click(within(dialog).getByRole('button', { name: 'Agora não' }));
 
@@ -476,7 +401,7 @@ describe('Assinatura extras', () => {
     });
 
     it('is offered to a BETA trainer who already added a payment method as the discard of the pending subscription', async () => {
-      await renderPage({ plan: makeBetaPlan({ paymentMethod: { billingType: 'PIX' } }), payments: [] });
+      await renderPage({ plan: makeBetaPlan({ paymentMethod: { billingType: 'CREDIT_CARD' } }), payments: [] });
 
       expect(screen.getByRole('button', { name: 'Descartar assinatura pendente' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument();
@@ -485,7 +410,7 @@ describe('Assinatura extras', () => {
     it('asks a trial with an unpaid checkout to discard the pending subscription, without a date or the free plan, then cancels', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: { cancelAtPeriodEnd: false } });
-      await renderPage({ plan: makeTrialPlan({ paymentMethod: { billingType: 'PIX' } }), payments: [] });
+      await renderPage({ plan: makeTrialPlan({ paymentMethod: { billingType: 'CREDIT_CARD' } }), payments: [] });
 
       await user.click(screen.getByRole('button', { name: 'Descartar assinatura pendente' }));
 

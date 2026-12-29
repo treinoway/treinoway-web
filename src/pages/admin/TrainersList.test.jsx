@@ -258,18 +258,18 @@ describe('TrainersList', () => {
       });
     });
 
-    it('warns that the next billing webhook may overwrite the tier only for Asaas-billed trainers', async () => {
+    it('warns in provider-neutral words, only for a trainer with a paid subscription, that billing may overwrite the tier', async () => {
       const user = userEvent.setup();
-      const asaasWarning =
-        'Este trainer tem assinatura ativa no Asaas. O próximo webhook de cobrança pode sobrescrever o plano definido aqui.';
       renderWithRouter(<TrainersList />);
 
       let dialog = await openChangeDialog(user, 'Ana Silva');
-      expect(within(dialog).queryByText(asaasWarning)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/assinatura paga/i)).not.toBeInTheDocument();
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
 
       dialog = await openChangeDialog(user, 'bruno@example.com');
-      expect(within(dialog).getByText(asaasWarning)).toBeInTheDocument();
+      const warning = within(dialog).getByText(/assinatura paga/i);
+      expect(warning).toHaveTextContent(/sobrescrever o plano/);
+      expect(dialog).not.toHaveTextContent(/asaas/i);
     });
 
     it('warns about blocked students only when the new tier is lower', async () => {

@@ -23122,6 +23122,9 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .plan-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sm); }
 .plan-card__title { margin: 0; color: var(--text-primary); }
 .plan-card .feature-list { flex: 1; }
+.plan-card__action-note { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
+.plan-card__action-note-title { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.plan-card__action-note-detail { margin: 0; color: var(--text-secondary); }
 
 /* ── Assinatura (platform subscription of the trainer) ─────── */
 .billing-banner { margin-bottom: var(--spacing-lg); }
@@ -23138,6 +23141,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 .billing-summary__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .billing-summary__plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.billing-summary__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .billing-summary__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); margin: 0; }
 .billing-summary__fact { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
 .billing-summary__label { color: var(--text-secondary); }
@@ -23157,29 +23161,6 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .billing-form__text { margin: 0; color: var(--text-secondary); }
 .billing-form__lead { margin: 0; color: var(--text-primary); }
 
-.billing-options { display: flex; flex-direction: column; gap: var(--spacing-sm); }
-.billing-option {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-md);
-  min-height: var(--size-control-touch);
-  padding: var(--spacing-md);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--background-surface);
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
-}
-.billing-option:hover { border-color: var(--border-strong); }
-.billing-option:has(input:checked) { border-color: var(--action-primary-default); background: var(--background-brand-subtle); }
-.billing-option:has(input:focus-visible) { box-shadow: var(--focus-ring); }
-.billing-option:has(input:disabled) { cursor: default; }
-.billing-option__input { flex-shrink: 0; margin: var(--spacing-2xs) 0 0; accent-color: var(--action-primary-default); }
-.billing-option__input:focus-visible { outline: none; }
-.billing-option__text { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
-.billing-option__title { color: var(--text-primary); }
-.billing-option__hint { color: var(--text-secondary); }
-
 .billing-offer {
   display: flex;
   flex-direction: column;
@@ -23189,20 +23170,6 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   background: var(--background-surface-elevated);
 }
 .billing-offer__title { margin: 0; color: var(--text-primary); }
-
-.billing-pix { display: flex; flex-direction: column; gap: var(--spacing-lg); }
-.billing-pix__qr {
-  align-self: center;
-  width: calc(var(--spacing-5xl) * 3);
-  max-width: 100%;
-  aspect-ratio: 1;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--background-surface);
-}
-.billing-pix__code { display: flex; gap: var(--spacing-sm); }
-.billing-pix__code .input { flex: 1; min-width: 0; color: var(--text-secondary); }
-.billing-pix__link { align-self: flex-start; text-decoration: none; }
 
 .billing-students { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .billing-students__row {

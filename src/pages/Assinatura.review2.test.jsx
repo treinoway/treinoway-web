@@ -33,7 +33,7 @@ const CHANGE_URL = '/trainer/platform-plan/change';
 const DS = { PriceTag: 'price-tag', ConfirmDialog: 'ds-dialog', Modal: 'ds-modal' };
 const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
 const OTHER_TIER_NAMES = ['Starter', 'Diamond'];
-const PIX = { billingType: 'PIX' };
+const CARD = { billingType: 'CREDIT_CARD' };
 const LOCKED_TO_MONTHLY = 'A mudança de plano mantém o seu ciclo atual (mensal).';
 const LOCKED_TO_YEARLY = 'A mudança de plano mantém o seu ciclo atual (anual).';
 const ANY_LOCK_CAPTION = /A mudança de plano mantém o seu ciclo atual/;
@@ -47,8 +47,8 @@ const NON_SUBSCRIBERS = [
   ['a trial', () => makeTrialPlan()],
   ['a BETA trainer', () => makeBetaPlan({ founder: { eligible: false, active: false, discountPercent: 40, expiresAt: null } })],
   ['a FREE trainer', () => makeFreePlan()],
-  ['a trial with an unpaid yearly checkout', () => makeTrialPlan({ billingCycle: 'YEARLY', paymentMethod: PIX })],
-  ['a FREE trainer with an unpaid yearly checkout', () => makeFreePlan({ billingCycle: 'YEARLY', paymentMethod: PIX })],
+  ['a trial with an unpaid yearly checkout', () => makeTrialPlan({ billingCycle: 'YEARLY', paymentMethod: CARD })],
+  ['a FREE trainer with an unpaid yearly checkout', () => makeFreePlan({ billingCycle: 'YEARLY', paymentMethod: CARD })],
 ];
 
 let server;

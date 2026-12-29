@@ -13,12 +13,20 @@ import {
   isSubscriber,
   pickRecommendedTier,
 } from '../../utils/platformPlan';
+import { formatCurrencyBRL } from '../../utils/currencyFormat';
 import { t, tf } from '../../i18n';
 
 const CYCLES = [BillingCycle.MONTHLY, BillingCycle.YEARLY];
 
 // True when the trainer has the right to the founder price (in use or still claimable).
 const hasFounderRight = (plan) => Boolean(plan.founder?.active || plan.founder?.eligible);
+
+// Intro of the section: the founder price in use, the founder offer on the first subscription, or the no lock-in line.
+const buildIntro = ({ founder }) => {
+  if (founder?.active) return tf('billing.plans.founderIntro', { percent: founder.discountPercent });
+  if (founder?.eligible) return tf('billing.plans.founderOfferIntro', { percent: founder.discountPercent });
+  return t('billing.plans.intro');
+};
 
 // Note under the price: how the cycle is billed, and that a founder gets no discount on this plan.
 const buildPriceNote = (catalogPlan, cycle, founder) => {
@@ -87,10 +95,22 @@ const getPlanBadge = ({ startLabel, pending, recommended }) => {
   return recommended ? <Badge tone="brand" variant="tag">{t('billing.plans.recommended')}</Badge> : undefined;
 };
 
+// Note above the change button: what the upgrade costs today, or that the amount is loading; nothing without a preview.
+const getUpgradeNote = (preview) => {
+  if (!preview) return undefined;
+  if (preview.status === 'loading') return { detail: t('billing.plans.upgradeToday.loading') };
+  if (preview.amount === 0) return { title: t('billing.plans.upgradeToday.noCharge') };
+  return {
+    title: tf('billing.plans.upgradeToday.charge', { amount: formatCurrencyBRL(preview.amount) }),
+    detail: t('billing.plans.upgradeToday.chargeDetail'),
+  };
+};
+
 // The plan cards of the catalog for one cycle.
-const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping }) => {
+const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, upgradePreviews }) => {
   const subscriber = isSubscriber(plan);
   const canKeep = Boolean(plan.pendingTier) && !plan.cancelAtPeriodEnd;
+  const ownCyclePreviews = isOtherCycle(plan, cycle) ? undefined : upgradePreviews;
   const changeLocked = isChangeLocked(plan, cycle);
   const handlers = { keep: () => onKeep?.(), change: onChange, subscribe: onSubscribe };
   const bought = hasBoughtPlanDuringBeta(plan);
@@ -113,6 +133,7 @@ const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping }
             price={{ ...getCyclePrice(catalogPlan, cycle), note: buildPriceNote(catalogPlan, cycle, founder) }}
             features={buildPlanFeatures(catalogPlan)}
             badge={getPlanBadge({ startLabel, pending: plan.pendingTier === catalogPlan.tier, recommended })}
+            actionNote={kind === 'change' ? getUpgradeNote(ownCyclePreviews?.[catalogPlan.tier]) : undefined}
             action={(
               <PlanAction
                 kind={kind}
@@ -139,6 +160,11 @@ const planShape = PropTypes.shape({
   usage: PropTypes.object,
 });
 
+const upgradePreviewsShape = PropTypes.objectOf(PropTypes.shape({
+  status: PropTypes.oneOf(['loading', 'ready']).isRequired,
+  amount: PropTypes.number,
+}));
+
 PlanGrid.propTypes = {
   plan: planShape.isRequired,
   plans: PropTypes.arrayOf(PropTypes.object).isRequired,
@@ -147,23 +173,21 @@ PlanGrid.propTypes = {
   onChange: PropTypes.func.isRequired,
   onKeep: PropTypes.func,
   keeping: PropTypes.bool.isRequired,
+  upgradePreviews: upgradePreviewsShape,
 };
 
-// "Planos" section: monthly / yearly switch and one card per purchasable plan, with the prices this trainer pays. `catalog` is the load state of the catalog (`data`, `error`, `reload`); `onKeep` undoes a pending change (`keeping` while it runs).
-const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChange, onKeep, keeping = false }) => {
+// "Planos" section: monthly / yearly switch and one card per purchasable plan, with the prices this trainer pays. `catalog` is the load state of the catalog (`data`, `error`, `reload`); `onKeep` undoes a pending change (`keeping` while it runs); `upgradePreviews` says by tier what an upgrade costs today.
+const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChange, onKeep, keeping = false, upgradePreviews }) => {
   const plans = Array.isArray(catalog.data?.plans) ? catalog.data.plans : null;
   // why: an answer without `plans` is a broken catalog, not one still loading.
   const error = catalog.error || (catalog.data && !plans ? t('billing.plans.loadError') : null);
   const retry = <button type="button" className="btn btn--secondary" onClick={() => catalog.reload()}>{t('billing.retry')}</button>;
-  const intro = hasFounderRight(plan)
-    ? tf('billing.plans.founderIntro', { percent: plan.founder.discountPercent })
-    : t('billing.plans.intro');
   return (
     <section className="section-card billing-section" aria-label={t('billing.plans.title')}>
       <div className="billing-section__head">
         <div className="billing-section__intro">
           <h2 className="billing-section__title type-h3">{t('billing.plans.title')}</h2>
-          <p className="billing-section__text type-body">{intro}</p>
+          <p className="billing-section__text type-body">{buildIntro(plan)}</p>
         </div>
         <Segmented
           ariaLabel={t('billing.cycle.aria')}
@@ -181,7 +205,16 @@ const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChan
         </p>
       )}
       {plans && (
-        <PlanGrid plan={plan} plans={plans} cycle={cycle} onSubscribe={onSubscribe} onChange={onChange} onKeep={onKeep} keeping={keeping} />
+        <PlanGrid
+          plan={plan}
+          plans={plans}
+          cycle={cycle}
+          onSubscribe={onSubscribe}
+          onChange={onChange}
+          onKeep={onKeep}
+          keeping={keeping}
+          upgradePreviews={upgradePreviews}
+        />
       )}
       {!plans && error && <Banner tone="error" action={retry}>{error}</Banner>}
       {!plans && !error && <p className="billing-section__text type-body" role="status">{t('billing.loading')}</p>}
@@ -203,6 +236,7 @@ BillingPlans.propTypes = {
   onChange: PropTypes.func.isRequired,
   onKeep: PropTypes.func,
   keeping: PropTypes.bool,
+  upgradePreviews: upgradePreviewsShape,
 };
 
 export default BillingPlans;

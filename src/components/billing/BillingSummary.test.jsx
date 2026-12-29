@@ -132,11 +132,11 @@ describe('BillingSummary', () => {
       expect(factOf('Próxima cobrança')).toHaveTextContent('Sem cobrança no beta');
     });
 
-    it('shows the scheduled first charge of a BETA trainer who already added a payment method', () => {
-      renderSummary(makeBetaPlan({ paymentMethod: { billingType: 'PIX' }, currentPeriodEnd: '2027-03-30T15:00:00.000Z' }));
+    it('shows the scheduled first charge of a BETA trainer who already added a card', () => {
+      renderSummary(makeBetaPlan({ paymentMethod: { billingType: 'CREDIT_CARD' }, currentPeriodEnd: '2027-03-30T15:00:00.000Z' }));
 
       expect(factOf('Próxima cobrança')).toHaveTextContent('30/03/2027');
-      expect(factOf('Forma de pagamento')).toHaveTextContent('Pix');
+      expect(factOf('Forma de pagamento')).toHaveTextContent('Cartão de crédito');
     });
 
     it('says since when a past due charge is overdue', () => {
@@ -154,13 +154,22 @@ describe('BillingSummary', () => {
   });
 
   describe('payment method', () => {
-    it.each([
-      ['CREDIT_CARD', 'Cartão de crédito'],
-      ['BOLETO', 'Boleto'],
-    ])('names %s "%s"', (billingType, label) => {
-      renderSummary(makePlan({ paymentMethod: { billingType } }));
+    it('names the card "Cartão de crédito", the only method', () => {
+      renderSummary(makePlan({ paymentMethod: { billingType: 'CREDIT_CARD' } }));
 
-      expect(factOf('Forma de pagamento')).toHaveTextContent(label);
+      expect(factOf('Forma de pagamento')).toHaveTextContent(/^Cartão de crédito$/);
+    });
+
+    it('says "Nenhuma cadastrada" without a payment method', () => {
+      renderSummary(makeFreePlan({ paymentMethod: null }));
+
+      expect(factOf('Forma de pagamento')).toHaveTextContent(/^Nenhuma cadastrada$/);
+    });
+
+    it('never names Pix or boleto in the summary of a card subscriber', () => {
+      const { summary } = renderSummary(makePlan({ paymentMethod: { billingType: 'CREDIT_CARD' } }));
+
+      expect(summary).not.toHaveTextContent(/\bpix\b|boleto/i);
     });
   });
 
@@ -181,6 +190,61 @@ describe('BillingSummary', () => {
       renderSummary(makePlan());
 
       expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('"Gerenciar pagamento"', () => {
+    it('offers a secondary "Gerenciar pagamento" button in the summary when the page gives it, and calls it on click', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makePlan(), { onManagePayment });
+
+      const manage = within(summary).getByRole('button', { name: 'Gerenciar pagamento' });
+      expect(manage).toHaveClass('btn', 'btn--secondary');
+      expect(manage).toBeEnabled();
+      await user.click(manage);
+
+      expect(onManagePayment).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no "Gerenciar pagamento" button without it', () => {
+      renderSummary(makePlan(), { onCancel: vi.fn() });
+
+      expect(screen.queryByRole('button', { name: 'Gerenciar pagamento' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cancelar assinatura' })).toBeInTheDocument();
+    });
+
+    it('disables the button and shows "Carregando..." while the portal is opening', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makePlan(), { onManagePayment, managingPayment: true });
+
+      const opening = within(summary).getByRole('button', { name: 'Carregando...' });
+      expect(opening).toBeDisabled();
+      expect(opening).toHaveClass('btn--secondary');
+      expect(screen.queryByRole('button', { name: 'Gerenciar pagamento' })).not.toBeInTheDocument();
+      await user.click(opening);
+
+      expect(onManagePayment).not.toHaveBeenCalled();
+    });
+
+    it('shows it next to "Cancelar assinatura", each calling only its own handler', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const onCancel = vi.fn();
+      const { summary } = renderSummary(makePlan(), { onManagePayment, onCancel });
+
+      await user.click(within(summary).getByRole('button', { name: 'Cancelar assinatura' }));
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onManagePayment).not.toHaveBeenCalled();
+      expect(within(summary).getByRole('button', { name: 'Gerenciar pagamento' })).toBeEnabled();
+    });
+
+    it('renders no action button at all with neither handler', () => {
+      const { summary } = renderSummary(makePlan());
+
+      expect(within(summary).queryByRole('button')).not.toBeInTheDocument();
     });
   });
 

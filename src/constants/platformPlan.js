@@ -16,7 +16,8 @@ export const isDiamondTier = (tier) => COLLABORATOR_TIERS.includes(tier);
 
 export const BillingCycle = Object.freeze({ MONTHLY: 'MONTHLY', YEARLY: 'YEARLY' });
 
-export const BillingType = Object.freeze({ PIX: 'PIX', CREDIT_CARD: 'CREDIT_CARD', BOLETO: 'BOLETO' });
+// Payment method of the subscription: the card is the only one offered.
+export const BillingType = Object.freeze({ CREDIT_CARD: 'CREDIT_CARD' });
 
 export const PlanStatus = Object.freeze({
   ACTIVE: 'ACTIVE',
@@ -39,6 +40,3 @@ export const BILLING_TIME_ZONE = 'America/Sao_Paulo';
 
 // Blocker the roster carries on a student paused by the plan cap.
 export const PLAN_BLOCKER = 'blocked_on_plan';
-
-// Days a founder keeps the right to the founder price without a subscription (service FOUNDER_GRACE_DAYS).
-export const FOUNDER_GRACE_DAYS = 30;

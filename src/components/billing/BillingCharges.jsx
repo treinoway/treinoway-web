@@ -15,7 +15,7 @@ const buildColumns = () => [
   { key: 'invoice', label: t('billing.charges.invoice'), hiddenLabel: true },
 ];
 
-// Cells of one charge; the link to the hosted charge page shows only when the charge has one and links are allowed.
+// Cells of one charge; the link to the hosted invoice shows only when the charge has one and links are allowed.
 const buildCells = (payment, showLinks) => {
   const status = getPaymentStatusBadge(payment.status);
   return {

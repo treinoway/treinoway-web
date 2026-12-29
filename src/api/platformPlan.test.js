@@ -7,6 +7,7 @@ import {
   changePlan,
   cancelPlan,
   setActiveStudents,
+  openBillingPortal,
 } from './platformPlan';
 
 vi.mock('./axios', () => ({
@@ -51,35 +52,34 @@ describe('platformPlan api', () => {
     expect(result).toEqual([{ id: 'pay-1' }]);
   });
 
-  it('checkoutPlan posts tier, cycle, payment method and tax id', async () => {
-    api.post.mockResolvedValue({ data: { checkoutUrl: 'https://asaas.example/i/1', pixCopyPaste: null } });
+  it('checkoutPlan posts tier, cycle and the card, the only payment method, and returns the body', async () => {
+    api.post.mockResolvedValue({ data: { checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1', pixCopyPaste: null } });
 
-    const result = await checkoutPlan({
-      tier: 'DIAMOND',
-      billingType: 'CREDIT_CARD',
-      billingCycle: 'YEARLY',
-      cpfCnpj: '52998224725',
-    });
+    const result = await checkoutPlan({ tier: 'DIAMOND', billingCycle: 'YEARLY' });
 
     expect(api.post).toHaveBeenCalledWith('/trainer/platform-plan/checkout', {
       tier: 'DIAMOND',
-      billingType: 'CREDIT_CARD',
       billingCycle: 'YEARLY',
-      cpfCnpj: '52998224725',
+      billingType: 'CREDIT_CARD',
     });
-    expect(result).toEqual({ checkoutUrl: 'https://asaas.example/i/1', pixCopyPaste: null });
+    expect(result).toEqual({ checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1', pixCopyPaste: null });
   });
 
-  it('checkoutPlan leaves the tax id out of the body when none is given', async () => {
-    api.post.mockResolvedValue({ data: {} });
+  it('openBillingPortal posts to the portal endpoint and returns the body with the portal URL', async () => {
+    api.post.mockResolvedValue({ data: { url: 'https://billing.stripe.com/p/session/test_1' } });
 
-    await checkoutPlan({ tier: 'PRO', billingType: 'PIX', billingCycle: 'MONTHLY' });
+    const result = await openBillingPortal();
 
-    expect(api.post).toHaveBeenCalledWith('/trainer/platform-plan/checkout', {
-      tier: 'PRO',
-      billingType: 'PIX',
-      billingCycle: 'MONTHLY',
-    });
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post.mock.calls[0][0]).toBe('/trainer/platform-plan/portal');
+    expect(result).toEqual({ url: 'https://billing.stripe.com/p/session/test_1' });
+  });
+
+  it('openBillingPortal lets a request failure reach the caller untouched', async () => {
+    const failure = Object.assign(new Error('boom'), { userMessage: 'Não foi possível abrir a página de pagamento.' });
+    api.post.mockRejectedValue(failure);
+
+    await expect(openBillingPortal()).rejects.toBe(failure);
   });
 
   it('changePlan posts the new tier and returns the body', async () => {
@@ -110,9 +110,9 @@ describe('platformPlan api', () => {
   });
 
   it('lets a request failure reach the caller untouched', async () => {
-    const failure = Object.assign(new Error('boom'), { userMessage: 'CPF ou CNPJ inválido.' });
+    const failure = Object.assign(new Error('boom'), { userMessage: 'Não foi possível iniciar o pagamento.' });
     api.post.mockRejectedValue(failure);
 
-    await expect(checkoutPlan({ tier: 'PRO', billingType: 'PIX', billingCycle: 'MONTHLY' })).rejects.toBe(failure);
+    await expect(checkoutPlan({ tier: 'PRO', billingCycle: 'MONTHLY' })).rejects.toBe(failure);
   });
 });

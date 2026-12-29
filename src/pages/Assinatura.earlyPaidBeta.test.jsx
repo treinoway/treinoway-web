@@ -5,7 +5,15 @@ import api from '../api/axios';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { isNative } from '../platform';
-import { makePlan, makeBetaPlan, makeCatalog, makePlanPayment, pinBillingClock } from '../test/platformPlanFixtures';
+import {
+  makePlan,
+  makeBetaPlan,
+  makeCatalog,
+  makePlanPayment,
+  pinBillingClock,
+  STRIPE_PORTAL_URL,
+  stubLocationAssign,
+} from '../test/platformPlanFixtures';
 
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
@@ -20,6 +28,8 @@ const PLAN_URL = '/trainer/platform-plan';
 const CATALOG_URL = '/trainer/platform-plan/catalog';
 const PAYMENTS_URL = '/trainer/platform-plan/payments';
 const CHANGE_URL = '/trainer/platform-plan/change';
+const PORTAL_URL = '/trainer/platform-plan/portal';
+const MANAGE_PAYMENT = 'Gerenciar pagamento';
 
 const DS = { PlanCard: 'plan-card', CurrentPlanCard: 'plan-card--current', Badge: 'badge' };
 const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
@@ -34,6 +44,7 @@ const BROKEN_VALUE = /Invalid Date|undefined|null|NaN/;
 
 let server;
 let showToast;
+let assign;
 
 // BETA trainer who already paid the first invoice of PRO monthly: the beta lasts until `currentPeriodStart`.
 const makeEarlyPaidBetaPlan = (overrides = {}) => makeBetaPlan({
@@ -96,10 +107,12 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
     };
     routeApi();
     api.post.mockResolvedValue({ data: {} });
+    assign = stubLocationAssign();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   describe('summary', () => {
@@ -205,6 +218,37 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
       await renderPage({ plan: makePlan() });
 
       expect(screen.getByRole('button', { name: 'Cancelar assinatura' })).toHaveClass('btn', 'btn--ghost');
+    });
+  });
+
+  describe('"Gerenciar pagamento"', () => {
+    it('offers the portal to a BETA trainer who already paid a plan, and opens it on click', async () => {
+      const user = userEvent.setup();
+      api.post.mockImplementation((url) => Promise.resolve({ data: url === PORTAL_URL ? { url: STRIPE_PORTAL_URL } : {} }));
+      const { summary } = await renderPage();
+
+      const manage = within(summary).getByRole('button', { name: MANAGE_PAYMENT });
+      expect(manage).toHaveClass('btn', 'btn--secondary');
+      await user.click(manage);
+
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(STRIPE_PORTAL_URL));
+      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(api.post.mock.calls[0][0]).toBe(PORTAL_URL);
+    });
+
+    it('does not offer the portal to a BETA trainer who bought nothing', async () => {
+      await renderPage({ plan: makeBetaPlan(), payments: [] });
+
+      expect(screen.queryByRole('button', { name: MANAGE_PAYMENT })).not.toBeInTheDocument();
+    });
+
+    it('does not offer the portal in the Teufit Coach build, even for a plan bought during the beta', async () => {
+      vi.mocked(isNative).mockReturnValue(true);
+      const { summary } = await renderSummaryOnly();
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL));
+
+      expect(within(summary).getByText(SUMMARY_STARTS_ON)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: MANAGE_PAYMENT })).not.toBeInTheDocument();
     });
   });
 });

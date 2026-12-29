@@ -61,13 +61,13 @@ const DECEMBER_CHARGE = makePlanPayment({
   billingType: 'CREDIT_CARD',
   dueDate: '2026-12-04',
   paidAt: null,
-  invoiceUrl: 'https://asaas.example/i/pp-dec',
+  invoiceUrl: 'https://invoice.stripe.com/i/acct_test/pp-dec',
 });
 const NOVEMBER_CHARGE = makePlanPayment({
   id: 'pp-nov',
   description: 'Pro mensal, novembro',
   status: 'CONFIRMED',
-  billingType: 'PIX',
+  billingType: 'CREDIT_CARD',
   dueDate: '2026-11-04',
   invoiceUrl: null,
 });
@@ -75,10 +75,10 @@ const OCTOBER_CHARGE = makePlanPayment({
   id: 'pp-oct',
   description: 'Pro mensal, outubro',
   status: 'PENDING',
-  billingType: 'PIX',
+  billingType: 'CREDIT_CARD',
   dueDate: '2026-10-04',
   paidAt: null,
-  invoiceUrl: 'https://asaas.example/i/pp-oct',
+  invoiceUrl: 'https://invoice.stripe.com/i/acct_test/pp-oct',
 });
 
 let server;
@@ -231,7 +231,7 @@ describe('Assinatura', () => {
       expect(summary).toHaveTextContent('Próxima cobrança');
       expect(summary).toHaveTextContent('04/01/2027');
       expect(summary).toHaveTextContent('Forma de pagamento');
-      expect(within(summary).getByText('Pix')).toBeInTheDocument();
+      expect(within(summary).getByText('Cartão de crédito')).toBeInTheDocument();
     });
 
     it('tags a subscription on the founder price with a brand Badge', async () => {
@@ -252,15 +252,6 @@ describe('Assinatura', () => {
       const { summary } = await renderPage({ plan: makePlan({ billingCycle: 'YEARLY', priceAmount: 479 }) });
 
       expect(summary).toHaveTextContent(/R\$ 479,00\s*por ano/);
-    });
-
-    it.each([
-      ['CREDIT_CARD', 'Cartão de crédito'],
-      ['BOLETO', 'Boleto'],
-    ])('names the %s payment method', async (billingType, label) => {
-      const { summary } = await renderPage({ plan: makePlan({ paymentMethod: { billingType } }) });
-
-      expect(within(summary).getByText(label)).toBeInTheDocument();
     });
 
     it('says no payment method is registered when there is none', async () => {
@@ -496,7 +487,8 @@ describe('Assinatura', () => {
       const dialog = screen.getByRole('dialog', { name: 'Assinar Diamond' });
       expect(dialog).toHaveClass(DS.Modal);
       expect(within(dialog).getByRole('tab', { name: /^Mensal/ })).toHaveAttribute('aria-selected', 'true');
-      expect(within(dialog).getByLabelText('CPF ou CNPJ')).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText(/CPF|CNPJ/)).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
 
       await user.click(within(dialog).getByRole('button', { name: 'Agora não' }));
 
@@ -545,7 +537,8 @@ describe('Assinatura', () => {
       expect(within(december).getByText('Vencida')).toHaveClass('badge', 'badge--status', 'badge--error');
       const november = within(charges).getByRole('row', { name: /novembro/ });
       expect(november).toHaveTextContent('04/11/2026');
-      expect(november).toHaveTextContent('Pix');
+      expect(november).toHaveTextContent('Cartão de crédito');
+      expect(charges).not.toHaveTextContent(/pix|boleto|asaas/i);
       expect(within(november).getByText('Paga')).toHaveClass('badge', 'badge--status', 'badge--success');
       const october = within(charges).getByRole('row', { name: /outubro/ });
       expect(within(october).getByText('Pendente')).toHaveClass('badge', 'badge--status', 'badge--warning');
@@ -555,8 +548,8 @@ describe('Assinatura', () => {
       await renderPage();
       const charges = await screen.findByRole('region', { name: 'Cobranças' });
 
-      const link = within(within(charges).getByRole('row', { name: /dezembro/ })).getByRole('link');
-      expect(link).toHaveAttribute('href', 'https://asaas.example/i/pp-dec');
+      const link = within(within(charges).getByRole('row', { name: /dezembro/ })).getByRole('link', { name: 'Ver fatura' });
+      expect(link).toHaveAttribute('href', 'https://invoice.stripe.com/i/acct_test/pp-dec');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link.getAttribute('rel')).toContain('noopener');
       expect(within(within(charges).getByRole('row', { name: /novembro/ })).queryByRole('link')).not.toBeInTheDocument();
@@ -580,8 +573,8 @@ describe('Assinatura', () => {
 
       expect(dialog).toHaveClass(DS.ConfirmDialog);
       expect(dialog).toHaveTextContent('04/01/2027');
-      expect(dialog).toHaveTextContent(/preço de Fundador/);
-      expect(dialog).toHaveTextContent('30 dias');
+      expect(dialog).toHaveTextContent('Ao cancelar, você perde o preço de Fundador. Se assinar de novo, paga o preço cheio.');
+      expect(dialog).not.toHaveTextContent('30 dias');
       expect(within(dialog).getByRole('button', { name: 'Manter assinatura' })).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Cancelar assinatura' })).toBeInTheDocument();
       expect(api.post).not.toHaveBeenCalled();
@@ -760,7 +753,7 @@ describe('Assinatura', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(container.querySelector('.btn--primary')).not.toBeInTheDocument();
       expect(container.querySelector(`.${DS.PlanCard}`)).not.toBeInTheDocument();
-      expect(container.querySelector('a[href^="https://asaas.example"]')).not.toBeInTheDocument();
+      expect(container.querySelector('a[href^="https://invoice.stripe.com"]')).not.toBeInTheDocument();
     });
   });
 });

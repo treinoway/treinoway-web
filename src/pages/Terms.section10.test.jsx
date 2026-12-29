@@ -57,11 +57,13 @@ describe('Terms: cancellation rules live in Section 19', () => {
       expect(text).not.toMatch(/boleto/i);
     });
 
-    it('keeps PIX and credit card (regression guard)', () => {
+    it('names Stripe as the payment processor and the credit card as the only method', () => {
       const text = renderSection(SECTION_9);
 
-      expect(text).toMatch(/PIX/i);
+      expect(text).toMatch(/Stripe/);
       expect(text).toMatch(/cartão de crédito/i);
+      expect(text).not.toMatch(/\bPIX\b/i);
+      expect(text).not.toMatch(/Asaas/i);
     });
 
     it('sends the cancellation cross-reference to Section 19, not Section 10', () => {
@@ -93,6 +95,14 @@ describe('Terms: cancellation rules live in Section 19', () => {
       renderWithRouter(<Terms />);
 
       expect(screen.getAllByRole('heading', { name: SECTION_19 })).toHaveLength(1);
+    });
+
+    it('never names Asaas or PIX anywhere, and names Stripe', () => {
+      const { container } = renderWithRouter(<Terms />);
+
+      expect(container.textContent).not.toMatch(/Asaas/i);
+      expect(container.textContent).not.toMatch(/\bPIX\b/i);
+      expect(container.textContent).toMatch(/Stripe/);
     });
 
     it('has no beta or invite wording', () => {

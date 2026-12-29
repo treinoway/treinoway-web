@@ -238,14 +238,17 @@ describe('TrainersList - invite row actions', () => {
     expect(screen.queryByRole('button', { name: 'Alterar plano' })).not.toBeInTheDocument();
   });
 
-  it('shows the invite item disabled for a trainer with an Asaas subscription', async () => {
+  it('shows the invite item disabled for a trainer with a paid subscription, saying why without naming a provider', async () => {
     const user = userEvent.setup();
     respondWith([trainerAsaas]);
     renderWithRouter(<TrainersList />);
 
     await openMenu(user, 'pedro@example.com');
 
-    expect(screen.getByRole('button', { name: 'Enviar convite' })).toBeDisabled();
+    const invite = screen.getByRole('button', { name: 'Enviar convite' });
+    expect(invite).toBeDisabled();
+    expect(invite).toHaveAttribute('title', expect.stringMatching(/assinatura paga/i));
+    expect(invite.getAttribute('title')).not.toMatch(/asaas/i);
     expect(api.post).not.toHaveBeenCalled();
   });
 
