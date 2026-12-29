@@ -20,6 +20,7 @@ import useCheckoutReturn from '../hooks/useCheckoutReturn';
 import {
   canCancelPlan,
   getInitialCycle,
+  getPendingPrice,
   hasBoughtPlanDuringBeta,
   isChargeDeferred,
   isCheckoutDiscardable,
@@ -70,6 +71,7 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
       {confirming && <Banner>{t('billing.checkoutReturn.confirming')}</Banner>}
       <BillingSummary
         plan={plan}
+        pendingPrice={getPendingPrice(plan, data.catalog.data?.plans)}
         onCancel={canCancel ? actions.requestCancel : undefined}
         cancelLabel={cancelLabel}
         onManagePayment={canManagePayment(plan, purchasesHidden) ? portal.open : undefined}

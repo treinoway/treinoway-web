@@ -1,7 +1,7 @@
 import { t, tf, tCount } from '../i18n';
 import { formatDateForDisplay, formatDateInTimeZone } from './dateFormat';
 import { formatCurrencyBRL } from './currencyFormat';
-import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER } from '../constants/platformPlan';
+import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER, isTierDowngrade } from '../constants/platformPlan';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const WARNING_RATIO = 0.8;
@@ -80,6 +80,14 @@ const isUtcMidnight = (value) => new Date(value).getTime() % MS_PER_DAY === 0;
 export const formatPlanEnd = (value) =>
   (value && isUtcMidnight(value) ? formatPlanDate(value) : formatDateInTimeZone(value, BILLING_TIME_ZONE));
 
+// True when a subscriber's change to a smaller plan just waits for the renewal: not cancelled, not past due, and with a usable renewal date.
+export const isDowngradeScheduled = (plan) =>
+  isSubscriber(plan)
+  && isTierDowngrade(plan.tier, plan.pendingTier)
+  && !plan.cancelAtPeriodEnd
+  && plan.status !== PlanStatus.PAST_DUE
+  && formatPlanDate(plan.currentPeriodEnd) !== '-';
+
 // Formats the end of the trial as dd/mm/aaaa, by the rule of `formatPlanEnd`.
 export const formatTrialEnd = (value) => formatPlanEnd(value);
 
@@ -149,6 +157,13 @@ export const buildPlanFeatures = (catalogPlan) => [
 export const getCyclePrice = (catalogPlan, cycle) => {
   const price = cycle === BillingCycle.YEARLY ? catalogPlan.yearly : catalogPlan.monthly;
   return { amount: price.amount, listAmount: price.listAmount, period: t(`billing.period.${cycle}`) };
+};
+
+// Amount the trainer pays per cycle once a scheduled downgrade starts; null without one or when the catalog does not price that tier.
+export const getPendingPrice = (plan, catalogPlans) => {
+  if (!isDowngradeScheduled(plan) || !plan.billingCycle || !Array.isArray(catalogPlans)) return null;
+  const pendingPlan = catalogPlans.find(({ tier }) => tier === plan.pendingTier);
+  return pendingPlan ? getCyclePrice(pendingPlan, plan.billingCycle).amount : null;
 };
 
 // "R$ 59,90 por mês" for the amount the trainer pays per cycle.

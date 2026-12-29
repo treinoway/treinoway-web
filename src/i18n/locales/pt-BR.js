@@ -1600,6 +1600,10 @@ const ptBR = {
       endsAt: "Sem renovação: seu plano vale até {date}",
       overdueSince: "Venceu em {date}",
       pendingChange: "Mudança para o {plan} pendente.",
+      nextChargeAmount: "{amount} em {date}",
+      downgradeScheduled: "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}.",
+      downgradeScheduledPrice:
+        "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}, por {price}.",
       boughtStartsOn: "Plano {plan} contratado: começa em {date}.",
       boughtStartsAfterBeta: "Plano {plan} contratado: começa depois do beta.",
       cancel: "Cancelar assinatura",

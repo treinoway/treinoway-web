@@ -3,7 +3,8 @@ import { render, screen, within } from '../../test/test-utils';
 import BillingSummary from './BillingSummary';
 import { makePlan, makeBetaPlan, makeTrialPlan, makeFreePlan } from '../../test/platformPlanFixtures';
 
-const DS = { Badge: 'badge', MetricCard: 'metric-card', Meter: 'meter' };
+const DS = { Badge: 'badge', Banner: 'ds-banner', MetricCard: 'metric-card', Meter: 'meter' };
+const PERIOD_END = '2027-01-29T15:00:00.000Z';
 
 // Renders the summary of a plan; cancel and the chooser are wired only when given.
 const renderSummary = (plan, props = {}) => {
@@ -14,6 +15,13 @@ const renderSummary = (plan, props = {}) => {
 
 // Value shown under one labelled fact of the plan.
 const factOf = (label) => screen.getByText(label).nextElementSibling;
+
+// Text of an element with every run of spaces (the one after "R$" included) as a single plain space.
+const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
+
+// DIAMOND subscriber who asked to go down to STARTER, renewing on 29/01/2027.
+const makeDowngrade = (overrides = {}) =>
+  makePlan({ tier: 'DIAMOND', priceAmount: 89.9, pendingTier: 'STARTER', currentPeriodEnd: PERIOD_END, ...overrides });
 
 // Metric card that carries the given label.
 const metricOf = (label) => screen.getByText(label).closest(`.${DS.MetricCard}`);
@@ -61,16 +69,66 @@ describe('BillingSummary', () => {
       expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
     });
 
-    it('names Starter in a pending change to it', () => {
-      const { summary } = renderSummary(makePlan({ pendingTier: 'STARTER' }));
+    it('names Diamond, in plain text, in an upgrade waiting for payment', () => {
+      const { summary } = renderSummary(makePlan({ pendingTier: 'DIAMOND' }), { pendingPrice: 89.9 });
 
-      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      expect(within(summary).getByText('Mudança para o Diamond pendente.')).toBeInTheDocument();
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+      expect(textOf(factOf('Próxima cobrança'))).toBe('04/01/2027');
     });
 
     it('says nothing about a change when none is pending', () => {
       const { summary } = renderSummary(makePlan());
 
       expect(summary).not.toHaveTextContent('pendente');
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('scheduled downgrade', () => {
+    it.each([
+      ['monthly', 'MONTHLY', 19.9, 'R$ 19,90 por mês'],
+      ['yearly', 'YEARLY', 199, 'R$ 199,00 por ano'],
+    ])('says in an info Banner until when the %s plan stays, what comes next and its price', (_label, billingCycle, pendingPrice, price) => {
+      const { summary } = renderSummary(makeDowngrade({ billingCycle }), { pendingPrice });
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner);
+      expect(banner).not.toHaveClass('ds-banner--warning');
+      expect(textOf(banner)).toBe(`Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter, por ${price}.`);
+      expect(summary).not.toHaveTextContent('pendente');
+    });
+
+    it.each([
+      ['null', { pendingPrice: null }],
+      ['not given', {}],
+    ])('leaves the price out of the Banner and of the next charge when it is %s', (_label, props) => {
+      const { summary } = renderSummary(makeDowngrade(), props);
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner);
+      expect(textOf(banner)).toBe('Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter.');
+      expect(textOf(factOf('Próxima cobrança'))).toBe('29/01/2027');
+    });
+
+    it('shows the new amount in the next charge and keeps the current one in "Valor"', () => {
+      renderSummary(makeDowngrade(), { pendingPrice: 19.9 });
+
+      expect(textOf(factOf('Próxima cobrança'))).toBe('R$ 19,90 em 29/01/2027');
+      expect(textOf(factOf('Valor'))).toBe('R$ 89,90 por mês');
+    });
+
+    it.each([
+      ['cancelled at the period end', { cancelAtPeriodEnd: true }, /29\/01\/2027$/],
+      ['past due', { status: 'PAST_DUE' }, /^Venceu em 29\/01\/2027$/],
+      ['without a period end', { currentPeriodEnd: null }, /^Sem cobrança$/],
+    ])('keeps the plain sentence and next charge on a plan %s, even with a price', (_label, overrides, nextCharge) => {
+      const { summary } = renderSummary(makeDowngrade(overrides), { pendingPrice: 19.9 });
+
+      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+      expect(textOf(factOf('Próxima cobrança'))).toMatch(nextCharge);
+      expect(factOf('Próxima cobrança')).not.toHaveTextContent('19,90');
     });
   });
 
