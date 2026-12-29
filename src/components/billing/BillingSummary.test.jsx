@@ -23,6 +23,9 @@ const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 const makeDowngrade = (overrides = {}) =>
   makePlan({ tier: 'DIAMOND', priceAmount: 89.9, pendingTier: 'STARTER', currentPeriodEnd: PERIOD_END, ...overrides });
 
+// STARTER subscriber whose upgrade to PRO waits for the payment.
+const makeAwaiting = () => makePlan({ tier: 'STARTER', pendingTier: 'PRO', priceAmount: 19.9 });
+
 // Metric card that carries the given label.
 const metricOf = (label) => screen.getByText(label).closest(`.${DS.MetricCard}`);
 
@@ -63,18 +66,16 @@ describe('BillingSummary', () => {
   });
 
   describe('pending change', () => {
-    it('says which plan the subscription is changing to', () => {
-      const { summary } = renderSummary(makePlan({ pendingTier: 'PRO' }));
+    it.each([
+      ['of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }, 'Pro'],
+      ['to a higher plan, on a plan cancelled at the period end', { pendingTier: 'DIAMOND', cancelAtPeriodEnd: true }, 'Diamond'],
+      ['to a higher plan, on a past due plan', { pendingTier: 'DIAMOND', status: 'PAST_DUE' }, 'Diamond'],
+    ])('keeps the plain sentence for a change %s', (_label, overrides, name) => {
+      const { summary } = renderSummary(makePlan(overrides), { onManagePayment: vi.fn() });
 
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
-    });
-
-    it('names Diamond, in plain text, in an upgrade waiting for payment', () => {
-      const { summary } = renderSummary(makePlan({ pendingTier: 'DIAMOND' }), { pendingPrice: 89.9 });
-
-      expect(within(summary).getByText('Mudança para o Diamond pendente.')).toBeInTheDocument();
+      expect(within(summary).getByText(`Mudança para o ${name} pendente.`)).toBeInTheDocument();
       expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
-      expect(textOf(factOf('Próxima cobrança'))).toBe('04/01/2027');
+      expect(within(summary).queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
     });
 
     it('says nothing about a change when none is pending', () => {
@@ -82,6 +83,60 @@ describe('BillingSummary', () => {
 
       expect(summary).not.toHaveTextContent('pendente');
       expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('upgrade waiting for payment', () => {
+    it('says in a warning Banner which upgrade waits, which plan stays and how to pay or give up', () => {
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment: vi.fn(), pendingPrice: 47.9 });
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner, 'ds-banner--warning');
+      const title = within(banner).getByText('Upgrade para o Pro aguardando pagamento');
+      expect(title.tagName).toBe('STRONG');
+      expect(title).toHaveClass('type-body-strong');
+      expect(within(banner).getByText(
+        'Você continua no Starter até o pagamento ser confirmado. Abra a fatura em aberto para pagar, com o mesmo cartão ou com outro. Para desistir, use "Manter Starter".',
+      )).toBeInTheDocument();
+      expect(summary).not.toHaveTextContent('Mudança para o');
+      expect(textOf(factOf('Próxima cobrança'))).toBe('04/01/2027');
+    });
+
+    it('opens the payment portal from a secondary "Pagar fatura"', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment });
+
+      const pay = within(within(summary).getByRole('note')).getByRole('button', { name: 'Pagar fatura' });
+      expect(pay).toHaveClass('btn', 'btn--secondary');
+      expect(pay).toBeEnabled();
+      await user.click(pay);
+
+      expect(onManagePayment).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables the action and shows "Carregando..." while the portal opens', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment, managingPayment: true });
+
+      const opening = within(within(summary).getByRole('note')).getByRole('button', { name: 'Carregando...' });
+      expect(opening).toBeDisabled();
+      expect(within(summary).queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
+      await user.click(opening);
+
+      expect(onManagePayment).not.toHaveBeenCalled();
+    });
+
+    it('only says the current plan stays, with no action, when the portal cannot be opened here', () => {
+      const { summary } = renderSummary(makeAwaiting());
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner, 'ds-banner--warning');
+      expect(within(banner).getByText('Upgrade para o Pro aguardando pagamento')).toBeInTheDocument();
+      expect(within(banner).getByText('Você continua no Starter até o pagamento ser confirmado.')).toBeInTheDocument();
+      expect(banner).not.toHaveTextContent(/fatura|Manter/);
+      expect(within(summary).queryByRole('button')).not.toBeInTheDocument();
     });
   });
 

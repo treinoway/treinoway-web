@@ -1610,6 +1610,11 @@ const ptBR = {
       endsAt: "Sem renovação: seu plano vale até {date}",
       overdueSince: "Venceu em {date}",
       pendingChange: "Mudança para o {plan} pendente.",
+      awaitingPaymentTitle: "Upgrade para o {plan} aguardando pagamento",
+      awaitingPayment: "Você continua no {plan} até o pagamento ser confirmado.",
+      awaitingPaymentHow:
+        "Você continua no {plan} até o pagamento ser confirmado. Abra a fatura em aberto para pagar, com o mesmo cartão ou com outro. Para desistir, use \"Manter {plan}\".",
+      payInvoice: "Pagar fatura",
       nextChargeAmount: "{amount} em {date}",
       downgradeScheduled: "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}.",
       downgradeScheduledPrice:
@@ -1651,12 +1656,12 @@ const ptBR = {
       aiPerStudentCapped: "iArnold: {n} ações por aluno, até {cap} por mês",
       aiMonthly: "iArnold: até {cap} ações por mês",
       finance: "Financeiro e cobrança dos alunos",
-      noteMonthly: "Cobrado todo mês",
       noteYearly: "2 meses grátis em relação ao mensal",
       noFounder: "Sem desconto de Fundador",
       recommended: "Recomendado",
       current: "Seu plano",
       pending: "Mudança pendente",
+      awaitingPayment: "Aguardando pagamento",
       bought: "Plano contratado",
       startsOn: "Começa em {date}",
       startsAfterBeta: "Começa depois do beta",
@@ -1734,6 +1739,8 @@ const ptBR = {
       scheduled: "Seu plano muda para {plan} em {date}.",
       scheduledNoDate: "Seu plano muda para {plan} na próxima renovação.",
       kept: "Mudança de plano cancelada.",
+      notAllowed:
+        "Não foi possível mudar de plano agora. Atualizamos a página com a situação da sua assinatura.",
     },
     checkout: {
       eyebrow: "Assinatura TeuFit",

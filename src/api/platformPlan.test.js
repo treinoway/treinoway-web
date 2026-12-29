@@ -3,6 +3,7 @@ import {
   getPlatformPlan,
   getPlanCatalog,
   getPlanPayments,
+  getChangePreview,
   checkoutPlan,
   changePlan,
   cancelPlan,
@@ -20,6 +21,8 @@ vi.mock('./axios', () => ({
   },
 }));
 
+const NO_CACHE = { headers: { 'Cache-Control': 'no-cache' } };
+
 describe('platformPlan api', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -30,7 +33,7 @@ describe('platformPlan api', () => {
 
     const result = await getPlatformPlan();
 
-    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan');
+    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan', NO_CACHE);
     expect(result).toEqual({ tier: 'PRO', billingEnabled: true });
   });
 
@@ -39,7 +42,7 @@ describe('platformPlan api', () => {
 
     const result = await getPlanCatalog();
 
-    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan/catalog');
+    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan/catalog', NO_CACHE);
     expect(result).toEqual({ trialDays: 14, plans: [] });
   });
 
@@ -48,8 +51,18 @@ describe('platformPlan api', () => {
 
     const result = await getPlanPayments();
 
-    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan/payments');
+    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan/payments', NO_CACHE);
     expect(result).toEqual([{ id: 'pay-1' }]);
+  });
+
+  it('getChangePreview reads the preview of a tier past the HTTP cache and returns the body', async () => {
+    const preview = { tier: 'DIAMOND', kind: 'UPGRADE', amount: 31.2, effectiveAt: '2026-12-04' };
+    api.get.mockResolvedValue({ data: preview });
+
+    const result = await getChangePreview('DIAMOND');
+
+    expect(api.get).toHaveBeenCalledWith('/trainer/platform-plan/change/preview', { params: { tier: 'DIAMOND' }, ...NO_CACHE });
+    expect(result).toEqual(preview);
   });
 
   it('checkoutPlan posts tier, cycle and the card, the only payment method, and returns the body', async () => {

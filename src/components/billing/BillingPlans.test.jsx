@@ -131,10 +131,25 @@ describe('BillingPlans', () => {
   });
 
   describe('price note', () => {
-    it('says a monthly plan is charged every month', () => {
-      renderPlans({ plan: makeTrialPlan(), catalog: loaded(makeCatalog()) });
+    it('has no note, and no empty note element, on a monthly plan', () => {
+      const { container } = renderPlans({ plan: makeTrialPlan(), catalog: loaded(makeCatalog()) });
 
-      TIER_NAMES.forEach((name) => expect(cardOf(name)).toHaveTextContent('Cobrado todo mês'));
+      TIER_NAMES.forEach((name) => expect(cardOf(name)).toHaveTextContent('por mês'));
+      expect(container.querySelector('.price-tag__note')).not.toBeInTheDocument();
+    });
+
+    it('shows a founder only "Sem desconto de Fundador" on a monthly plan without the discount', () => {
+      const { container } = renderPlans({ plan: makeBetaPlan() });
+
+      const notes = [...container.querySelectorAll('.price-tag__note')];
+      expect(notes.map((note) => note.textContent)).toEqual(['Sem desconto de Fundador']);
+      expect(cardOf('Starter')).toContainElement(notes[0]);
+    });
+
+    it('keeps the yearly note before "Sem desconto de Fundador" for a founder', () => {
+      renderPlans({ plan: makeBetaPlan(), cycle: 'YEARLY' });
+
+      expect(cardOf('Starter')).toHaveTextContent('2 meses grátis em relação ao mensal. Sem desconto de Fundador');
     });
 
     it('says a yearly plan gives two months free', () => {
@@ -186,8 +201,11 @@ describe('BillingPlans', () => {
     it('tags Diamond with the warning Badge while an upgrade to it waits for payment', () => {
       renderPlans({ plan: makePlan({ pendingTier: 'DIAMOND' }) });
 
-      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(within(cardOf('Diamond')).getByText('Aguardando pagamento')).toHaveClass(DS.Badge, 'badge--warning', 'badge--tag');
+      expect(screen.getAllByText('Aguardando pagamento')).toHaveLength(1);
+      expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument();
       expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Manter Pro' })).toBeEnabled();
     });
 
     it.each([
@@ -199,6 +217,17 @@ describe('BillingPlans', () => {
 
       expect(within(cardOf('Starter')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
       expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }, 'Pro'],
+      ['to a higher plan, on a plan cancelled at the period end', { pendingTier: 'DIAMOND', cancelAtPeriodEnd: true }, 'Diamond'],
+      ['to a higher plan, on a past due plan', { pendingTier: 'DIAMOND', status: 'PAST_DUE' }, 'Diamond'],
+    ])('keeps "Mudança pendente", not "Aguardando pagamento", for a change %s', (_label, overrides, name) => {
+      renderPlans({ plan: makePlan(overrides) });
+
+      expect(within(cardOf(name)).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(screen.queryByText('Aguardando pagamento')).not.toBeInTheDocument();
     });
 
     it('keeps the current plan marked while the change is pending, with "Manter Pro" in place of the disabled "Seu plano"', () => {

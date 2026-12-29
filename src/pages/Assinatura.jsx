@@ -17,6 +17,7 @@ import useUpgradePreviews from '../hooks/useUpgradePreviews';
 import useActiveStudentsChooser from '../hooks/useActiveStudentsChooser';
 import useBillingPortal from '../hooks/useBillingPortal';
 import useCheckoutReturn from '../hooks/useCheckoutReturn';
+import usePageRestore from '../hooks/usePageRestore';
 import {
   canCancelPlan,
   getInitialCycle,
@@ -52,6 +53,7 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   const actions = usePlanActions({ plan, onDone: data.refresh, onPreview: upgrades.setPreview });
   const chooser = useActiveStudentsChooser({ onSaved: data.refresh });
   const portal = useBillingPortal();
+  usePageRestore(data.refresh);
   const canCancel = canCancelPlan(plan, purchasesHidden);
   // why: a plan bought during the beta has its first invoice paid, so it is cancelled like a subscription, never discarded like an unpaid checkout.
   const cancelLabel = isCheckoutDiscardable(plan) ? t('billing.summary.discard') : undefined;

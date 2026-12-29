@@ -677,6 +677,11 @@ const en = {
       endsAt: 'No renewal: your plan lasts until {date}',
       overdueSince: 'Due on {date}',
       pendingChange: 'Change to {plan} pending.',
+      awaitingPaymentTitle: 'Upgrade to {plan} awaiting payment',
+      awaitingPayment: 'You stay on {plan} until the payment is confirmed.',
+      awaitingPaymentHow:
+        'You stay on {plan} until the payment is confirmed. Open the unpaid invoice to pay it, with the same card or another one. To give up the change, use "Keep {plan}".',
+      payInvoice: 'Pay invoice',
       nextChargeAmount: '{amount} on {date}',
       downgradeScheduled: 'You stay on {plan} until {date}. After that, your plan changes to {next}.',
       downgradeScheduledPrice:
@@ -717,12 +722,12 @@ const en = {
       aiPerStudentCapped: 'iArnold: {n} actions per student, up to {cap} per month',
       aiMonthly: 'iArnold: up to {cap} actions per month',
       finance: 'Student billing and finance',
-      noteMonthly: 'Billed every month',
       noteYearly: '2 months free compared with monthly',
       noFounder: 'No Founder discount',
       recommended: 'Recommended',
       current: 'Your plan',
       pending: 'Change pending',
+      awaitingPayment: 'Awaiting payment',
       bought: 'Purchased plan',
       startsOn: 'Starts on {date}',
       startsAfterBeta: 'Starts after the beta',
@@ -798,6 +803,7 @@ const en = {
       scheduled: 'Your plan changes to {plan} on {date}.',
       scheduledNoDate: 'Your plan changes to {plan} at the next renewal.',
       kept: 'Plan change canceled.',
+      notAllowed: 'Could not change your plan right now. We updated the page with the current state of your subscription.',
     },
     checkout: {
       eyebrow: 'TeuFit subscription',
