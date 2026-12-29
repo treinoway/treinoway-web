@@ -324,11 +324,13 @@ describe('Assinatura', () => {
       expect(meter).toHaveClass(DS.Meter, toneClass);
     });
 
-    it('shows no meter and "sem limite" for iArnold when the plan has no monthly cap', async () => {
+    it('shows the per-student cap for iArnold, with no meter and no "sem limite", when the plan has no monthly cap', async () => {
       await renderPage();
 
       const actions = metricOf('Ações do iArnold neste mês');
-      expect(actions).toHaveTextContent('sem limite');
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold, até 5 por aluno.')).toBeInTheDocument();
+      expect(actions).not.toHaveTextContent('sem limite');
+      expect(actions.querySelector('.metric-card-suffix')).not.toBeInTheDocument();
       expect(actions.querySelector('.meter')).not.toBeInTheDocument();
     });
 

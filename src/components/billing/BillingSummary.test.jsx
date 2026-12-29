@@ -301,10 +301,36 @@ describe('BillingSummary', () => {
       expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
     });
 
-    it('describes the iArnold count when the plan includes it', () => {
-      renderSummary(makePlan());
+    it.each([5, 3])('says the iArnold cap is %i per student, with no suffix and no meter, when only that cap exists', (perStudent) => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: perStudent, aiActionsTrainerCap: null } }));
 
-      expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('Criações e edições feitas pelo iArnold.');
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(within(actions).getByText('17')).toBeInTheDocument();
+      expect(within(actions).getByText(`Criações e edições feitas pelo iArnold, até ${perStudent} por aluno.`)).toBeInTheDocument();
+      expect(actions).not.toHaveTextContent('sem limite');
+      expect(actions.querySelector('.metric-card-suffix')).not.toBeInTheDocument();
+      expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
+    });
+
+    it('says "sem limite" for iArnold, with no meter, when the plan has neither a monthly nor a per-student cap', () => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: null, aiActionsTrainerCap: null } }));
+
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(actions.querySelector('.metric-card-suffix')).toHaveTextContent('sem limite');
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold.')).toBeInTheDocument();
+      expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
+    });
+
+    it('keeps the monthly cap, its meter and the plain support when the plan has both iArnold caps', () => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: 3, aiActionsTrainerCap: 20 } }));
+
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(actions.querySelector('.metric-card-suffix')).toHaveTextContent('/ 20');
+      expect(within(actions).getByRole('img', { name: '17 de 20' })).toHaveClass(DS.Meter);
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold.')).toBeInTheDocument();
     });
 
     it('fills the free plan meter as danger at 3 of 3', () => {
@@ -322,7 +348,10 @@ describe('BillingSummary', () => {
       expect(students).toHaveTextContent('0');
       expect(students).toHaveTextContent('/ 50');
       expect(within(students).getByRole('img', { name: '0 de 50' })).toHaveClass('meter--neutral');
-      expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('sem limite');
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(within(actions).getByText('0')).toBeInTheDocument();
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold, até 5 por aluno.')).toBeInTheDocument();
+      expect(actions).not.toHaveTextContent('sem limite');
     });
   });
 });
