@@ -838,8 +838,16 @@ describe('Profile', () => {
       }));
     });
 
-    it('marks the profile step done optimistically when name and surname are already set', async () => {
+    it('marks the profile step done optimistically when name, surname and phone are already set', async () => {
       const user = userEvent.setup();
+      vi.mocked(useAuth).mockReturnValue({
+        user: { ...trainerUser, phone: '+5511999998888' },
+        updateUser: mockUpdateUser,
+        refreshUser: mockRefreshUser,
+        hasRole: mockHasRole,
+        logout: mockLogout,
+        isAdmin: false,
+      });
       api.post.mockResolvedValue({ data: { avatarUrl: 'https://cdn.example.com/ana.png' } });
 
       renderWithRouter(<Profile />, { route: '/profile?edit=1' });
@@ -848,6 +856,18 @@ describe('Profile', () => {
       await waitFor(() => {
         expect(JSON.parse(sessionStorage.getItem('treinoway:onboardingOptimistic'))).toMatchObject({ profileCompleted: true });
       });
+    });
+
+    it('does not mark the profile step done when the trainer has no phone', async () => {
+      const user = userEvent.setup();
+      api.post.mockResolvedValue({ data: { avatarUrl: 'https://cdn.example.com/ana.png' } });
+
+      renderWithRouter(<Profile />, { route: '/profile?edit=1' });
+      await user.upload(screen.getByLabelText('Foto de perfil'), photo());
+
+      await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
+      const optimistic = JSON.parse(sessionStorage.getItem('treinoway:onboardingOptimistic') ?? '{}');
+      expect(optimistic.profileCompleted).toBeUndefined();
     });
 
     it('renders the avatar image instead of initials when the user has an avatarUrl', () => {

@@ -553,6 +553,7 @@ const ptBR = {
     serviceMode: "modalidade de atendimento",
     instagram: "Instagram",
     whatsapp: "WhatsApp",
+    phone: "telefone",
     youtube: "YouTube",
     idToken: "token de autenticação",
     refreshToken: "token de atualização",
@@ -758,6 +759,7 @@ const ptBR = {
       firstName: "nome",
       lastName: "sobrenome",
       avatar: "foto",
+      phone: "telefone",
     },
     aria: {
       pendingRow: "Complete {title}, pendente. {subtitle}",
@@ -792,6 +794,13 @@ const ptBR = {
     },
     firstName: { required: "Informe seu nome" },
     lastName: { required: "Informe seu sobrenome" },
+    phone: {
+      label: "Telefone (WhatsApp)",
+      display: "Telefone",
+      placeholder: "(11) 99999-8888",
+      required: "Informe seu telefone",
+      invalid: "Telefone inválido. Use DDD + número ou + código do país.",
+    },
   },
 
   protocolTemplates: {
@@ -841,6 +850,7 @@ const ptBR = {
   validation: {
     "validation.email.required": "O e-mail é obrigatório.",
     "validation.email.format": "E-mail em formato inválido.",
+    "validation.phone.pattern": "Telefone inválido. Use DDD + número ou + código do país.",
     "validation.password.required": "A senha é obrigatória.",
     "validation.password.minLength":
       "A senha deve ter pelo menos 8 caracteres.",
@@ -1799,6 +1809,12 @@ const ptBR = {
   students: {
     viewProfileAria: "Ver perfil de {name}.",
     rowBlockersAria: "{name} — {blockers}. Ver perfil.",
+    openWhatsapp: "Abrir no WhatsApp",
+  },
+
+  phoneReminder: {
+    message: "Falta seu telefone no perfil.",
+    action: "Adicionar telefone",
   },
 
   studentDetail: {
@@ -1809,6 +1825,8 @@ const ptBR = {
     trainerInCharge: "Treinador responsável",
     hero: {
       noRoutine: "Sem rotina ativa",
+      noPhone: "Sem telefone",
+      openWhatsapp: "Abrir no WhatsApp",
     },
     loading: {
       student: "Carregando aluno",
