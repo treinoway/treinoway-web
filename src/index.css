@@ -23228,15 +23228,11 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   .billing-summary__head { flex-direction: row; align-items: center; justify-content: space-between; }
   .billing-summary__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .billing-usage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .billing-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1024px) {
   .billing-page { gap: var(--spacing-2xl); }
-}
-
-@media (min-width: 1280px) {
-  .billing-plans { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .billing-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ── Collaborators: team page, access modal, invite page, dashboard invites, profile switcher ── */
