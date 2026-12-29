@@ -677,6 +677,10 @@ const en = {
       endsAt: 'No renewal: your plan lasts until {date}',
       overdueSince: 'Due on {date}',
       pendingChange: 'Change to {plan} pending.',
+      nextChargeAmount: '{amount} on {date}',
+      downgradeScheduled: 'You stay on {plan} until {date}. After that, your plan changes to {next}.',
+      downgradeScheduledPrice:
+        'You stay on {plan} until {date}. After that, your plan changes to {next}, for {price}.',
       boughtStartsOn: '{plan} plan purchased: it starts on {date}.',
       boughtStartsAfterBeta: '{plan} plan purchased: it starts after the beta.',
       cancel: 'Cancel subscription',

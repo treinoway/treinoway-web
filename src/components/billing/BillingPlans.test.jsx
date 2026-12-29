@@ -173,20 +173,32 @@ describe('BillingPlans', () => {
   });
 
   describe('pending change', () => {
-    it('tags the card of the pending tier with a warning "Mudança pendente" Badge', () => {
-      renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }) });
+    it('tags only the card of a scheduled downgrade with a brand Badge that says the day it starts', () => {
+      renderPlans({ plan: makePlan({ tier: 'DIAMOND', pendingTier: 'STARTER', currentPeriodEnd: '2027-01-29T15:00:00.000Z' }) });
 
-      const badge = within(cardOf('Starter')).getByText('Mudança pendente');
-      expect(badge).toHaveClass(DS.Badge, 'badge--warning');
-      ['Pro', 'Diamond'].forEach((name) => {
-        expect(within(cardOf(name)).queryByText('Mudança pendente')).not.toBeInTheDocument();
-      });
+      const badge = within(cardOf('Starter')).getByText('Começa em 29/01/2027');
+      expect(badge).toHaveClass(DS.Badge, 'badge--brand');
+      expect(badge).not.toHaveClass('badge--warning');
+      expect(screen.getAllByText(/^Começa /)).toHaveLength(1);
+      expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument();
     });
 
-    it('tags Diamond when the pending tier is Diamond', () => {
+    it('tags Diamond with the warning Badge while an upgrade to it waits for payment', () => {
       renderPlans({ plan: makePlan({ pendingTier: 'DIAMOND' }) });
 
-      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toBeInTheDocument();
+      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['cancelled at the period end', { cancelAtPeriodEnd: true }],
+      ['past due', { status: 'PAST_DUE' }],
+      ['without a period end', { currentPeriodEnd: null }],
+    ])('keeps the warning "Mudança pendente" Badge for a lower tier on a plan %s', (_label, overrides) => {
+      renderPlans({ plan: makePlan({ pendingTier: 'STARTER', ...overrides }) });
+
+      expect(within(cardOf('Starter')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
     });
 
     it('keeps the current plan marked while the change is pending, with "Manter Pro" in place of the disabled "Seu plano"', () => {
@@ -203,6 +215,7 @@ describe('BillingPlans', () => {
       renderPlans();
 
       expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
     });
   });
 

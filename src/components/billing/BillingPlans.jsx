@@ -6,10 +6,12 @@ import Segmented from '../ds/Segmented';
 import { BillingCycle } from '../../constants/platformPlan';
 import {
   buildPlanFeatures,
+  formatPlanDate,
   getBoughtPlanStart,
   getCyclePrice,
   getTierLabel,
   hasBoughtPlanDuringBeta,
+  isDowngradeScheduled,
   isSubscriber,
   pickRecommendedTier,
 } from '../../utils/platformPlan';
@@ -82,13 +84,15 @@ const isOtherCycle = (plan, cycle) => isSubscriber(plan) && Boolean(plan.billing
 // True when the service would refuse a plan change: cancelled, another change pending, or the other cycle on screen.
 const isChangeLocked = (plan, cycle) => Boolean(plan.cancelAtPeriodEnd || plan.pendingTier) || isOtherCycle(plan, cycle);
 
-// Tag of the plan bought during the beta: the day it starts, or "depois do beta" without a usable date.
+// Tag of the plan that comes next: the renewal day of a scheduled downgrade, the day a plan bought during the beta starts ("depois do beta" without a usable date), or null for the other cases.
 const getStartLabel = (plan) => {
+  if (isDowngradeScheduled(plan)) return tf('billing.plans.startsOn', { date: formatPlanDate(plan.currentPeriodEnd) });
+  if (!hasBoughtPlanDuringBeta(plan)) return null;
   const date = getBoughtPlanStart(plan);
   return date ? tf('billing.plans.startsOn', { date }) : t('billing.plans.startsAfterBeta');
 };
 
-// Badge beside the plan name: when a bought plan starts, a pending change, or the plan that fits the active students.
+// Badge beside the plan name: when a bought plan or a scheduled downgrade starts, another pending change, or the plan that fits the active students.
 const getPlanBadge = ({ startLabel, pending, recommended }) => {
   if (startLabel) return pending ? <Badge tone="brand" variant="tag">{startLabel}</Badge> : undefined;
   if (pending) return <Badge tone="warning" variant="tag">{t('billing.plans.pending')}</Badge>;
@@ -114,7 +118,7 @@ const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, 
   const changeLocked = isChangeLocked(plan, cycle);
   const handlers = { keep: () => onKeep?.(), change: onChange, subscribe: onSubscribe };
   const bought = hasBoughtPlanDuringBeta(plan);
-  const startLabel = bought ? getStartLabel(plan) : null;
+  const startLabel = getStartLabel(plan);
   // why: with a plan already bought (or in use) there is nothing left to recommend.
   const recommendedTier = subscriber || bought ? null : pickRecommendedTier(plans, plan.usage?.students?.active ?? 0);
   const founder = hasFounderRight(plan);
