@@ -26,7 +26,13 @@ export const markStudentFeedbackRead = async (id) => {
   return response.data;
 };
 
-// Every feedback of a student, oldest first, with pillars and open answers
+// Creates or replaces the trainer's reply to an answered feedback; answers `{ id, readAt, trainerReply }`
+export const saveStudentFeedbackReply = async (id, text) => {
+  const response = await api.put(`${BASE_URL}/${id}/reply`, { text });
+  return response.data;
+};
+
+// Every feedback of a student, oldest first, with pillars, open answers and the trainer's reply
 export const getStudentFeedbackHistory = async (studentId) => {
   const response = await api.get(studentUrl(studentId));
   return response.data;

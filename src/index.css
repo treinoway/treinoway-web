@@ -22522,7 +22522,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .student-feedback-table td { padding-inline: var(--spacing-xs); }
 .student-feedback-student { display: flex; align-items: center; gap: var(--spacing-md); min-width: 0; }
 .student-feedback-student .avatar { display: none; flex-shrink: 0; }
-.student-feedback-student__identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.student-feedback-student__identity { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2xs); min-width: 0; }
 .student-feedback-student__link {
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -22652,6 +22652,22 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .student-feedback-answer { display: flex; flex-direction: column; gap: var(--spacing-2xs); }
 .student-feedback-answer__question { color: var(--text-secondary); }
 .student-feedback-answer__text { margin: 0; color: var(--text-primary); white-space: pre-line; overflow-wrap: anywhere; }
+
+.student-feedback-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  background: var(--background-surface-elevated);
+}
+.student-feedback-reply__title,
+.student-feedback-reply__dates { color: var(--text-secondary); }
+.student-feedback-reply__dates { display: flex; flex-wrap: wrap; gap: var(--spacing-2xs) var(--spacing-md); }
+.student-feedback-reply__trigger { align-self: flex-start; }
+.student-feedback-reply .student-feedback-reply__trigger { margin-top: var(--spacing-sm); }
+.student-feedback-reply-form { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.student-feedback-reply-form__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--spacing-sm); }
 
 .student-feedback-photos__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-lg); }
 .student-feedback-photos__grid--single { grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing-5xl) * 2.25), 1fr)); }
