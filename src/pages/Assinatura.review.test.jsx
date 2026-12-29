@@ -174,7 +174,7 @@ describe('Assinatura (review fixes)', () => {
       const keep = within(screen.getByRole('article', { name: 'Pro' })).getByRole('button', { name: 'Manter Pro' });
       expect(keep).toBeEnabled();
       expect(keep).toHaveClass('btn', 'btn--secondary');
-      expect(within(screen.getByRole('article', { name: 'Starter' })).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(within(screen.getByRole('article', { name: 'Starter' })).getByText('Começa em 04/01/2027')).toHaveClass(DS.Badge, 'badge--brand');
       expect(container.querySelectorAll('.btn--primary').length).toBeLessThanOrEqual(1);
     });
 
@@ -204,10 +204,10 @@ describe('Assinatura (review fixes)', () => {
       await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
       await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
       await waitFor(() => expect(refreshUser).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByText('Começa em 04/01/2027')).not.toBeInTheDocument());
       expect(screen.queryByRole('button', { name: 'Manter Pro' })).not.toBeInTheDocument();
       expect(within(screen.getByRole('article', { name: 'Pro' })).getByRole('button', { name: 'Seu plano' })).toBeDisabled();
-      expect(summary).not.toHaveTextContent('pendente');
+      expect(summary).not.toHaveTextContent(/pendente|seu plano muda/);
     });
 
     it('shows error.userMessage in an error toast, never the raw server message or the success toast, when keeping is refused', async () => {

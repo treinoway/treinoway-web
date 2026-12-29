@@ -90,7 +90,7 @@ describe('Students: student cap reached', () => {
     expect(dialog).toHaveTextContent('Pro');
     expect(dialog).toHaveTextContent(/R\$ 79,90\s*por mês/);
     expect(dialog).toHaveTextContent('Até 50 alunos ativos');
-    expect(api.get).toHaveBeenCalledWith(CATALOG_URL);
+    expect(api.get).toHaveBeenCalledWith(CATALOG_URL, expect.anything());
     expect(showToast).not.toHaveBeenCalledWith(expect.anything(), 'error');
   });
 
@@ -204,7 +204,7 @@ describe('Students: student cap reached', () => {
 
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('Você não tem permissão para fazer isso.', 'error'));
     expect(screen.queryByRole('dialog', { name: /Você chegou a/ })).not.toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalledWith(CATALOG_URL);
+    expect(api.get.mock.calls.map(([url]) => url)).not.toContain(CATALOG_URL);
     expect(screen.getByRole('dialog', { name: /vincular aluno/i })).toBeInTheDocument();
   });
 });

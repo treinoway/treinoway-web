@@ -1612,6 +1612,27 @@ const ptBR = {
       endsAt: "Sem renovação: seu plano vale até {date}",
       overdueSince: "Venceu em {date}",
       pendingChange: "Mudança para o {plan} pendente.",
+      awaitingPaymentTitle: "Upgrade para o {plan} aguardando pagamento",
+      awaitingPayment: "Você continua no {plan} até o pagamento ser confirmado.",
+      awaitingPaymentHow:
+        "Você continua no {plan} até o pagamento ser confirmado. Abra a fatura em aberto para pagar, com o mesmo cartão ou com outro. Para desistir, use \"Manter {plan}\".",
+      payInvoice: "Pagar fatura",
+      awaitingPaymentAmount:
+        "Pague {amount} até {date} às {time} para liberar o {next}. Até lá, você continua no {plan}.",
+      awaitingPaymentAmountNoDate: "Pague {amount} para liberar o {next}. Até lá, você continua no {plan}.",
+      cancelledTitle: "Assinatura cancelada",
+      cancelled: "Seu {plan} continua ativo até {date} e não será renovado.",
+      cancelledHow:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será de {amount}, em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      cancelledHowDowngrade:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será de {amount}, do {next}, em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      cancelledHowNoAmount:
+        "Seu {plan} continua ativo até {date} e não será renovado. Se reativar agora, nada é cobrado hoje: a próxima cobrança será em {date}. Se preferir, você pode assinar de novo depois dessa data.",
+      reactivate: "Reativar assinatura",
+      nextChargeAmount: "{amount} em {date}",
+      downgradeScheduled: "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}.",
+      downgradeScheduledPrice:
+        "Você continua no {plan} até {date}. Depois, seu plano muda para o {next}, por {price}.",
       boughtStartsOn: "Plano {plan} contratado: começa em {date}.",
       boughtStartsAfterBeta: "Plano {plan} contratado: começa depois do beta.",
       cancel: "Cancelar assinatura",
@@ -1649,16 +1670,17 @@ const ptBR = {
       aiPerStudentCapped: "iArnold: {n} ações por aluno, até {cap} por mês",
       aiMonthly: "iArnold: até {cap} ações por mês",
       finance: "Financeiro e cobrança dos alunos",
-      noteMonthly: "Cobrado todo mês",
       noteYearly: "2 meses grátis em relação ao mensal",
       noFounder: "Sem desconto de Fundador",
       recommended: "Recomendado",
       current: "Seu plano",
       pending: "Mudança pendente",
+      awaitingPayment: "Aguardando pagamento",
       bought: "Plano contratado",
       startsOn: "Começa em {date}",
       startsAfterBeta: "Começa depois do beta",
       changeAfterStart: "Você poderá mudar de plano depois que o {plan} começar.",
+      reactivateToChange: "Para trocar de plano, reative a assinatura.",
       subscribe: "Assinar {plan}",
       change: "Mudar para {plan}",
       keep: "Manter {plan}",
@@ -1718,6 +1740,15 @@ const ptBR = {
       confirm: "Descartar assinatura pendente",
       success: "Assinatura pendente descartada.",
     },
+    reactivate: {
+      success: "Assinatura reativada. Próxima cobrança de {amount} em {date}.",
+      successCard: "Assinatura reativada. Próxima cobrança de {amount} em {date}, no cartão final {last4}.",
+      cardMissing: "Nenhum cartão salvo para a renovação. Cadastre um até {date} para não perder o {plan}.",
+      cardExpiring:
+        "O cartão final {last4} vence antes da próxima cobrança. Atualize-o até {date} para não perder o {plan}.",
+      conflict:
+        "Não dá mais para reativar esta assinatura. Atualizamos a página com a situação atual do plano.",
+    },
     change: {
       confirmUpgrade:
         "Mudar para o {plan}? Você paga agora só a diferença dos dias que faltam neste período.",
@@ -1732,6 +1763,8 @@ const ptBR = {
       scheduled: "Seu plano muda para {plan} em {date}.",
       scheduledNoDate: "Seu plano muda para {plan} na próxima renovação.",
       kept: "Mudança de plano cancelada.",
+      notAllowed:
+        "Não foi possível mudar de plano agora. Atualizamos a página com a situação da sua assinatura.",
     },
     checkout: {
       eyebrow: "Assinatura TeuFit",

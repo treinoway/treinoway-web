@@ -3,21 +3,24 @@ import { BillingType } from '../constants/platformPlan';
 
 const BASE_URL = '/trainer/platform-plan';
 
+// Headers of every read: the browser must ask the service, because Chrome answers a page reached by the back button from its stale HTTP cache.
+const FRESH_READ_HEADERS = { 'Cache-Control': 'no-cache' };
+
 // Reads the platform plan of the signed-in trainer (tier, status, limits, usage, billing fields).
 export const getPlatformPlan = async () => {
-  const { data } = await api.get(BASE_URL);
+  const { data } = await api.get(BASE_URL, { headers: FRESH_READ_HEADERS });
   return data;
 };
 
 // Reads the purchasable plans with the prices this trainer pays (`{ trialDays, plans }`).
 export const getPlanCatalog = async () => {
-  const { data } = await api.get(`${BASE_URL}/catalog`);
+  const { data } = await api.get(`${BASE_URL}/catalog`, { headers: FRESH_READ_HEADERS });
   return data;
 };
 
 // Reads the charges of the subscription, newest first.
 export const getPlanPayments = async () => {
-  const { data } = await api.get(`${BASE_URL}/payments`);
+  const { data } = await api.get(`${BASE_URL}/payments`, { headers: FRESH_READ_HEADERS });
   return data.payments;
 };
 
@@ -42,13 +45,19 @@ export const changePlan = async (tier) => {
 
 // Reads what a change to another tier would do (`{ tier, kind, amount, effectiveAt }`) without changing anything.
 export const getChangePreview = async (tier) => {
-  const { data } = await api.get(`${BASE_URL}/change/preview`, { params: { tier } });
+  const { data } = await api.get(`${BASE_URL}/change/preview`, { params: { tier }, headers: FRESH_READ_HEADERS });
   return data;
 };
 
 // Cancels the subscription: refunded and ended at once inside the 7-day guarantee (`refunded: true`), at the end of the paid period otherwise.
 export const cancelPlan = async () => {
   const { data } = await api.post(`${BASE_URL}/cancel`);
+  return data;
+};
+
+// Undoes a cancellation at the period end: the plan renews again, with nothing charged now (`{ cancelAtPeriodEnd, nextChargeAt, nextChargeAmount, cardStatus, card }`).
+export const reactivatePlan = async () => {
+  const { data } = await api.post(`${BASE_URL}/reactivate`);
   return data;
 };
 

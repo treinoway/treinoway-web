@@ -93,6 +93,16 @@ export const formatDateInTimeZone = (dateValue, timeZone) => {
   return `${day}/${month}/${year}`;
 };
 
+// Formats an instant as HH:mm (24 hours) in the given IANA time zone, whatever the zone of the machine; "-" when missing or invalid.
+export const formatTimeInTimeZone = (dateValue, timeZone) => {
+  if (!dateValue) return '-';
+
+  const parsedDate = new Date(dateValue);
+  if (Number.isNaN(parsedDate.getTime())) return '-';
+
+  return parsedDate.toLocaleTimeString('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+};
+
 // True when a date-only value ("YYYY-MM-DD") is a real day that falls after the current day in the given IANA time zone; false for anything else.
 export const isAfterTodayInTimeZone = (dateOnly, timeZone, now = new Date()) => {
   if (typeof dateOnly !== 'string' || !DATE_ONLY_PATTERN.test(dateOnly)) return false;

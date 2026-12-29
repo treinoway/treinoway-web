@@ -1,9 +1,10 @@
 import { t, tf, tCount } from '../i18n';
 import { formatDateForDisplay, formatDateInTimeZone } from './dateFormat';
 import { formatCurrencyBRL } from './currencyFormat';
-import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER } from '../constants/platformPlan';
+import { BILLING_TIME_ZONE, BillingCycle, PlanStatus, PLAN_BLOCKER, isTierDowngrade } from '../constants/platformPlan';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const HTTPS_URL = /^https:\/\/[^\s\\/]/;
 const WARNING_RATIO = 0.8;
 const PAID_PAYMENT_STATUSES = ['CONFIRMED', 'RECEIVED'];
 const PURCHASABLE_TIERS = ['STARTER', 'PRO', 'PLATINUM', 'DIAMOND'];
@@ -58,6 +59,10 @@ export const canCancelPlan = (plan, purchasesHidden) => {
 export const isPlanChangedConflict = (error) =>
   error?.response?.status === 409 && error.response.data?.error === 'PLATFORM_PLAN_CHECKOUT_CONFLICT';
 
+// True when the service refused a plan change because the subscription cannot change now (409 PLATFORM_PLAN_CHANGE_NOT_ALLOWED), e.g. another change is already pending.
+export const isChangeNotAllowed = (error) =>
+  error?.response?.status === 409 && error.response.data?.error === 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED';
+
 // Billing cycle the plan cards open on: the cycle of the subscriber or of the plan bought during the beta, monthly for everyone else.
 export const getInitialCycle = (plan) => {
   const hasOwnCycle = isSubscriber(plan) || hasBoughtPlanDuringBeta(plan);
@@ -79,6 +84,36 @@ const isUtcMidnight = (value) => new Date(value).getTime() % MS_PER_DAY === 0;
 // Formats the end of the beta or of the trial as dd/mm/aaaa: a value at exactly 00:00:00.000 UTC is a bare calendar date and keeps its UTC day; any other instant is shown on its day in São Paulo, whatever the zone of the machine.
 export const formatPlanEnd = (value) =>
   (value && isUtcMidnight(value) ? formatPlanDate(value) : formatDateInTimeZone(value, BILLING_TIME_ZONE));
+
+// True when a subscriber who is not past due asked for a smaller plan at a usable renewal date, even if the plan was cancelled afterwards.
+export const hasPendingDowngrade = (plan) =>
+  isSubscriber(plan)
+  && isTierDowngrade(plan.tier, plan.pendingTier)
+  && plan.status !== PlanStatus.PAST_DUE
+  && formatPlanDate(plan.currentPeriodEnd) !== '-';
+
+// True when a subscriber's change to a smaller plan just waits for the renewal: not cancelled, not past due, and with a usable renewal date.
+export const isDowngradeScheduled = (plan) => hasPendingDowngrade(plan) && !plan.cancelAtPeriodEnd;
+
+// True when a subscriber cancelled but the paid period is still running, so the subscription can be reactivated.
+export const isCancelledInPeriod = (plan, now = new Date()) =>
+  isSubscriber(plan)
+  && plan.cancelAtPeriodEnd === true
+  && plan.status === PlanStatus.ACTIVE
+  && new Date(plan.currentPeriodEnd ?? NaN).getTime() > now.getTime();
+
+// True when a subscriber's upgrade waits for its invoice to be paid (e.g. the card was declined): not cancelled and not past due.
+export const isUpgradeAwaitingPayment = (plan) =>
+  isSubscriber(plan)
+  && isTierDowngrade(plan.pendingTier, plan.tier)
+  && !plan.cancelAtPeriodEnd
+  && plan.status !== PlanStatus.PAST_DUE;
+
+// Address of the open invoice of a pending upgrade; null when it is missing or not https.
+export const getPendingInvoiceUrl = (plan) => {
+  const invoiceUrl = plan?.pendingUpgradePayment?.invoiceUrl;
+  return HTTPS_URL.test(invoiceUrl ?? '') ? invoiceUrl : null;
+};
 
 // Formats the end of the trial as dd/mm/aaaa, by the rule of `formatPlanEnd`.
 export const formatTrialEnd = (value) => formatPlanEnd(value);
@@ -149,6 +184,13 @@ export const buildPlanFeatures = (catalogPlan) => [
 export const getCyclePrice = (catalogPlan, cycle) => {
   const price = cycle === BillingCycle.YEARLY ? catalogPlan.yearly : catalogPlan.monthly;
   return { amount: price.amount, listAmount: price.listAmount, period: t(`billing.period.${cycle}`) };
+};
+
+// Amount the trainer pays per cycle once a pending downgrade starts (on a cancelled plan, if it is reactivated); null without one or when the catalog does not price that tier.
+export const getPendingPrice = (plan, catalogPlans) => {
+  if (!hasPendingDowngrade(plan) || !plan.billingCycle || !Array.isArray(catalogPlans)) return null;
+  const pendingPlan = catalogPlans.find(({ tier }) => tier === plan.pendingTier);
+  return pendingPlan ? getCyclePrice(pendingPlan, plan.billingCycle).amount : null;
 };
 
 // "R$ 59,90 por mês" for the amount the trainer pays per cycle.

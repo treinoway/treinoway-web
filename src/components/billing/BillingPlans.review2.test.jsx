@@ -186,12 +186,12 @@ describe('BillingPlans (review round 2)', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('leaves the other cards as they were while keeping: disabled changes, the pending badge', () => {
+    it('leaves the other cards as they were while keeping: disabled changes, the start date badge', () => {
       renderPlans({ plan: makePlan({ pendingTier: 'STARTER' }), keeping: true });
 
       expect(changeButtons()).toHaveLength(2);
       changeButtons().forEach((button) => expect(button).toBeDisabled());
-      expect(within(cardOf('Starter')).getByText('Mudança pendente')).toBeInTheDocument();
+      expect(within(cardOf('Starter')).getByText('Começa em 04/01/2027')).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Carregando...' })).toHaveLength(1);
     });
 
