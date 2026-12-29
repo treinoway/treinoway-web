@@ -4,17 +4,25 @@ import { Navigate } from 'react-router-dom';
 import { CircleAlert, CreditCard } from 'lucide-react';
 import ConfirmDialog from '../components/ds/ConfirmDialog';
 import EmptyBlock from '../components/ds/EmptyBlock';
-import Modal from '../components/ds/Modal';
+import Banner from '../components/ds/Banner';
 import BillingSummary from '../components/billing/BillingSummary';
 import BillingPlans from '../components/billing/BillingPlans';
 import BillingCharges from '../components/billing/BillingCharges';
 import CheckoutModal from '../components/billing/CheckoutModal';
 import ActiveStudentsModal from '../components/billing/ActiveStudentsModal';
-import PaymentInstructions from '../components/billing/PaymentInstructions';
 import useBillingData from '../hooks/useBillingData';
 import usePlanActions from '../hooks/usePlanActions';
 import useActiveStudentsChooser from '../hooks/useActiveStudentsChooser';
-import { canCancelPlan, getInitialCycle, getPaymentTitle, isChargeDeferred, isCheckoutDiscardable } from '../utils/platformPlan';
+import useBillingPortal from '../hooks/useBillingPortal';
+import useCheckoutReturn from '../hooks/useCheckoutReturn';
+import {
+  canCancelPlan,
+  getInitialCycle,
+  hasBoughtPlanDuringBeta,
+  isChargeDeferred,
+  isCheckoutDiscardable,
+  isSubscriber,
+} from '../utils/platformPlan';
 import { isNative } from '../platform';
 import { t } from '../i18n';
 
@@ -28,38 +36,38 @@ const BillingHeader = () => (
   </header>
 );
 
-// Subscription page of the trainer, once the plan is loaded: summary, plans, charges and their dialogs.
-const BillingContent = ({ data, purchasesHidden }) => {
+// True when the trainer has a paid subscription whose card and invoices live at the payment provider, outside the native build.
+const canManagePayment = (plan, purchasesHidden) =>
+  !purchasesHidden && (isSubscriber(plan) || hasBoughtPlanDuringBeta(plan));
+
+// Subscription page of the trainer, once the plan is loaded: summary, plans, charges and their dialogs. `confirming` shows the note of a payment the service has not confirmed yet.
+const BillingContent = ({ data, purchasesHidden, confirming }) => {
   const plan = data.plan.data;
   const [cycle, setCycle] = useState(() => getInitialCycle(plan));
   const [checkout, setCheckout] = useState(null);
   const actions = usePlanActions({ plan, onDone: data.refresh });
   const chooser = useActiveStudentsChooser({ onSaved: data.refresh });
+  const portal = useBillingPortal();
   const canCancel = canCancelPlan(plan, purchasesHidden);
   // why: a plan bought during the beta has its first invoice paid, so it is cancelled like a subscription, never discarded like an unpaid checkout.
   const cancelLabel = isCheckoutDiscardable(plan) ? t('billing.summary.discard') : undefined;
   const chargeDeferred = isChargeDeferred(plan);
-  const handlePaid = () => {
-    actions.closeChangePayment();
-    data.refresh();
-  };
 
-  const paidFooter = (
-    <button type="button" className="btn btn--secondary" onClick={handlePaid}>{t('billing.payment.done')}</button>
-  );
-
-  const handleCheckoutClose = () => {
-    if (checkout.created) data.refresh();
+  const handleCheckoutCreated = () => {
     setCheckout(null);
+    data.refresh();
   };
 
   return (
     <div className="billing-page">
       <BillingHeader />
+      {confirming && <Banner>{t('billing.checkoutReturn.confirming')}</Banner>}
       <BillingSummary
         plan={plan}
         onCancel={canCancel ? actions.requestCancel : undefined}
         cancelLabel={cancelLabel}
+        onManagePayment={canManagePayment(plan, purchasesHidden) ? portal.open : undefined}
+        managingPayment={portal.opening}
         onChooseActive={chooser.open}
         choosing={chooser.opening}
       />
@@ -69,7 +77,7 @@ const BillingContent = ({ data, purchasesHidden }) => {
           catalog={data.catalog}
           cycle={cycle}
           onCycleChange={setCycle}
-          onSubscribe={(catalogPlan) => setCheckout({ plan: catalogPlan, created: false })}
+          onSubscribe={(catalogPlan) => setCheckout({ plan: catalogPlan })}
           onChange={(catalogPlan) => actions.requestChange(catalogPlan.tier)}
           onKeep={actions.keepPlan}
           keeping={actions.keeping}
@@ -81,14 +89,9 @@ const BillingContent = ({ data, purchasesHidden }) => {
           plan={checkout.plan}
           initialCycle={cycle}
           chargeDeferred={chargeDeferred}
-          onClose={handleCheckoutClose}
-          onCheckoutCreated={() => setCheckout((prev) => ({ ...prev, created: true }))}
+          onClose={() => setCheckout(null)}
+          onCheckoutCreated={handleCheckoutCreated}
         />
-      )}
-      {actions.changePayment && (
-        <Modal title={getPaymentTitle(actions.changePayment)} onClose={actions.closeChangePayment} footer={paidFooter}>
-          <PaymentInstructions payment={actions.changePayment} />
-        </Modal>
       )}
       {chooser.students && (
         <ActiveStudentsModal
@@ -112,6 +115,7 @@ BillingContent.propTypes = {
     refresh: PropTypes.func.isRequired,
   }).isRequired,
   purchasesHidden: PropTypes.bool.isRequired,
+  confirming: PropTypes.bool.isRequired,
 };
 
 // Full-page loading state shown while the plan is read.
@@ -121,10 +125,11 @@ const BillingLoading = () => (
   </div>
 );
 
-// Subscription page: loads the plan, then shows it, or sends the trainer home when billing is off for them. The Teufit Coach build hides every purchase control.
+// Subscription page: loads the plan, then shows it, or sends the trainer home when billing is off for them. Handles the return from the hosted checkout. The Teufit Coach build hides every purchase control.
 const Assinatura = () => {
   const purchasesHidden = isNative();
   const data = useBillingData({ withCatalog: !purchasesHidden });
+  const { confirming } = useCheckoutReturn({ checkoutPending: data.plan.data?.checkoutPending === true, refresh: data.refresh });
 
   if (data.plan.loading) return <BillingLoading />;
 
@@ -143,7 +148,7 @@ const Assinatura = () => {
 
   if (!data.billingOn) return <Navigate to="/" replace />;
 
-  return <BillingContent data={data} purchasesHidden={purchasesHidden} />;
+  return <BillingContent data={data} purchasesHidden={purchasesHidden} confirming={confirming} />;
 };
 
 export default Assinatura;

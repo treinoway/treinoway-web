@@ -93,9 +93,6 @@ const buildCancelDialog = (plan) => {
   };
 };
 
-// True when the answer of a plan change carries a charge to pay now (prorated upgrade).
-const hasCharge = (result) => Boolean(result.checkoutUrl || result.pixCopyPaste || result.qrCode);
-
 // Question of the change dialog: what the preview says the change costs or when it applies, the generic question while it loads or when it is unusable.
 const buildChangeMessage = (plan, tier, preview) => {
   const planName = getTierLabel(tier);
@@ -123,11 +120,10 @@ const describeChange = (result, planName) => {
   return tf('billing.change.scheduled', { plan: planName, date: formatPlanDate(result.effectiveAt) });
 };
 
-// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade that returns a charge leaves it in `changePayment` for the payment modal; everything else ends in a toast. `onDone` runs after every successful request.
+// Cancel (or discard of an unpaid checkout) and change of the subscription, each behind a confirm dialog (`dialogProps`); `keepPlan` undoes a pending change at once. An upgrade whose charge needs the trainer on the hosted invoice page sends the browser there; everything else ends in a toast and `onDone`.
 const usePlanActions = ({ plan, onDone }) => {
   const { showToast } = useToast();
   const { dialogProps, requestConfirm } = useConfirmDialog();
-  const [changePayment, setChangePayment] = useState(null);
   const [keeping, setKeeping] = useState(false);
   const [changeRequest, setChangeRequest] = useState(null);
   const changeSequenceRef = useRef(0);
@@ -151,8 +147,11 @@ const usePlanActions = ({ plan, onDone }) => {
 
   const applyChange = async (tier) => {
     const result = await changePlan(tier);
-    if (hasCharge(result)) setChangePayment(result);
-    else showToast(describeChange(result, getTierLabel(tier)), 'success');
+    if (result.checkoutUrl) {
+      window.location.assign(result.checkoutUrl);
+      return;
+    }
+    showToast(describeChange(result, getTierLabel(tier)), 'success');
     await onDone();
   };
 
@@ -194,7 +193,7 @@ const usePlanActions = ({ plan, onDone }) => {
     }
   };
 
-  return { dialogProps: shownDialogProps, requestCancel, requestChange, keepPlan, keeping, changePayment, closeChangePayment: () => setChangePayment(null) };
+  return { dialogProps: shownDialogProps, requestCancel, requestChange, keepPlan, keeping };
 };
 
 export default usePlanActions;

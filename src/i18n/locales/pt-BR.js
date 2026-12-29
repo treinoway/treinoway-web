@@ -105,7 +105,9 @@ const ptBR = {
     USER_DELETED:
       "Esta conta foi desativada. Entre em contato com o suporte.",
     PLATFORM_PLAN_BETA_WITH_PAID_SUBSCRIPTION:
-      "Este treinador tem assinatura paga ativa no Asaas. O plano Beta só pode ser aplicado depois que ela for encerrada.",
+      "Este treinador tem assinatura paga ativa. O plano Beta só pode ser aplicado depois que ela for encerrada.",
+    PLATFORM_PLAN_NO_BILLING_CUSTOMER:
+      "Sua assinatura não tem um cartão cadastrado no Stripe para gerenciar.",
     PLATFORM_PLAN_CHECKOUT_CONFLICT:
       "Já existe uma assinatura em andamento. Aguarde um instante e tente de novo.",
     PLATFORM_PLAN_CHANGE_NOT_ALLOWED:
@@ -1582,9 +1584,7 @@ const ptBR = {
     period: { MONTHLY: "por mês", YEARLY: "por ano" },
     cycleUnit: { MONTHLY: "mês", YEARLY: "ano" },
     paymentMethod: {
-      PIX: "Pix",
       CREDIT_CARD: "Cartão de crédito",
-      BOLETO: "Boleto",
       none: "Nenhuma cadastrada",
     },
     status: { ACTIVE: "Ativo", TRIALING: "Em teste", PAST_DUE: "Vencido", CANCELED: "Cancelado" },
@@ -1614,6 +1614,7 @@ const ptBR = {
       boughtStartsAfterBeta: "Plano {plan} contratado: começa depois do beta.",
       cancel: "Cancelar assinatura",
       discard: "Descartar assinatura pendente",
+      managePayment: "Gerenciar pagamento",
     },
     usage: {
       students: "Alunos ativos",
@@ -1660,7 +1661,7 @@ const ptBR = {
         MONTHLY: "A mudança de plano mantém o seu ciclo atual (mensal).",
         YEARLY: "A mudança de plano mantém o seu ciclo atual (anual).",
       },
-      footnote: "Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pix ou cartão de crédito.",
+      footnote: "Garantia de 7 dias no primeiro pagamento da conta, para quem usou até 20 ações e 50 mensagens do iArnold. Pagamento com cartão de crédito.",
     },
     charges: {
       title: "Cobranças",
@@ -1669,8 +1670,8 @@ const ptBR = {
       method: "Forma",
       amount: "Valor",
       status: "Situação",
-      invoice: "Cobrança",
-      openInvoice: "Abrir cobrança",
+      invoice: "Fatura",
+      openInvoice: "Ver fatura",
     },
     cancel: {
       message:
@@ -1723,41 +1724,17 @@ const ptBR = {
     checkout: {
       eyebrow: "Assinatura TeuFit",
       title: "Assinar {plan}",
-      methodAria: "Forma de pagamento",
-      pixHint: "Pague com QR Code ou Pix copia e cola.",
-      cardHint: "Pagamento na página segura do Asaas.",
-      cardHintDeferred: "Cobrado na hora do pagamento, na página segura do Asaas. O plano começa a valer depois do beta.",
-      taxId: "CPF ou CNPJ",
-      taxIdHint: "Usado na cobrança e na nota fiscal.",
-      taxIdInvalid: "Informe um CPF ou CNPJ válido.",
+      startsAfterBeta: "Seu plano começa depois do beta, e o cartão só é cobrado nessa data.",
       terms:
         "Garantia de 7 dias no primeiro pagamento da conta: cancele nesta tela e devolvemos o valor, desde que tenha usado até 20 ações e 50 mensagens do iArnold. Não vale depois de renovação, troca de plano ou assinatura anterior. Renova a cada {cycle}; cancele quando quiser.",
       dismiss: "Agora não",
-      submit: "Continuar",
+      submit: "Ir para pagamento",
       loading: "Carregando...",
     },
-    payment: {
-      pixTitle: "Pague com Pix",
-      cardTitle: "Pague com cartão",
-      pendingTitle: "Assinatura registrada",
-      pixText: "Abra o app do seu banco e escaneie o código, ou use o Pix copia e cola.",
-      qrAlt: "QR Code do Pix",
-      pixCode: "Pix copia e cola",
-      copy: "Copiar",
-      copied: "Código copiado.",
-      copyFailed: "Não foi possível copiar. Selecione o código e copie manualmente.",
-      cardText: "O pagamento com cartão é feito na página segura do Asaas.",
-      openPage: "Abrir página de pagamento",
-      pendingText:
-        "A cobrança ainda não foi gerada. Ela aparece nesta página quando estiver disponível.",
-      firstCharge: "Primeira cobrança em {date}",
-      cardChargedNow:
-        "No cartão, a cobrança é feita na hora do pagamento. Seu plano começa a valer em {date}.",
-      paidEarlyNote: "Se pagar antes, o plano começa a valer na mesma data.",
-      amount: "Valor: {amount}",
-      afterPay: "O plano é ativado quando o pagamento for confirmado.",
-      done: "Já paguei",
-      close: "Fechar",
+    checkoutReturn: {
+      success: "Assinatura concluída.",
+      cancel: "Pagamento não concluído. Seu plano continua o mesmo.",
+      confirming: "Confirmando seu pagamento. Isso pode levar alguns minutos.",
     },
     upgrade: {
       eyebrow: "Limite do plano",
@@ -2722,7 +2699,7 @@ const ptBR = {
     sendConfirm: "Enviar o convite do teste fechado para {email}?",
     resendConfirm: "Reenviar o convite para {email}? O link anterior deixa de funcionar assim que o novo for enviado.",
     inviteSuccess: "Convite enviado para {email}.",
-    inviteBlockedAsaas: "Trainer com assinatura ativa no Asaas: o convite não concede o plano Beta.",
+    inviteBlockedPaid: "Trainer com assinatura paga ativa: o convite não concede o plano Beta.",
     emptyTitle: "Nenhum trainer encontrado",
     emptyDescription: "Ajuste a busca para ver outros trainers.",
     errorTitle: "Não foi possível carregar os trainers.",
@@ -2733,11 +2710,12 @@ const ptBR = {
     modalTitle: "Alterar plano",
     modalDescription: "Escolha o novo plano de {name}.",
     planLabel: "Novo plano",
-    asaasWarning:
-      "Este trainer tem assinatura ativa no Asaas. O próximo webhook de cobrança pode sobrescrever o plano definido aqui.",
+    paidSubscriptionWarning:
+      "Este trainer tem assinatura paga ativa. A próxima cobrança pode sobrescrever o plano definido aqui.",
+    overwriteWarning: "A próxima cobrança pode sobrescrever o plano definido aqui.",
     downgradeWarning: "Alunos acima do limite do novo plano serão bloqueados.",
     betaBlockedHint:
-      "Beta indisponível: o treinador tem assinatura paga ativa no Asaas.",
+      "Beta indisponível: o treinador tem assinatura paga ativa.",
     confirm: "Confirmar alteração",
     saving: "Salvando...",
     cancel: "Cancelar",

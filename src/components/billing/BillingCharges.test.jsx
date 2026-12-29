@@ -3,6 +3,7 @@ import BillingCharges from './BillingCharges';
 import { makePlanPayment } from '../../test/platformPlanFixtures';
 
 const DS = { ListTable: 'library-table', Badge: 'badge' };
+const INVOICE_URL = 'https://invoice.stripe.com/i/acct_test/pp-1';
 
 // Renders the charges section with invoice links allowed unless told otherwise.
 const renderCharges = (payments, { showLinks = true } = {}) =>
@@ -21,10 +22,10 @@ describe('BillingCharges', () => {
     expect(container.querySelector(`.${DS.ListTable}`)).toBe(within(section).getByRole('table'));
   });
 
-  it('heads the columns: description, due date, method, amount, status and the charge link', () => {
+  it('heads the columns: description, due date, method, amount and status', () => {
     renderCharges([makePlanPayment()]);
 
-    ['Descrição', 'Vencimento', 'Forma', 'Valor', 'Situação', 'Cobrança'].forEach((name) => {
+    ['Descrição', 'Vencimento', 'Forma', 'Valor', 'Situação'].forEach((name) => {
       expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
     });
   });
@@ -84,13 +85,11 @@ describe('BillingCharges', () => {
     expect(row).toHaveTextContent('Cartão de crédito');
   });
 
-  it.each([
-    ['PIX', 'Pix'],
-    ['BOLETO', 'Boleto'],
-  ])('names the %s method "%s"', (billingType, label) => {
-    renderCharges([makePlanPayment({ billingType })]);
+  it('names the method of a card charge "Cartão de crédito" and never mentions Pix, boleto or Asaas', () => {
+    const { container } = renderCharges([makePlanPayment()]);
 
-    expect(within(rowOf('Pro, mensal')).getByText(label)).toBeInTheDocument();
+    expect(within(rowOf('Pro, mensal')).getByText('Cartão de crédito')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/pix|boleto|asaas/i);
   });
 
   it('shows "-" for a charge without a description and never "Invalid Date" without a due date', () => {
@@ -103,11 +102,12 @@ describe('BillingCharges', () => {
   });
 
   describe('invoice link', () => {
-    it('links a charge that has an invoice to it, in a new tab', () => {
-      renderCharges([makePlanPayment({ invoiceUrl: 'https://asaas.example/i/pp-1' })]);
+    it('links a charge to its Stripe invoice with "Ver fatura", in a new tab inside the DS ListTable', () => {
+      const { container } = renderCharges([makePlanPayment({ invoiceUrl: INVOICE_URL })]);
 
-      const link = within(rowOf('Pro, mensal')).getByRole('link', { name: 'Abrir cobrança' });
-      expect(link).toHaveAttribute('href', 'https://asaas.example/i/pp-1');
+      const link = within(rowOf('Pro, mensal')).getByRole('link', { name: 'Ver fatura' });
+      expect(container.querySelector(`.${DS.ListTable}`)).toContainElement(link);
+      expect(link).toHaveAttribute('href', INVOICE_URL);
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
     });
@@ -116,22 +116,22 @@ describe('BillingCharges', () => {
       renderCharges([makePlanPayment({ invoiceUrl: null })]);
 
       expect(within(rowOf('Pro, mensal')).queryByRole('link')).not.toBeInTheDocument();
-      expect(rowOf('Pro, mensal')).not.toHaveTextContent('Abrir cobrança');
+      expect(rowOf('Pro, mensal')).not.toHaveTextContent('Ver fatura');
     });
 
     it('links only the rows that have an invoice', () => {
       renderCharges([
         makePlanPayment({ id: 'pp-2', description: 'Cobrança de dezembro', invoiceUrl: null }),
-        makePlanPayment({ id: 'pp-1', description: 'Cobrança de novembro', invoiceUrl: 'https://asaas.example/i/pp-1' }),
+        makePlanPayment({ id: 'pp-1', description: 'Cobrança de novembro', invoiceUrl: INVOICE_URL }),
       ]);
 
       expect(within(rowOf('Cobrança de dezembro')).queryByRole('link')).not.toBeInTheDocument();
-      expect(within(rowOf('Cobrança de novembro')).getByRole('link', { name: 'Abrir cobrança' })).toBeInTheDocument();
+      expect(within(rowOf('Cobrança de novembro')).getByRole('link', { name: 'Ver fatura' })).toBeInTheDocument();
       expect(screen.getAllByRole('link')).toHaveLength(1);
     });
 
     it('shows no link at all when links are not allowed (Teufit Coach build)', () => {
-      renderCharges([makePlanPayment({ invoiceUrl: 'https://asaas.example/i/pp-1' })], { showLinks: false });
+      renderCharges([makePlanPayment({ invoiceUrl: INVOICE_URL })], { showLinks: false });
 
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(rowOf('Pro, mensal')).toHaveTextContent('Paga');

@@ -2,7 +2,7 @@ import { render, screen } from '../../test/test-utils';
 import BillingSummary from './BillingSummary';
 import { makeBetaPlan, makeTrialPlan } from '../../test/platformPlanFixtures';
 
-const PIX = { billingType: 'PIX' };
+const CARD = { billingType: 'CREDIT_CARD' };
 
 const MISSING_DATES = [
   ['null', null],
@@ -57,10 +57,10 @@ describe('BillingSummary (review round 2): free plan without a usable end date',
   });
 
   it('keeps "Grátis" for a trial without an end date that has an unpaid checkout', () => {
-    renderSummary(makeTrialPlan({ trialEndsAt: null, paymentMethod: PIX }));
+    renderSummary(makeTrialPlan({ trialEndsAt: null, paymentMethod: CARD }));
 
     expect(factText('Valor')).toBe('Grátis');
-    expect(factText('Forma de pagamento')).toBe('Pix');
+    expect(factText('Forma de pagamento')).toBe('Cartão de crédito');
   });
 
   it('keeps the dated copy when the end date is valid', () => {

@@ -16,7 +16,8 @@ export const isDiamondTier = (tier) => COLLABORATOR_TIERS.includes(tier);
 
 export const BillingCycle = Object.freeze({ MONTHLY: 'MONTHLY', YEARLY: 'YEARLY' });
 
-export const BillingType = Object.freeze({ PIX: 'PIX', CREDIT_CARD: 'CREDIT_CARD', BOLETO: 'BOLETO' });
+// Payment method of the subscription: the card is the only one offered.
+export const BillingType = Object.freeze({ CREDIT_CARD: 'CREDIT_CARD' });
 
 export const PlanStatus = Object.freeze({
   ACTIVE: 'ACTIVE',

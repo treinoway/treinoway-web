@@ -34,15 +34,15 @@ const CANCEL_URL = '/trainer/platform-plan/cancel';
 
 const DS = { Modal: 'ds-modal', ConfirmDialog: 'ds-dialog', Banner: 'ds-banner', Badge: 'badge' };
 const TIER_NAMES = ['Starter', 'Pro', 'Diamond'];
-const PIX = { billingType: 'PIX' };
+const CARD = { billingType: 'CREDIT_CARD' };
 const KEEP_TOAST = expect.stringMatching(/^Mudança de plano cancelada\.?$/);
 const DISCARD_TOAST = expect.stringMatching(/^Assinatura pendente descartada\.?$/);
 const DISCARD_LABEL = 'Descartar assinatura pendente';
 
 const PENDING_CHECKOUTS = [
-  ['a DIAMOND trial', () => makeTrialPlan({ paymentMethod: PIX })],
-  ['a BETA trainer', () => makeBetaPlan({ paymentMethod: PIX })],
-  ['a FREE trainer', () => makeFreePlan({ paymentMethod: PIX })],
+  ['a DIAMOND trial', () => makeTrialPlan({ paymentMethod: CARD })],
+  ['a BETA trainer', () => makeBetaPlan({ paymentMethod: CARD })],
+  ['a FREE trainer', () => makeFreePlan({ paymentMethod: CARD })],
 ];
 
 let server;
@@ -131,19 +131,19 @@ describe('Assinatura (review fixes)', () => {
 
     it('opens the checkout Modal, with no confirm dialog and no change request, when a FREE trainer with an unpaid checkout picks a plan', async () => {
       const user = userEvent.setup();
-      await renderPage({ plan: makeFreePlan({ paymentMethod: PIX }), catalog: makeCatalog(), payments: [] });
+      await renderPage({ plan: makeFreePlan({ paymentMethod: CARD }), catalog: makeCatalog(), payments: [] });
 
       await user.click(within(await findCard('Pro')).getByRole('button', { name: 'Assinar Pro' }));
 
       const dialog = screen.getByRole('dialog', { name: 'Assinar Pro' });
       expect(dialog).toHaveClass(DS.Modal);
-      expect(within(dialog).getByLabelText('CPF ou CNPJ')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Ir para pagamento' })).toHaveClass('btn--primary');
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(api.post).not.toHaveBeenCalled();
     });
 
     it('keeps one primary button, on the recommended plan, for a FREE trainer with an unpaid checkout', async () => {
-      const { container } = await renderPage({ plan: makeFreePlan({ paymentMethod: PIX }), catalog: makeCatalog(), payments: [] });
+      const { container } = await renderPage({ plan: makeFreePlan({ paymentMethod: CARD }), catalog: makeCatalog(), payments: [] });
 
       expect(within(await findCard('Starter')).getByRole('button', { name: 'Assinar Starter' })).toHaveClass('btn', 'btn--primary');
       expect(container.querySelectorAll('.btn--primary')).toHaveLength(1);
@@ -316,7 +316,7 @@ describe('Assinatura (review fixes)', () => {
     it('discards through the cancel endpoint on confirm, then says "Assinatura pendente descartada" and reloads the plan', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: { cancelAtPeriodEnd: false } });
-      await renderPage({ plan: makeTrialPlan({ paymentMethod: PIX }), catalog: makeCatalog(), payments: [] });
+      await renderPage({ plan: makeTrialPlan({ paymentMethod: CARD }), catalog: makeCatalog(), payments: [] });
       const dialog = await openDiscard(user);
       server.plan = makeTrialPlan();
 
@@ -334,7 +334,7 @@ describe('Assinatura (review fixes)', () => {
 
     it('keeps the pending checkout from the other button of the dialog, without a request', async () => {
       const user = userEvent.setup();
-      await renderPage({ plan: makeTrialPlan({ paymentMethod: PIX }), catalog: makeCatalog(), payments: [] });
+      await renderPage({ plan: makeTrialPlan({ paymentMethod: CARD }), catalog: makeCatalog(), payments: [] });
       const dialog = await openDiscard(user);
       const back = within(dialog).getAllByRole('button').find((button) => button.textContent !== DISCARD_LABEL);
 
@@ -355,7 +355,7 @@ describe('Assinatura (review fixes)', () => {
         messageCode: 'resource.conflict',
         userMessage: 'Já existe uma assinatura em andamento. Aguarde um instante e tente de novo.',
       }));
-      await renderPage({ plan: makeTrialPlan({ paymentMethod: PIX }), catalog: makeCatalog(), payments: [] });
+      await renderPage({ plan: makeTrialPlan({ paymentMethod: CARD }), catalog: makeCatalog(), payments: [] });
       const dialog = await openDiscard(user);
 
       await user.click(within(dialog).getByRole('button', { name: DISCARD_LABEL }));
@@ -384,7 +384,7 @@ describe('Assinatura (review fixes)', () => {
 
     it('offers neither button in the Teufit Coach build', async () => {
       vi.mocked(isNative).mockReturnValue(true);
-      await renderPage({ plan: makeTrialPlan({ paymentMethod: PIX }), payments: [] });
+      await renderPage({ plan: makeTrialPlan({ paymentMethod: CARD }), payments: [] });
 
       expect(screen.queryByRole('button', { name: DISCARD_LABEL })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument();

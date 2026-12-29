@@ -194,9 +194,10 @@ describe('extractErrorInfo', () => {
 describe('translateError - platform plan', () => {
   it('returns the Beta-specific text for PLATFORM_PLAN_BETA_WITH_PAID_SUBSCRIPTION', () => {
     const error = { response: { status: 409, data: { error: 'PLATFORM_PLAN_BETA_WITH_PAID_SUBSCRIPTION', messageCode: 'resource.conflict' } } };
-    expect(translateError(error)).toBe(
-      'Este treinador tem assinatura paga ativa no Asaas. O plano Beta só pode ser aplicado depois que ela for encerrada.',
-    );
+    const text = translateError(error);
+    expect(text).toMatch(/^Este treinador tem assinatura paga ativa/);
+    expect(text).toContain('O plano Beta só pode ser aplicado depois que ela for encerrada.');
+    expect(text).not.toMatch(/asaas/i);
   });
 });
 

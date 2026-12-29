@@ -10,7 +10,7 @@ export const listTrainers = async ({ search, includeSignups, inviteStatus, page,
   return response.data;
 };
 
-/** DB-only plan override (no Asaas call); returns the new tier and student usage. */
+/** DB-only plan override (no payment provider call); returns the new tier and student usage. */
 export const changeTrainerPlan = async (trainerId, tier) => {
   const response = await api.patch(`/admin/trainers/${trainerId}/platform-plan`, { tier });
   return response.data;

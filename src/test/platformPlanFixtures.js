@@ -22,7 +22,7 @@ export const makePlan = (overrides = {}) => ({
   betaEndsAt: null,
   pendingTier: null,
   founder: { eligible: true, active: true, discountPercent: 40, expiresAt: null },
-  paymentMethod: { billingType: 'PIX' },
+  paymentMethod: { billingType: 'CREDIT_CARD' },
   limits: { studentCap: 50, aiActionsPerStudent: 5, aiActionsTrainerCap: null, branding: false, championships: true },
   usage: {
     students: { active: 30, blocked: 0, cap: 50 },
@@ -112,13 +112,25 @@ export const makePlanPayment = (overrides = {}) => ({
   id: 'pp-1',
   description: 'Pro, mensal',
   amount: 47.9,
-  billingType: 'PIX',
+  billingType: 'CREDIT_CARD',
   status: 'CONFIRMED',
   dueDate: '2026-12-04',
   paidAt: '2026-12-04T15:00:00.000Z',
-  invoiceUrl: 'https://asaas.example/i/pp-1',
+  invoiceUrl: 'https://invoice.stripe.com/i/acct_test/pp-1',
   ...overrides,
 });
+
+/** Stripe-hosted URLs the service returns: Checkout session, hosted invoice of an upgrade, Customer Portal session. */
+export const STRIPE_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_a1b2c3';
+export const STRIPE_INVOICE_URL = 'https://invoice.stripe.com/i/acct_test/in_upgrade_1';
+export const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/session/test_portal_1';
+
+/** Replaces `window.location` with a copy whose `assign` is a mock (jsdom's own cannot be spied); undo with `vi.unstubAllGlobals()`. */
+export const stubLocationAssign = () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  return assign;
+};
 
 /** Error as the Axios interceptor delivers it: `userMessage` translated, raw body kept in `response`. */
 export const makeApiError = ({ status = 400, error = 'BAD_REQUEST', messageCode = 'request.badRequest', userMessage, details } = {}) => {

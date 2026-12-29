@@ -19,7 +19,7 @@ vi.mock('../../api/axios', () => ({
   onNetworkError: vi.fn(() => vi.fn()),
 }));
 
-// Builds a trainer row with a paid Asaas subscription by default.
+// Builds a trainer row with a paid subscription (`hasAsaasSubscription`, any provider) by default.
 const buildTrainer =(overrides) => ({
   trainerId: 'trainer-1',
   userId: 'user-1',
@@ -34,7 +34,7 @@ const buildTrainer =(overrides) => ({
   ...overrides,
 });
 
-const hint = 'Beta indisponível: o treinador tem assinatura paga ativa no Asaas.';
+const hint = /^Beta indisponível: o treinador tem assinatura paga/;
 
 // Opens the change-plan dialog for the given trainer and returns the dialog element.
 const openDialog = async (user, name) => {
@@ -43,13 +43,13 @@ const openDialog = async (user, name) => {
   return screen.findByRole('dialog');
 };
 
-describe('TrainersList - BETA blocked by paid Asaas subscription', () => {
+describe('TrainersList - BETA blocked by a paid subscription', () => {
   beforeEach(() => {
     vi.mocked(useToast).mockReturnValue({ showToast: vi.fn() });
     api.get.mockReset();
   });
 
-  it('disables the BETA option and explains why when the trainer has an Asaas subscription', async () => {
+  it('disables the BETA option and explains why when the trainer has a paid subscription', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({ data: { items: [buildTrainer()], total: 1, page: 1, pageSize: 20 } });
     renderWithRouter(<TrainersList />);
@@ -58,10 +58,11 @@ describe('TrainersList - BETA blocked by paid Asaas subscription', () => {
     await user.click(within(dialog).getByRole('combobox', { name: 'Novo plano' }));
 
     expect(within(dialog).getByText(hint)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/asaas/i);
     expect(document.querySelector('[data-value="BETA"]')).toHaveAttribute('class', expect.stringContaining('--disabled'));
   });
 
-  it('keeps BETA selectable and shows no hint when there is no Asaas subscription', async () => {
+  it('keeps BETA selectable and shows no hint when there is no paid subscription', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({
       data: { items: [buildTrainer({ hasAsaasSubscription: false, subscriptionStatus: null })], total: 1, page: 1, pageSize: 20 },

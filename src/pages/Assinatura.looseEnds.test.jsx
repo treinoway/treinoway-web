@@ -21,9 +21,8 @@ const CATALOG_URL = '/trainer/platform-plan/catalog';
 const PAYMENTS_URL = '/trainer/platform-plan/payments';
 
 const DS = { PriceTag: 'price-tag', CurrentPlanCard: 'plan-card--current' };
-const CARD_HINT = 'Pagamento na página segura do Asaas.';
-const CARD_HINT_DEFERRED = 'Cobrado na hora do pagamento, na página segura do Asaas. O plano começa a valer depois do beta.';
-const PIX_HINT = 'Pague com QR Code ou Pix copia e cola.';
+const AFTER_BETA = /depois do beta/;
+const PROVIDER_WORDS = /pix|boleto|asaas/i;
 const BETA_END_LAST_SECOND = '2027-03-01T02:59:59.000Z';
 
 let server;
@@ -98,15 +97,15 @@ describe('Assinatura: loose ends of the beta', () => {
   });
 
   describe('card warning in the checkout', () => {
-    it('warns a BETA trainer whose beta is still running that the card is charged at once and the plan starts after the beta', async () => {
+    it('tells a BETA trainer whose beta is still running that the plan starts after the beta, never that the card is charged at once', async () => {
       const user = userEvent.setup();
       await renderPage(makeBetaPlan({ betaEndsAt: '2027-02-28T15:00:00.000Z' }));
 
       const dialog = await openProCheckout(user);
 
-      expect(within(dialog).getByText(CARD_HINT_DEFERRED)).toBeInTheDocument();
-      expect(within(dialog).queryByText(CARD_HINT)).not.toBeInTheDocument();
-      expect(within(dialog).getByText(PIX_HINT)).toBeInTheDocument();
+      expect(dialog).toHaveTextContent(AFTER_BETA);
+      expect(dialog).not.toHaveTextContent(/na hora/i);
+      expect(dialog).not.toHaveTextContent(PROVIDER_WORDS);
       expect(api.post).not.toHaveBeenCalled();
     });
 
@@ -117,8 +116,7 @@ describe('Assinatura: loose ends of the beta', () => {
 
       const dialog = await openProCheckout(user);
 
-      expect(within(dialog).getByText(CARD_HINT_DEFERRED)).toBeInTheDocument();
-      expect(within(dialog).queryByText(CARD_HINT)).not.toBeInTheDocument();
+      expect(dialog).toHaveTextContent(AFTER_BETA);
     });
 
     it('warns in the checkout of any plan, not only the recommended one', async () => {
@@ -128,7 +126,7 @@ describe('Assinatura: loose ends of the beta', () => {
       await user.click(within(cardOf('Starter')).getByRole('button', { name: 'Assinar Starter' }));
       const dialog = await screen.findByRole('dialog', { name: 'Assinar Starter' });
 
-      expect(within(dialog).getByText(CARD_HINT_DEFERRED)).toBeInTheDocument();
+      expect(dialog).toHaveTextContent(AFTER_BETA);
     });
 
     it.each([
@@ -138,15 +136,14 @@ describe('Assinatura: loose ends of the beta', () => {
       ['a BETA trainer whose beta end is not a date', () => makeBetaPlan({ betaEndsAt: 'not-a-date' })],
       ['a BETA trainer whose beta already ended', () => makeBetaPlan({ betaEndsAt: '2026-11-30T15:00:00.000Z' })],
       ['a BETA trainer whose beta ended a second ago', () => makeBetaPlan({ betaEndsAt: '2026-12-04T14:59:59.000Z' })],
-    ])('keeps the current card hint for %s (regression guard)', async (_label, buildPlan) => {
+    ])('says nothing about the beta and names no other provider or method for %s', async (_label, buildPlan) => {
       const user = userEvent.setup();
       await renderPage(buildPlan());
 
       const dialog = await openProCheckout(user);
 
-      expect(within(dialog).getByText(CARD_HINT)).toBeInTheDocument();
-      expect(within(dialog).getByText(PIX_HINT)).toBeInTheDocument();
-      expect(dialog).not.toHaveTextContent('depois do beta');
+      expect(dialog).not.toHaveTextContent(AFTER_BETA);
+      expect(dialog).not.toHaveTextContent(PROVIDER_WORDS);
     });
   });
 
