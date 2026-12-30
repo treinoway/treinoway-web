@@ -128,6 +128,18 @@ describe('Profile — phone field (criterion 9)', () => {
   });
 
   describe('saving', () => {
+    it('masks the digits while typing and still sends E.164', async () => {
+      const user = userEvent.setup();
+      api.patch.mockResolvedValue({ data: { ...student, phone: '+5511999998888' } });
+      renderEditingProfile();
+
+      const input = await typePhone(user, '11999998888');
+      expect(input).toHaveValue('(11) 99999-8888');
+      await clickSave(user);
+
+      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/me/profile', { phone: '+5511999998888' }));
+    });
+
     it('sends a Brazilian number typed with mask as E.164 in PATCH /me/profile', async () => {
       const user = userEvent.setup();
       api.patch.mockResolvedValue({ data: { ...student, phone: '+5511999998888' } });

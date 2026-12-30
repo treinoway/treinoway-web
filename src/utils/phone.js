@@ -52,3 +52,33 @@ export const formatPhone = (e164) => {
   const codeLength = countryCodeLength(digits);
   return `+${digits.slice(0, codeLength)} ${digits.slice(codeLength)}`;
 };
+
+// Local Brazilian digits of a typed phone: no separators, leading zeros or 55 of a full mobile number.
+const toLocalDigits = (text) => {
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '');
+  const hasCountryCode = digits.length === 13 && digits.startsWith(BRAZIL_COUNTRY_CODE);
+  return hasCountryCode ? digits.slice(BRAZIL_COUNTRY_CODE.length) : digits;
+};
+
+// Brazilian mask for up to 11 digits, complete or still being typed.
+const maskLocalDigits = (digits) => {
+  if (!digits) return '';
+  if (digits.length <= 2) return `(${digits}`;
+  const prefixEnd = digits.length === 11 ? 7 : 6;
+  const masked = `(${digits.slice(0, 2)}) ${digits.slice(2, prefixEnd)}`;
+  return digits.length > prefixEnd ? `${masked}-${digits.slice(prefixEnd)}` : masked;
+};
+
+/**
+ * Phone field text after an edit, masked as "(11) 99999-8888" while typing; numbers starting with "+" stay as typed.
+ * @param {string} next - text after the edit.
+ * @param {string} [previous] - text before the edit; one extra digit on a complete number returns it unchanged.
+ * @returns {string} bare digits, never truncated, when there are too many for the mask.
+ */
+export const maskPhone = (next, previous = '') => {
+  if (next.trimStart().startsWith('+')) return next;
+  const digits = toLocalDigits(next);
+  if (digits.length <= 11) return maskLocalDigits(digits);
+  const isExtraKeystroke = toLocalDigits(previous).length === 11 && next.length === previous.length + 1;
+  return isExtraKeystroke && !digits.startsWith(BRAZIL_COUNTRY_CODE) ? previous : digits;
+};
