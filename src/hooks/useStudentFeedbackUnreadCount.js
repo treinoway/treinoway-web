@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 import { getStudentFeedbackUnreadCount } from '../api/studentFeedback';
 import { STUDENT_FEEDBACK_UNREAD_EVENT } from '../constants/studentFeedback';
 
-// Tells every listener (the sidebar) the unread count the inbox has just learned
+// Version of the unread count: each announcement or refresh makes the refreshes still in flight outdated
+let countVersion = 0;
+
+// Tells every listener (the sidebar) the unread count that was just learned
 export const announceStudentFeedbackUnreadCount = (count) => {
+  countVersion += 1;
   window.dispatchEvent(new CustomEvent(STUDENT_FEEDBACK_UNREAD_EVENT, { detail: { count } }));
 };
 
@@ -18,7 +22,15 @@ const loadUnreadCount = async () => {
   }
 };
 
-// Unread student feedbacks for the sidebar: asked once while `enabled`, then follows the counts the inbox announces
+// Asks the service for the unread count and announces it, unless it failed or a newer count came up meanwhile; never rejects
+export const refreshStudentFeedbackUnreadCount = async () => {
+  countVersion += 1;
+  const version = countVersion;
+  const count = await loadUnreadCount();
+  if (count !== null && version === countVersion) announceStudentFeedbackUnreadCount(count);
+};
+
+// Unread student feedbacks for the sidebar: asked once while `enabled`, then follows the announced counts
 const useStudentFeedbackUnreadCount = (enabled) => {
   const [count, setCount] = useState(0);
 

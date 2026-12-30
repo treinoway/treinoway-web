@@ -20,6 +20,9 @@ export const FEEDBACK_STATUS_FILTER = Object.freeze({
   UNANSWERED: 'unanswered',
 });
 
+/** longest reply the trainer can write to a feedback. */
+export const FEEDBACK_REPLY_MAX_LENGTH = 2000;
+
 export const FEEDBACK_MILESTONES = Object.freeze(['D7', 'D15', 'D21', 'D30', 'RECURRING', 'ADHOC']);
 
 export const FEEDBACK_BAND_TONE = Object.freeze({
