@@ -29,7 +29,7 @@ const PRODUCTION_ORIGIN = 'https://app.teufit.com.br';
 const BASE_URL = '/trainer/student-feedbacks';
 const HISTORY_URL = '/trainer/students/student-1/feedbacks';
 
-const GATED_ROUTES = [
+const FEEDBACK_ROUTES = [
   [BASE_URL, 'Feedbacks'],
   [HISTORY_URL, 'Feedback de Ana Souza'],
   [`${BASE_URL}/settings`, 'Feedback automático'],
@@ -113,7 +113,7 @@ describe('Student feedback routes', () => {
     globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
   });
 
-  it.each(GATED_ROUTES)('renders %s for an admin trainer on the production hostname', async (route, heading) => {
+  it.each(FEEDBACK_ROUTES)('renders %s for an admin trainer on the production hostname', async (route, heading) => {
     signIn(['TRAINER', 'ADMIN']);
     globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
 
@@ -123,7 +123,7 @@ describe('Student feedback routes', () => {
     expect(screen.queryByText('Dashboard Page')).not.toBeInTheDocument();
   });
 
-  it.each(GATED_ROUTES)('renders %s for a non-admin trainer on localhost, inside the app layout', async (route, heading) => {
+  it.each(FEEDBACK_ROUTES)('renders %s for a non-admin trainer on localhost, inside the app layout', async (route, heading) => {
     signIn(['TRAINER']);
     window.history.pushState({}, '', route);
 
@@ -133,26 +133,19 @@ describe('Student feedback routes', () => {
     expect(screen.getByRole('complementary')).toBeInTheDocument();
   });
 
-  it.each(GATED_ROUTES)('redirects %s home for a non-admin trainer on the production hostname, after opening it for an admin', async (route, heading) => {
-    signIn(['TRAINER', 'ADMIN']);
-    globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
-    const adminView = render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
-    adminView.unmount();
-    api.get.mockClear();
+  it.each(FEEDBACK_ROUTES)('renders %s for a non-admin trainer on the production hostname', async (route, heading) => {
     signIn(['TRAINER']);
     globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
 
     render(<App />);
 
-    expect(await screen.findByText('Dashboard Page')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: heading })).not.toBeInTheDocument();
-    expect(window.location.pathname).toBe('/');
-    expect(sidebar().queryByRole('link', { name: /^Feedback(,|$)/ })).not.toBeInTheDocument();
-    expect(askedForStudentFeedback()).toBe(false);
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(screen.queryByText('Dashboard Page')).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe(route);
+    expect(askedForStudentFeedback()).toBe(true);
   });
 
-  it.each(GATED_ROUTES)('sends an unauthenticated visitor of %s to the login', (route, heading) => {
+  it.each(FEEDBACK_ROUTES)('sends an unauthenticated visitor of %s to the login', (route, heading) => {
     useAuth.mockReturnValue({ user: null, isAuthenticated: false, hasRole: () => false });
     window.history.pushState({}, '', route);
 

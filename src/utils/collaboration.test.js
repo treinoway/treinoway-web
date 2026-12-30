@@ -9,7 +9,6 @@ import {
   firstAllowedPath,
   formatActivityMoment,
   grantsLevel,
-  openAreaCheck,
 } from './collaboration';
 import {
   AREA_HOME_PATH,
@@ -20,6 +19,9 @@ import {
 
 // Plain `can` stub that answers from a fixed map of "area:level" to boolean.
 const stubCan = (answers) => (area, level = 'view') => answers[`${area}:${level}`] ?? false;
+
+// `can` of a collaborator holding `permissions`.
+const canWith = (permissions) => (area, level) => grantsLevel(permissions, area, level);
 
 describe('grantsLevel', () => {
   it('grants view when the area is at view', () => {
@@ -57,50 +59,25 @@ describe('grantsLevel', () => {
   });
 });
 
-describe('openAreaCheck', () => {
-  it('allows a granted area that is open', () => {
-    const can = openAreaCheck({ ai: 'edit' }, []);
-    expect(can('ai', 'edit')).toBe(true);
-    expect(can('ai')).toBe(true);
-  });
-
-  it('refuses a closed area even when it is granted at edit', () => {
-    const can = openAreaCheck({ ai: 'edit', students: 'edit' }, ['ai']);
-    expect(can('ai', 'view')).toBe(false);
-    expect(can('ai', 'edit')).toBe(false);
-    expect(can('students', 'edit')).toBe(true);
-  });
-
-  it('refuses an open area that is not granted', () => {
-    const can = openAreaCheck({ students: 'view' }, []);
-    expect(can('students', 'edit')).toBe(false);
-    expect(can('finance', 'view')).toBe(false);
-  });
-});
-
 describe('canAssignAnamnesis', () => {
-  it('allows anamneses edit with students view (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'edit', students: 'view' }, []))).toBe(true);
+  it('allows anamneses edit with students view', () => {
+    expect(canAssignAnamnesis(canWith({ anamneses: 'edit', students: 'view' }))).toBe(true);
   });
 
-  it('allows anamneses edit with students edit (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'edit', students: 'edit' }, []))).toBe(true);
+  it('allows anamneses edit with students edit', () => {
+    expect(canAssignAnamnesis(canWith({ anamneses: 'edit', students: 'edit' }))).toBe(true);
   });
 
-  it('refuses anamneses view with students edit (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'view', students: 'edit' }, []))).toBe(false);
+  it('refuses anamneses view with students edit', () => {
+    expect(canAssignAnamnesis(canWith({ anamneses: 'view', students: 'edit' }))).toBe(false);
   });
 
-  it('refuses anamneses edit with students none (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'edit', students: 'none' }, []))).toBe(false);
+  it('refuses anamneses edit with students none', () => {
+    expect(canAssignAnamnesis(canWith({ anamneses: 'edit', students: 'none' }))).toBe(false);
   });
 
-  it('refuses anamneses edit when students is missing (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'edit' }, []))).toBe(false);
-  });
-
-  it('refuses when anamneses is a closed area (openAreaCheck)', () => {
-    expect(canAssignAnamnesis(openAreaCheck({ anamneses: 'edit', students: 'edit' }, ['anamneses']))).toBe(false);
+  it('refuses anamneses edit when students is missing', () => {
+    expect(canAssignAnamnesis(canWith({ anamneses: 'edit' }))).toBe(false);
   });
 
   it('allows with a plain stub granting anamneses edit and students view', () => {
@@ -148,21 +125,21 @@ describe('areaOfPath', () => {
 
 describe('firstAllowedPath', () => {
   it('lands on the first granted area in nav order', () => {
-    const can = openAreaCheck({ finance: 'view', library: 'edit' }, []);
+    const can = canWith({ finance: 'view', library: 'edit' });
     expect(firstAllowedPath(can)).toBe(AREA_HOME_PATH.library);
     expect(firstAllowedPath(can)).toBe('/trainer/routines');
   });
 
   it('lands on students when students is granted', () => {
-    expect(firstAllowedPath(openAreaCheck({ students: 'view', finance: 'edit' }, []))).toBe('/trainer/students');
+    expect(firstAllowedPath(canWith({ students: 'view', finance: 'edit' }))).toBe('/trainer/students');
   });
 
-  it('skips a granted area that is closed', () => {
-    expect(firstAllowedPath(openAreaCheck({ ai: 'edit', finance: 'view' }, ['ai']))).toBe('/financeiro');
+  it('lands on the feedbacks inbox when feedbacks comes first', () => {
+    expect(firstAllowedPath(canWith({ feedbacks: 'view', finance: 'edit' }))).toBe('/trainer/student-feedbacks');
   });
 
   it('falls back to the own profile when no area is granted', () => {
-    expect(firstAllowedPath(openAreaCheck({}, []))).toBe(NO_AREA_PATH);
+    expect(firstAllowedPath(canWith({}))).toBe(NO_AREA_PATH);
     expect(firstAllowedPath(stubCan({}))).toBe('/profile');
   });
 });

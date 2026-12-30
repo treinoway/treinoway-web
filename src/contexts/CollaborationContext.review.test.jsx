@@ -5,7 +5,6 @@ import { CollaborationProvider, useCollaboration } from './CollaborationContext'
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import api from '../api/axios';
-import { isStudentFeedbackVisible } from '../utils/featureAccess';
 import {
   getBroadcastOverdueCount,
   getSummaryOverdueCount,
@@ -20,11 +19,8 @@ vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   onNetworkError: vi.fn(() => vi.fn()),
 }));
-vi.mock('../utils/featureAccess', async (importOriginal) => ({
-  ...(await importOriginal()),
-  isStudentFeedbackVisible: vi.fn(),
-}));
 
+const ORIGINAL_URL = window.location.href;
 const USER = { id: 'user-1', firstName: 'Bruno', email: 'bruno@exemplo.com', roles: ['TRAINER'] };
 
 const ANA = makeCollaboration({
@@ -44,6 +40,11 @@ const FEEDBACKS_ONLY = makeCollaboration({
 });
 
 const OVERDUE_COUNT = 4;
+
+// Points window.location at the production hostname through the jsdom instance.
+const setProductionHostname = () => {
+  globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
+};
 
 // Prints the acting owner, whether the list is loading and the path; offers buttons for switchTo, exit and refresh.
 const Probe = () => {
@@ -110,43 +111,31 @@ describe('CollaborationContext — review fixes', () => {
       isAuthenticated: true,
       hasRole: (role) => role.toUpperCase() === 'TRAINER',
     });
-    vi.mocked(isStudentFeedbackVisible).mockReturnValue(true);
     mockServer();
   });
 
-  describe('switchTo skips the Feedbacks area while its rollout flag is off', () => {
-    it('lands a { feedbacks: view, finance: edit } collaboration on /financeiro', async () => {
-      const user = userEvent.setup();
-      vi.mocked(isStudentFeedbackVisible).mockReturnValue(false);
-      renderProvider('/');
-      await waitForListSettled();
-
-      await user.click(screen.getByRole('button', { name: 'switch Fabio' }));
-
-      await waitFor(() => expect(screen.getByLabelText('active')).toHaveTextContent('Fabio Nunes'));
-      expect(screen.getByLabelText('location')).toHaveTextContent('/financeiro');
+  describe('switchTo opens the Feedbacks area for a non-admin on the production hostname', () => {
+    beforeEach(() => {
+      vi.stubEnv('DEV', false);
+      setProductionHostname();
     });
 
-    it('lands a feedbacks-only collaboration on the own profile page', async () => {
-      const user = userEvent.setup();
-      vi.mocked(isStudentFeedbackVisible).mockReturnValue(false);
-      renderProvider('/');
-      await waitForListSettled();
-
-      await user.click(screen.getByRole('button', { name: 'switch Gina' }));
-
-      await waitFor(() => expect(screen.getByLabelText('active')).toHaveTextContent('Gina Prado'));
-      expect(screen.getByLabelText('location')).toHaveTextContent('/profile');
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
     });
 
-    it('still lands on the feedbacks inbox when the flag is on', async () => {
+    it.each([
+      ['{ feedbacks: view, finance: edit }', 'switch Fabio', 'Fabio Nunes'],
+      ['feedbacks-only', 'switch Gina', 'Gina Prado'],
+    ])('lands a %s collaboration on the feedbacks inbox', async (_permissions, button, owner) => {
       const user = userEvent.setup();
       renderProvider('/');
       await waitForListSettled();
 
-      await user.click(screen.getByRole('button', { name: 'switch Fabio' }));
+      await user.click(screen.getByRole('button', { name: button }));
 
-      await waitFor(() => expect(screen.getByLabelText('active')).toHaveTextContent('Fabio Nunes'));
+      await waitFor(() => expect(screen.getByLabelText('active')).toHaveTextContent(owner));
       expect(screen.getByLabelText('location')).toHaveTextContent('/trainer/student-feedbacks');
     });
   });
