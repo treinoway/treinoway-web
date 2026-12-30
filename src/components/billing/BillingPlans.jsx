@@ -97,7 +97,7 @@ const getStartLabel = (plan) => {
   return date ? tf('billing.plans.startsOn', { date }) : t('billing.plans.startsAfterBeta');
 };
 
-// Badge beside the plan name: when a bought plan or a scheduled downgrade starts, an upgrade waiting for payment, another pending change, or the plan that fits the active students.
+// Badge beside the plan name: when a bought plan or a scheduled downgrade starts, an upgrade waiting for payment, another pending change, or the recommended plan.
 const getPlanBadge = ({ startLabel, pending, awaitingPayment, recommended }) => {
   if (startLabel) return pending ? <Badge tone="brand" variant="tag">{startLabel}</Badge> : undefined;
   if (pending) {

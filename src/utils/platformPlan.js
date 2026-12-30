@@ -200,10 +200,12 @@ export const formatCyclePrice = (amount, cycle) => `${formatCurrencyBRL(amount)}
 const fitsStudents = (catalogPlan, students) =>
   catalogPlan.limits.studentCap === null || catalogPlan.limits.studentCap >= students;
 
-// Tier of the smallest catalog plan that fits the active students (the last one when none does).
+// Tier of the smallest catalog plan that fits the active students (the last one when none does), only among the plans with the founder discount when there are any: starting on a plan without it loses the discount for good.
 export const pickRecommendedTier = (plans, activeStudents) => {
-  const fitting = plans.find((catalogPlan) => fitsStudents(catalogPlan, activeStudents));
-  return (fitting ?? plans[plans.length - 1])?.tier ?? null;
+  const discounted = plans.filter(({ founderApplied }) => founderApplied);
+  const candidates = discounted.length > 0 ? discounted : plans;
+  const fitting = candidates.find((catalogPlan) => fitsStudents(catalogPlan, activeStudents));
+  return (fitting ?? candidates[candidates.length - 1])?.tier ?? null;
 };
 
 // First catalog plan that allows more active students than `cap`; null when the catalog has none.
