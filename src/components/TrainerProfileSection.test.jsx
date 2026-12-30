@@ -4,6 +4,7 @@ import { renderWithRouter } from '../test/test-utils';
 import TrainerProfileSection from './TrainerProfileSection';
 import { useToast } from '../contexts/ToastContext';
 import api from '../api/axios';
+import { t } from '../i18n';
 
 vi.mock('../contexts/ToastContext', () => ({
   useToast: vi.fn(),
@@ -28,6 +29,22 @@ const mockTrainerData = {
     facebook: 'trainer.fb',
     whatsapp: '+5511999999999',
   },
+};
+
+// Trainer payload with the given saved WhatsApp.
+const trainerWithWhatsapp = (whatsapp) => ({
+  ...mockTrainerData,
+  socialNetworks: { ...mockTrainerData.socialNetworks, whatsapp },
+});
+
+// Opens the edit form once the profile has loaded.
+const openEditForm = async (user) => user.click(await screen.findByRole('button', { name: /^editar$/i }));
+
+// Saves the form and returns the WhatsApp sent in PATCH /trainer.
+const saveAndGetSentWhatsapp = async (user) => {
+  await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+  await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/trainer', expect.anything()));
+  return api.patch.mock.lastCall[1].socials.whatsapp;
 };
 
 describe('TrainerProfileSection', () => {
@@ -296,6 +313,90 @@ describe('TrainerProfileSection', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/campos não preenchidos/)).toBeInTheDocument();
+    });
+  });
+
+  describe('WhatsApp field', () => {
+    beforeEach(() => {
+      api.patch.mockResolvedValue({ data: mockTrainerData });
+    });
+
+    it('is a labelled tel input prefilled with the formatted saved number', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      const input = screen.getByLabelText('WhatsApp');
+      expect(input).toHaveAttribute('type', 'tel');
+      expect(input).toHaveAttribute('placeholder', t('profile.phone.placeholder'));
+      expect(input).toHaveValue('(11) 99999-9999');
+    });
+
+    it('masks a changed number and sends it as E.164', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      const input = screen.getByLabelText('WhatsApp');
+      await user.clear(input);
+      await user.type(input, '11988887777');
+
+      expect(input).toHaveValue('(11) 98888-7777');
+      expect(await saveAndGetSentWhatsapp(user)).toBe('+5511988887777');
+    });
+
+    it('sends an incomplete number as shown in the field', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      const input = screen.getByLabelText('WhatsApp');
+      await user.clear(input);
+      await user.type(input, '119');
+
+      expect(await saveAndGetSentWhatsapp(user)).toBe('(11) 9');
+    });
+
+    it('sends an empty string when the number is cleared', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      await user.clear(screen.getByLabelText('WhatsApp'));
+
+      expect(await saveAndGetSentWhatsapp(user)).toBe('');
+    });
+
+    it('re-sends an untouched legacy number exactly as saved', async () => {
+      const user = userEvent.setup();
+      api.get.mockResolvedValue({ data: trainerWithWhatsapp('11 99999-9999') });
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      expect(await saveAndGetSentWhatsapp(user)).toBe('11 99999-9999');
+    });
+
+    it('restores the formatted saved number after Cancel', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+
+      await user.clear(screen.getByLabelText('WhatsApp'));
+      await user.click(screen.getByRole('button', { name: /cancelar/i }));
+      await openEditForm(user);
+
+      expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 99999-9999');
+    });
+
+    it('shows the newly saved number formatted when edited again', async () => {
+      const user = userEvent.setup();
+      api.patch.mockResolvedValue({ data: trainerWithWhatsapp('+5511988887777') });
+      renderWithRouter(<TrainerProfileSection />);
+      await openEditForm(user);
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+      await openEditForm(user);
+
+      expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 98888-7777');
     });
   });
 });

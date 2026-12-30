@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
+import PhoneInput from './PhoneInput';
 import Select from '../components/Select';
 import { useToast } from '../contexts/ToastContext';
-import { translateError } from '../i18n';
+import { t, translateError } from '../i18n';
+import { formatPhone, toE164 } from '../utils/phone';
 import api from '../api/axios';
 
 const serviceModeLabel = (mode) => {
@@ -17,6 +19,12 @@ const serviceModeBadgeClass = (mode) => {
   if (mode === 'in_person') return 'badge badge-green';
   if (mode === 'hybrid') return 'badge';
   return 'badge';
+};
+
+// WhatsApp for PATCH /trainer: the saved text when untouched, otherwise E.164 or, if unusable, the text as typed.
+const resolveWhatsapp = (typed, saved) => {
+  if (typed === formatPhone(saved)) return saved || '';
+  return toE164(typed) ?? typed;
 };
 
 const TrainerProfileSection = () => {
@@ -47,7 +55,7 @@ const TrainerProfileSection = () => {
         serviceMode: data.serviceMode || 'hybrid',
         instagram: data.socialNetworks?.instagram || '',
         facebook: data.socialNetworks?.facebook || '',
-        whatsapp: data.socialNetworks?.whatsapp || '',
+        whatsapp: formatPhone(data.socialNetworks?.whatsapp),
       });
     } catch (error) {
       console.error('Failed to fetch trainer profile:', error);
@@ -62,7 +70,7 @@ const TrainerProfileSection = () => {
         serviceMode: trainer.serviceMode || 'hybrid',
         instagram: trainer.socialNetworks?.instagram || '',
         facebook: trainer.socialNetworks?.facebook || '',
-        whatsapp: trainer.socialNetworks?.whatsapp || '',
+        whatsapp: formatPhone(trainer.socialNetworks?.whatsapp),
       });
     }
     setEditing(false);
@@ -78,7 +86,7 @@ const TrainerProfileSection = () => {
         socials: {
           instagram: formData.instagram,
           facebook: formData.facebook,
-          whatsapp: formData.whatsapp,
+          whatsapp: resolveWhatsapp(formData.whatsapp, trainer?.socialNetworks?.whatsapp),
         },
       });
       setTrainer(response.data);
@@ -86,7 +94,7 @@ const TrainerProfileSection = () => {
         serviceMode: response.data.serviceMode || 'hybrid',
         instagram: response.data.socialNetworks?.instagram || '',
         facebook: response.data.socialNetworks?.facebook || '',
-        whatsapp: response.data.socialNetworks?.whatsapp || '',
+        whatsapp: formatPhone(response.data.socialNetworks?.whatsapp),
       });
       showToast('Perfil do treinador atualizado com sucesso!', 'success');
       setEditing(false);
@@ -175,13 +183,13 @@ const TrainerProfileSection = () => {
           </div>
 
           <div>
-            <label className="form-label">WhatsApp</label>
-            <input
-              type="text"
+            <label className="form-label" htmlFor="trainer-whatsapp">WhatsApp</label>
+            <PhoneInput
+              id="trainer-whatsapp"
               value={formData.whatsapp}
-              onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
+              onChange={(whatsapp) => setFormData({ ...formData, whatsapp })}
               className="form-input"
-              placeholder="+5511999999999"
+              placeholder={t('profile.phone.placeholder')}
               disabled={loading}
             />
           </div>

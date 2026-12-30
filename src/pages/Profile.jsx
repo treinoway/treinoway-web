@@ -7,6 +7,7 @@ import { useToast } from '../contexts/ToastContext';
 import { translateError, t } from '../i18n';
 import api from '../api/axios';
 import DateInput from '../components/DateInput';
+import PhoneInput from '../components/PhoneInput';
 import TrainerProfileSection from '../components/TrainerProfileSection';
 import ProfileAvatarField, { ProfileAvatar } from '../components/ProfileAvatarField';
 import Select from '../components/Select';
@@ -294,9 +295,9 @@ useEffect(() => {
     });
   };
 
-  const handlePhoneChange = (e) => {
+  const handlePhoneChange = (phone) => {
     setPhoneError('');
-    setFormData({ ...formData, phone: e.target.value });
+    setFormData({ ...formData, phone });
   };
 
   const handleCancel = () => {
@@ -451,10 +452,8 @@ useEffect(() => {
 
               <div className="field">
                 <label className="field-label type-caption-strong" htmlFor="profile-phone">{t('profile.phone.label')}</label>
-                <input
+                <PhoneInput
                   id="profile-phone"
-                  type="tel"
-                  inputMode="tel"
                   autoComplete="tel"
                   value={formData.phone}
                   onChange={handlePhoneChange}
