@@ -3,7 +3,8 @@ import { render, screen, within } from '../../test/test-utils';
 import BillingSummary from './BillingSummary';
 import { makePlan, makeBetaPlan, makeTrialPlan, makeFreePlan } from '../../test/platformPlanFixtures';
 
-const DS = { Badge: 'badge', MetricCard: 'metric-card', Meter: 'meter' };
+const DS = { Badge: 'badge', Banner: 'ds-banner', MetricCard: 'metric-card', Meter: 'meter' };
+const PERIOD_END = '2027-01-29T15:00:00.000Z';
 
 // Renders the summary of a plan; cancel and the chooser are wired only when given.
 const renderSummary = (plan, props = {}) => {
@@ -14,6 +15,16 @@ const renderSummary = (plan, props = {}) => {
 
 // Value shown under one labelled fact of the plan.
 const factOf = (label) => screen.getByText(label).nextElementSibling;
+
+// Text of an element with every run of spaces (the one after "R$" included) as a single plain space.
+const textOf = (element) => element.textContent.replace(/\s+/g, ' ').trim();
+
+// DIAMOND subscriber who asked to go down to STARTER, renewing on 29/01/2027.
+const makeDowngrade = (overrides = {}) =>
+  makePlan({ tier: 'DIAMOND', priceAmount: 89.9, pendingTier: 'STARTER', currentPeriodEnd: PERIOD_END, ...overrides });
+
+// STARTER subscriber whose upgrade to PRO waits for the payment.
+const makeAwaiting = () => makePlan({ tier: 'STARTER', pendingTier: 'PRO', priceAmount: 19.9 });
 
 // Metric card that carries the given label.
 const metricOf = (label) => screen.getByText(label).closest(`.${DS.MetricCard}`);
@@ -55,22 +66,122 @@ describe('BillingSummary', () => {
   });
 
   describe('pending change', () => {
-    it('says which plan the subscription is changing to', () => {
-      const { summary } = renderSummary(makePlan({ pendingTier: 'PRO' }));
+    it.each([
+      ['of the same rank', { tier: 'PLATINUM', pendingTier: 'PRO' }, 'Pro'],
+      ['to a higher plan, on a past due plan', { pendingTier: 'DIAMOND', status: 'PAST_DUE' }, 'Diamond'],
+    ])('keeps the plain sentence for a change %s', (_label, overrides, name) => {
+      const { summary } = renderSummary(makePlan(overrides), { onManagePayment: vi.fn() });
 
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
-    });
-
-    it('names Starter in a pending change to it', () => {
-      const { summary } = renderSummary(makePlan({ pendingTier: 'STARTER' }));
-
-      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      expect(within(summary).getByText(`Mudança para o ${name} pendente.`)).toBeInTheDocument();
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+      expect(within(summary).queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
     });
 
     it('says nothing about a change when none is pending', () => {
       const { summary } = renderSummary(makePlan());
 
       expect(summary).not.toHaveTextContent('pendente');
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('upgrade waiting for payment', () => {
+    it('says in a warning Banner which upgrade waits, which plan stays and how to pay or give up', () => {
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment: vi.fn(), pendingPrice: 47.9 });
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner, 'ds-banner--warning');
+      const title = within(banner).getByText('Upgrade para o Pro aguardando pagamento');
+      expect(title.tagName).toBe('STRONG');
+      expect(title).toHaveClass('type-body-strong');
+      expect(within(banner).getByText(
+        'Você continua no Starter até o pagamento ser confirmado. Abra a fatura em aberto para pagar, com o mesmo cartão ou com outro. Para desistir, use "Manter Starter".',
+      )).toBeInTheDocument();
+      expect(summary).not.toHaveTextContent('Mudança para o');
+      expect(textOf(factOf('Próxima cobrança'))).toBe('04/01/2027');
+    });
+
+    it('opens the payment portal from a secondary "Pagar fatura"', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment });
+
+      const pay = within(within(summary).getByRole('note')).getByRole('button', { name: 'Pagar fatura' });
+      expect(pay).toHaveClass('btn', 'btn--secondary');
+      expect(pay).toBeEnabled();
+      await user.click(pay);
+
+      expect(onManagePayment).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables the action and shows "Carregando..." while the portal opens', async () => {
+      const user = userEvent.setup();
+      const onManagePayment = vi.fn();
+      const { summary } = renderSummary(makeAwaiting(), { onManagePayment, managingPayment: true });
+
+      const opening = within(within(summary).getByRole('note')).getByRole('button', { name: 'Carregando...' });
+      expect(opening).toBeDisabled();
+      expect(within(summary).queryByRole('button', { name: 'Pagar fatura' })).not.toBeInTheDocument();
+      await user.click(opening);
+
+      expect(onManagePayment).not.toHaveBeenCalled();
+    });
+
+    it('only says the current plan stays, with no action, when the portal cannot be opened here', () => {
+      const { summary } = renderSummary(makeAwaiting());
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner, 'ds-banner--warning');
+      expect(within(banner).getByText('Upgrade para o Pro aguardando pagamento')).toBeInTheDocument();
+      expect(within(banner).getByText('Você continua no Starter até o pagamento ser confirmado.')).toBeInTheDocument();
+      expect(banner).not.toHaveTextContent(/fatura|Manter/);
+      expect(within(summary).queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('scheduled downgrade', () => {
+    it.each([
+      ['monthly', 'MONTHLY', 19.9, 'R$ 19,90 por mês'],
+      ['yearly', 'YEARLY', 199, 'R$ 199,00 por ano'],
+    ])('says in an info Banner until when the %s plan stays, what comes next and its price', (_label, billingCycle, pendingPrice, price) => {
+      const { summary } = renderSummary(makeDowngrade({ billingCycle }), { pendingPrice });
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner);
+      expect(banner).not.toHaveClass('ds-banner--warning');
+      expect(textOf(banner)).toBe(`Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter, por ${price}.`);
+      expect(summary).not.toHaveTextContent('pendente');
+    });
+
+    it.each([
+      ['null', { pendingPrice: null }],
+      ['not given', {}],
+    ])('leaves the price out of the Banner and of the next charge when it is %s', (_label, props) => {
+      const { summary } = renderSummary(makeDowngrade(), props);
+
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner);
+      expect(textOf(banner)).toBe('Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter.');
+      expect(textOf(factOf('Próxima cobrança'))).toBe('29/01/2027');
+    });
+
+    it('shows the new amount in the next charge and keeps the current one in "Valor"', () => {
+      renderSummary(makeDowngrade(), { pendingPrice: 19.9 });
+
+      expect(textOf(factOf('Próxima cobrança'))).toBe('R$ 19,90 em 29/01/2027');
+      expect(textOf(factOf('Valor'))).toBe('R$ 89,90 por mês');
+    });
+
+    it.each([
+      ['past due', { status: 'PAST_DUE' }, /^Venceu em 29\/01\/2027$/],
+      ['without a period end', { currentPeriodEnd: null }, /^Sem cobrança$/],
+    ])('keeps the plain sentence and next charge on a plan %s, even with a price', (_label, overrides, nextCharge) => {
+      const { summary } = renderSummary(makeDowngrade(overrides), { pendingPrice: 19.9 });
+
+      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
+      expect(textOf(factOf('Próxima cobrança'))).toMatch(nextCharge);
+      expect(factOf('Próxima cobrança')).not.toHaveTextContent('19,90');
     });
   });
 
@@ -301,10 +412,36 @@ describe('BillingSummary', () => {
       expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
     });
 
-    it('describes the iArnold count when the plan includes it', () => {
-      renderSummary(makePlan());
+    it.each([5, 3])('says the iArnold cap is %i per student, with no suffix and no meter, when only that cap exists', (perStudent) => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: perStudent, aiActionsTrainerCap: null } }));
 
-      expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('Criações e edições feitas pelo iArnold.');
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(within(actions).getByText('17')).toBeInTheDocument();
+      expect(within(actions).getByText(`Criações e edições feitas pelo iArnold, até ${perStudent} por aluno.`)).toBeInTheDocument();
+      expect(actions).not.toHaveTextContent('sem limite');
+      expect(actions.querySelector('.metric-card-suffix')).not.toBeInTheDocument();
+      expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
+    });
+
+    it('says "sem limite" for iArnold, with no meter, when the plan has neither a monthly nor a per-student cap', () => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: null, aiActionsTrainerCap: null } }));
+
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(actions.querySelector('.metric-card-suffix')).toHaveTextContent('sem limite');
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold.')).toBeInTheDocument();
+      expect(actions.querySelector(`.${DS.Meter}`)).not.toBeInTheDocument();
+    });
+
+    it('keeps the monthly cap, its meter and the plain support when the plan has both iArnold caps', () => {
+      const { limits } = makePlan();
+      renderSummary(makePlan({ limits: { ...limits, aiActionsPerStudent: 3, aiActionsTrainerCap: 20 } }));
+
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(actions.querySelector('.metric-card-suffix')).toHaveTextContent('/ 20');
+      expect(within(actions).getByRole('img', { name: '17 de 20' })).toHaveClass(DS.Meter);
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold.')).toBeInTheDocument();
     });
 
     it('fills the free plan meter as danger at 3 of 3', () => {
@@ -322,7 +459,10 @@ describe('BillingSummary', () => {
       expect(students).toHaveTextContent('0');
       expect(students).toHaveTextContent('/ 50');
       expect(within(students).getByRole('img', { name: '0 de 50' })).toHaveClass('meter--neutral');
-      expect(metricOf('Ações do iArnold neste mês')).toHaveTextContent('sem limite');
+      const actions = metricOf('Ações do iArnold neste mês');
+      expect(within(actions).getByText('0')).toBeInTheDocument();
+      expect(within(actions).getByText('Criações e edições feitas pelo iArnold, até 5 por aluno.')).toBeInTheDocument();
+      expect(actions).not.toHaveTextContent('sem limite');
     });
   });
 });

@@ -202,10 +202,10 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
       const user = userEvent.setup();
       const { summary, plans } = await renderPage({ plan: makePlan({ tier: 'DIAMOND', pendingTier: 'PRO', priceAmount: 89.9 }) });
 
-      expect(within(summary).getByText('Mudança para o Pro pendente.')).toBeInTheDocument();
+      expect(within(summary).getByRole('note')).toHaveTextContent('Você continua no Diamond até 04/01/2027. Depois, seu plano muda para o Pro');
       expect(summary).not.toHaveTextContent(/contratado|começa/);
       expect(cardOf('Diamond')).toHaveClass(DS.CurrentPlanCard);
-      expect(within(cardOf('Pro')).getByText('Mudança pendente')).toHaveClass(DS.Badge);
+      expect(within(cardOf('Pro')).getByText('Começa em 04/01/2027')).toHaveClass(DS.Badge);
       expect(within(plans).queryByText(BOUGHT_LABEL)).not.toBeInTheDocument();
 
       await user.click(within(cardOf('Diamond')).getByRole('button', { name: 'Manter Diamond' }));
@@ -245,7 +245,7 @@ describe('Assinatura: BETA trainer who already paid a plan', () => {
     it('does not offer the portal in the Teufit Coach build, even for a plan bought during the beta', async () => {
       vi.mocked(isNative).mockReturnValue(true);
       const { summary } = await renderSummaryOnly();
-      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL));
+      await waitFor(() => expect(api.get).toHaveBeenCalledWith(PAYMENTS_URL, expect.anything()));
 
       expect(within(summary).getByText(SUMMARY_STARTS_ON)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: MANAGE_PAYMENT })).not.toBeInTheDocument();

@@ -10,6 +10,7 @@ import { makePlan, makeApiError, RAW_SERVER_MESSAGE, STRIPE_INVOICE_URL, stubLoc
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 vi.mock('../api/platformPlan', () => ({ cancelPlan: vi.fn(), changePlan: vi.fn() }));
 
+const NOT_ALLOWED_TEXT = 'Não foi possível mudar de plano agora. Atualizamos a página com a situação da sua assinatura.';
 const TIERS = ['STARTER', 'PRO', 'DIAMOND'];
 // Question of the confirm dialog for an upgrade to the named plan.
 const UPGRADE_QUESTION =(plan) => `Mudar para o ${plan}? Você paga agora só a diferença dos dias que faltam neste período.`;
@@ -25,6 +26,14 @@ const makeUpgradeAnswer = (overrides = {}) => ({
   pixCopyPaste: null,
   amount: 12.34,
   ...overrides,
+});
+
+// Error of a change refused because another one is pending or the subscription was cancelled.
+const makeNotAllowed = () => makeApiError({
+  status: 409,
+  error: 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED',
+  messageCode: 'platformPlan.changeNotAllowed',
+  userMessage: 'Não é possível mudar de plano agora. Há uma mudança pendente ou a assinatura foi cancelada.',
 });
 
 // Page stand-in: one trigger per action and the confirm dialog, as the subscription page wires them.
@@ -189,7 +198,7 @@ describe('usePlanActions', () => {
   });
 
   describe('answer without a checkoutUrl', () => {
-    it('ends in the toast even if the answer still carries Pix fields, and redirects nowhere', async () => {
+    it('ends without a toast or a redirect when the upgrade was charged, even if the answer still carries Pix fields', async () => {
       const user = userEvent.setup();
       changePlan.mockResolvedValue({
         tier: 'DIAMOND',
@@ -203,10 +212,11 @@ describe('usePlanActions', () => {
 
       await confirmChange(user, 'DIAMOND');
 
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Plano alterado para Diamond.', 'success'));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(showToast).not.toHaveBeenCalled();
       expect(assign).not.toHaveBeenCalled();
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     });
   });
 
@@ -284,6 +294,56 @@ describe('usePlanActions', () => {
       expect(showToast.mock.calls[0][0]).not.toContain(RAW_SERVER_MESSAGE);
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
       expect(assign).not.toHaveBeenCalled();
+      expect(onDone).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('change the service no longer allows', () => {
+    it('says once that the page was updated, refreshes once and closes the dialog', async () => {
+      const user = userEvent.setup();
+      changePlan.mockRejectedValue(makeNotAllowed());
+      renderActions();
+
+      await confirmChange(user, 'DIAMOND');
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(showToast.mock.calls).toEqual([[NOT_ALLOWED_TEXT, 'error']]);
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(changePlan).toHaveBeenCalledTimes(1);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('keeps the dialog busy until the refresh ends', async () => {
+      const user = userEvent.setup();
+      let finishRefresh;
+      onDone.mockReturnValue(new Promise((resolve) => { finishRefresh = resolve; }));
+      changePlan.mockRejectedValue(makeNotAllowed());
+      renderActions();
+
+      await confirmChange(user, 'DIAMOND');
+
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Carregando...' })).toBeDisabled();
+
+      finishRefresh();
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(showToast).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['another 409', { status: 409, error: 'PLATFORM_PLAN_CHECKOUT_CONFLICT' }],
+      ['the same code with another status', { status: 400, error: 'PLATFORM_PLAN_CHANGE_NOT_ALLOWED' }],
+      ['a server error', { status: 500, error: 'INTERNAL_ERROR' }],
+    ])('keeps the message of the error, with no refresh, for %s', async (_label, answer) => {
+      const user = userEvent.setup();
+      changePlan.mockRejectedValue(makeApiError({ ...answer, userMessage: 'Mensagem do erro.' }));
+      renderActions();
+
+      await confirmChange(user, 'DIAMOND');
+
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(showToast.mock.calls).toEqual([['Mensagem do erro.', 'error']]);
       expect(onDone).not.toHaveBeenCalled();
     });
   });

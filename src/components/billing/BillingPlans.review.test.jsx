@@ -133,11 +133,11 @@ describe('BillingPlans (review fixes)', () => {
       expect(onSubscribe).not.toHaveBeenCalled();
     });
 
-    it('keeps the warning "Mudança pendente" Badge on the card of the pending tier only', () => {
+    it('keeps the warning "Aguardando pagamento" Badge on the card of the pending tier only', () => {
       renderPlans({ plan: makePlan({ pendingTier: 'DIAMOND' }) });
 
-      expect(within(cardOf('Diamond')).getByText('Mudança pendente')).toHaveClass(DS.Badge, 'badge--warning');
-      expect(screen.getAllByText('Mudança pendente')).toHaveLength(1);
+      expect(within(cardOf('Diamond')).getByText('Aguardando pagamento')).toHaveClass(DS.Badge, 'badge--warning');
+      expect(screen.getAllByText('Aguardando pagamento')).toHaveLength(1);
     });
 
     it('offers nothing to keep while no change is pending', () => {

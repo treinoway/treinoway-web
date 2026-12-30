@@ -45,6 +45,8 @@ const ROSTER = [
   { id: 's2', firstName: 'João', lastName: 'Alves', email: 'joao@exemplo.com', blockers: ['blocked_on_plan'] },
 ];
 
+const scrollIntoViewBefore = Element.prototype.scrollIntoView;
+
 let server;
 let showToast;
 let refreshUser;
@@ -79,6 +81,10 @@ const findCard = (name) => screen.findByRole('article', { name });
 // Number of GETs made to one URL so far.
 const getCount = (url) => api.get.mock.calls.filter(([called]) => called === url).length;
 
+// Diamond to Starter downgrade that waits for the renewal on 29/01/2027.
+const makeDowngrade = () =>
+  makePlan({ tier: 'DIAMOND', priceAmount: 89.9, pendingTier: 'STARTER', currentPeriodEnd: '2027-01-29T15:00:00.000Z' });
+
 // Presses "Mudar para <plan>" and confirms the dialog.
 const changeTo = async (user, name) => {
   await user.click(within(await findCard(name)).getByRole('button', { name: `Mudar para ${name}` }));
@@ -96,6 +102,7 @@ describe('Assinatura extras', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pinBillingClock();
+    Element.prototype.scrollIntoView = vi.fn();
     showToast = vi.fn();
     refreshUser = vi.fn().mockResolvedValue(null);
     vi.mocked(useToast).mockReturnValue({ showToast });
@@ -121,6 +128,7 @@ describe('Assinatura extras', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    Element.prototype.scrollIntoView = scrollIntoViewBefore;
   });
 
   describe('change plan', () => {
@@ -190,14 +198,16 @@ describe('Assinatura extras', () => {
       expect(document.body).not.toHaveTextContent(/pix|asaas/i);
     });
 
-    it('ends in the toast, never a payment Modal, when an upgrade answer carries old Pix fields but no checkoutUrl', async () => {
+    it('ends in the charge banner, never a toast or a payment Modal, when an upgrade answer carries old Pix fields but no checkoutUrl', async () => {
       const user = userEvent.setup();
       api.post.mockResolvedValue({ data: { tier: 'DIAMOND', pendingTier: null, ...NO_LINKS, pixCopyPaste: '00020126580014br.gov.bcb.pix', amount: 12.34 } });
       await renderPage();
 
       await changeTo(user, 'Diamond');
 
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith('Plano alterado para Diamond.', 'success'));
+      expect(await screen.findByText('Plano alterado para Diamond.')).toBeInTheDocument();
+      expect(document.body).toHaveTextContent('Cobramos R$ 12,34 no seu cartão');
+      expect(showToast).not.toHaveBeenCalled();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(assign).not.toHaveBeenCalled();
     });
@@ -217,7 +227,7 @@ describe('Assinatura extras', () => {
       await waitFor(() => expect(getCount(PLAN_URL)).toBe(2));
       await waitFor(() => expect(getCount(PAYMENTS_URL)).toBe(2));
       expect(refreshUser).toHaveBeenCalledTimes(1);
-      expect(await within(summary).findByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      expect(await within(summary).findByRole('note')).toHaveTextContent('Você continua no Pro até 04/01/2027.');
     });
 
     it('says "na próxima renovação" when the downgrade has no date', async () => {
@@ -272,13 +282,28 @@ describe('Assinatura extras', () => {
   });
 
   describe('pending tier', () => {
-    it('tags the card of the pending plan and says it in the summary', async () => {
-      const { summary } = await renderPage({ plan: makePlan({ pendingTier: 'STARTER' }) });
+    it('says when a Diamond to Starter downgrade happens and the catalog price it will charge', async () => {
+      const { summary } = await renderPage({ plan: makeDowngrade() });
 
-      const badge = within(await findCard('Starter')).getByText('Mudança pendente');
-      expect(badge).toHaveClass(DS.Badge, 'badge--warning');
-      expect(screen.getAllByText('Mudança pendente')).toHaveLength(1);
-      expect(within(summary).getByText('Mudança para o Starter pendente.')).toBeInTheDocument();
+      const badge = within(await findCard('Starter')).getByText('Começa em 29/01/2027');
+      expect(badge).toHaveClass(DS.Badge, 'badge--brand');
+      const banner = within(summary).getByRole('note');
+      expect(banner).toHaveClass(DS.Banner);
+      expect(banner).toHaveTextContent('Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter, por R$ 19,90 por mês.');
+      expect(within(summary).getByText('Próxima cobrança').nextElementSibling).toHaveTextContent('R$ 19,90 em 29/01/2027');
+      expect(within(summary).getByText('Valor').nextElementSibling).toHaveTextContent('R$ 89,90 por mês');
+      expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument();
+    });
+
+    it('still says when the downgrade happens, without a price, when the catalog fails to load', async () => {
+      const { summary } = await renderPage({
+        plan: makeDowngrade(),
+        catalog: makeApiError({ status: 500, userMessage: 'Planos indisponíveis.' }),
+      });
+
+      expect(await screen.findByText('Planos indisponíveis.')).toBeInTheDocument();
+      expect(within(summary).getByRole('note')).toHaveTextContent('Você continua no Diamond até 29/01/2027. Depois, seu plano muda para o Starter.');
+      expect(within(summary).getByText('Próxima cobrança').nextElementSibling).toHaveTextContent(/^29\/01\/2027$/);
     });
 
     it('shows neither without a pending change', async () => {
@@ -286,7 +311,9 @@ describe('Assinatura extras', () => {
       await findCard('Pro');
 
       expect(screen.queryByText('Mudança pendente')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Começa /)).not.toBeInTheDocument();
       expect(summary).not.toHaveTextContent('pendente');
+      expect(within(summary).queryByRole('note')).not.toBeInTheDocument();
     });
   });
 

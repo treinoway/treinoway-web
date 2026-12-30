@@ -23147,6 +23147,10 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 .billing-page { display: flex; flex-direction: column; gap: var(--spacing-xl); }
 .billing-page .ds-page-header { margin-bottom: 0; }
+/* Focused by script when it mounts; the scroll margin keeps it below the mobile top app bar */
+.billing-charged { border-radius: var(--radius-lg); scroll-margin-top: calc(var(--top-app-bar-offset) + var(--spacing-lg)); }
+.billing-charged:focus { outline: none; }
+.billing-charged:focus-visible { box-shadow: var(--focus-ring); }
 .billing-section { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 .billing-section__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .billing-section__intro { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
@@ -23158,6 +23162,8 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 .billing-summary__head { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .billing-summary__plan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .billing-summary__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+/* Below 768px the button of the payment banner drops to its own row, so the text keeps the full width */
+.billing-summary__banner-actions { flex-basis: 100%; }
 .billing-summary__facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); margin: 0; }
 .billing-summary__fact { display: flex; flex-direction: column; gap: var(--spacing-2xs); min-width: 0; }
 .billing-summary__label { color: var(--text-secondary); }
@@ -23209,6 +23215,7 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
   .billing-section__head { flex-direction: row; align-items: flex-start; justify-content: space-between; }
   .billing-section .segmented { align-self: auto; flex-shrink: 0; }
   .billing-summary__head { flex-direction: row; align-items: center; justify-content: space-between; }
+  .billing-summary__banner-actions { flex-basis: auto; }
   .billing-summary__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .billing-usage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

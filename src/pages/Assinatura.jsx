@@ -9,6 +9,8 @@ import BillingSummary from '../components/billing/BillingSummary';
 import BillingPlans from '../components/billing/BillingPlans';
 import BillingCharges from '../components/billing/BillingCharges';
 import CheckoutModal from '../components/billing/CheckoutModal';
+import RenewalCardBanner from '../components/billing/RenewalCardBanner';
+import UpgradeChargedBanner from '../components/billing/UpgradeChargedBanner';
 import ActiveStudentsModal from '../components/billing/ActiveStudentsModal';
 import useBillingData from '../hooks/useBillingData';
 import usePlanActions from '../hooks/usePlanActions';
@@ -16,9 +18,12 @@ import useUpgradePreviews from '../hooks/useUpgradePreviews';
 import useActiveStudentsChooser from '../hooks/useActiveStudentsChooser';
 import useBillingPortal from '../hooks/useBillingPortal';
 import useCheckoutReturn from '../hooks/useCheckoutReturn';
+import usePageRestore from '../hooks/usePageRestore';
 import {
   canCancelPlan,
   getInitialCycle,
+  getPendingInvoiceUrl,
+  getPendingPrice,
   hasBoughtPlanDuringBeta,
   isChargeDeferred,
   isCheckoutDiscardable,
@@ -50,10 +55,21 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   const actions = usePlanActions({ plan, onDone: data.refresh, onPreview: upgrades.setPreview });
   const chooser = useActiveStudentsChooser({ onSaved: data.refresh });
   const portal = useBillingPortal();
+  usePageRestore(data.refresh);
   const canCancel = canCancelPlan(plan, purchasesHidden);
   // why: a plan bought during the beta has its first invoice paid, so it is cancelled like a subscription, never discarded like an unpaid checkout.
   const cancelLabel = isCheckoutDiscardable(plan) ? t('billing.summary.discard') : undefined;
   const chargeDeferred = isChargeDeferred(plan);
+  // why: the banner takes the focus when it mounts, so it waits for the dialog to close and give the focus back.
+  const chargedUpgrade = actions.dialogProps ? null : actions.chargedUpgrade;
+
+  const canManage = canManagePayment(plan, purchasesHidden);
+
+  const handlePayInvoice = () => {
+    const invoiceUrl = getPendingInvoiceUrl(plan);
+    if (invoiceUrl) window.location.assign(invoiceUrl);
+    else portal.open();
+  };
 
   const handleCheckoutCreated = () => {
     setCheckout(null);
@@ -63,13 +79,26 @@ const BillingContent = ({ data, purchasesHidden, confirming }) => {
   return (
     <div className="billing-page">
       <BillingHeader />
+      {chargedUpgrade && <UpgradeChargedBanner {...chargedUpgrade} onDismiss={actions.dismissChargedUpgrade} />}
+      {actions.cardNotice && (
+        <RenewalCardBanner
+          {...actions.cardNotice}
+          onManagePayment={portal.open}
+          managingPayment={portal.opening}
+          onDismiss={actions.dismissCardNotice}
+        />
+      )}
       {confirming && <Banner>{t('billing.checkoutReturn.confirming')}</Banner>}
       <BillingSummary
         plan={plan}
+        pendingPrice={getPendingPrice(plan, data.catalog.data?.plans)}
         onCancel={canCancel ? actions.requestCancel : undefined}
         cancelLabel={cancelLabel}
-        onManagePayment={canManagePayment(plan, purchasesHidden) ? portal.open : undefined}
+        onManagePayment={canManage ? portal.open : undefined}
         managingPayment={portal.opening}
+        onPayInvoice={canManage ? handlePayInvoice : undefined}
+        onReactivate={purchasesHidden ? undefined : actions.reactivate}
+        reactivating={actions.reactivating}
         onChooseActive={chooser.open}
         choosing={chooser.opening}
       />

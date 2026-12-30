@@ -6,11 +6,15 @@ import Segmented from '../ds/Segmented';
 import { BillingCycle } from '../../constants/platformPlan';
 import {
   buildPlanFeatures,
+  formatPlanDate,
   getBoughtPlanStart,
   getCyclePrice,
   getTierLabel,
   hasBoughtPlanDuringBeta,
+  isCancelledInPeriod,
+  isDowngradeScheduled,
   isSubscriber,
+  isUpgradeAwaitingPayment,
   pickRecommendedTier,
 } from '../../utils/platformPlan';
 import { formatCurrencyBRL } from '../../utils/currencyFormat';
@@ -28,10 +32,13 @@ const buildIntro = ({ founder }) => {
   return t('billing.plans.intro');
 };
 
-// Note under the price: how the cycle is billed, and that a founder gets no discount on this plan.
+// Note under the price: what the yearly cycle saves, and that a founder gets no discount on this plan; undefined when there is nothing to say.
 const buildPriceNote = (catalogPlan, cycle, founder) => {
-  const cycleNote = cycle === BillingCycle.YEARLY ? t('billing.plans.noteYearly') : t('billing.plans.noteMonthly');
-  return founder && !catalogPlan.founderApplied ? `${cycleNote}. ${t('billing.plans.noFounder')}` : cycleNote;
+  const notes = [
+    cycle === BillingCycle.YEARLY && t('billing.plans.noteYearly'),
+    founder && !catalogPlan.founderApplied && t('billing.plans.noFounder'),
+  ].filter(Boolean);
+  return notes.length > 0 ? notes.join('. ') : undefined;
 };
 
 // What the button of a plan card does: mark the plan bought during the beta (no button on the other cards), keep or mark the current plan, change for a subscriber, subscribe for everyone else.
@@ -82,16 +89,21 @@ const isOtherCycle = (plan, cycle) => isSubscriber(plan) && Boolean(plan.billing
 // True when the service would refuse a plan change: cancelled, another change pending, or the other cycle on screen.
 const isChangeLocked = (plan, cycle) => Boolean(plan.cancelAtPeriodEnd || plan.pendingTier) || isOtherCycle(plan, cycle);
 
-// Tag of the plan bought during the beta: the day it starts, or "depois do beta" without a usable date.
+// Tag of the plan that comes next: the renewal day of a scheduled downgrade, the day a plan bought during the beta starts ("depois do beta" without a usable date), or null for the other cases.
 const getStartLabel = (plan) => {
+  if (isDowngradeScheduled(plan)) return tf('billing.plans.startsOn', { date: formatPlanDate(plan.currentPeriodEnd) });
+  if (!hasBoughtPlanDuringBeta(plan)) return null;
   const date = getBoughtPlanStart(plan);
   return date ? tf('billing.plans.startsOn', { date }) : t('billing.plans.startsAfterBeta');
 };
 
-// Badge beside the plan name: when a bought plan starts, a pending change, or the plan that fits the active students.
-const getPlanBadge = ({ startLabel, pending, recommended }) => {
+// Badge beside the plan name: when a bought plan or a scheduled downgrade starts, an upgrade waiting for payment, another pending change, or the plan that fits the active students.
+const getPlanBadge = ({ startLabel, pending, awaitingPayment, recommended }) => {
   if (startLabel) return pending ? <Badge tone="brand" variant="tag">{startLabel}</Badge> : undefined;
-  if (pending) return <Badge tone="warning" variant="tag">{t('billing.plans.pending')}</Badge>;
+  if (pending) {
+    const label = awaitingPayment ? t('billing.plans.awaitingPayment') : t('billing.plans.pending');
+    return <Badge tone="warning" variant="tag">{label}</Badge>;
+  }
   return recommended ? <Badge tone="brand" variant="tag">{t('billing.plans.recommended')}</Badge> : undefined;
 };
 
@@ -110,11 +122,12 @@ const getUpgradeNote = (preview) => {
 const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, upgradePreviews }) => {
   const subscriber = isSubscriber(plan);
   const canKeep = Boolean(plan.pendingTier) && !plan.cancelAtPeriodEnd;
-  const ownCyclePreviews = isOtherCycle(plan, cycle) ? undefined : upgradePreviews;
+  const shownPreviews = plan.cancelAtPeriodEnd || isOtherCycle(plan, cycle) ? undefined : upgradePreviews;
   const changeLocked = isChangeLocked(plan, cycle);
   const handlers = { keep: () => onKeep?.(), change: onChange, subscribe: onSubscribe };
   const bought = hasBoughtPlanDuringBeta(plan);
-  const startLabel = bought ? getStartLabel(plan) : null;
+  const startLabel = getStartLabel(plan);
+  const awaitingPayment = isUpgradeAwaitingPayment(plan);
   // why: with a plan already bought (or in use) there is nothing left to recommend.
   const recommendedTier = subscriber || bought ? null : pickRecommendedTier(plans, plan.usage?.students?.active ?? 0);
   const founder = hasFounderRight(plan);
@@ -132,8 +145,8 @@ const PlanGrid = ({ plan, plans, cycle, onSubscribe, onChange, onKeep, keeping, 
             current={current}
             price={{ ...getCyclePrice(catalogPlan, cycle), note: buildPriceNote(catalogPlan, cycle, founder) }}
             features={buildPlanFeatures(catalogPlan)}
-            badge={getPlanBadge({ startLabel, pending: plan.pendingTier === catalogPlan.tier, recommended })}
-            actionNote={kind === 'change' ? getUpgradeNote(ownCyclePreviews?.[catalogPlan.tier]) : undefined}
+            badge={getPlanBadge({ startLabel, pending: plan.pendingTier === catalogPlan.tier, awaitingPayment, recommended })}
+            actionNote={kind === 'change' ? getUpgradeNote(shownPreviews?.[catalogPlan.tier]) : undefined}
             action={(
               <PlanAction
                 kind={kind}
@@ -198,6 +211,9 @@ const BillingPlans = ({ plan, catalog, cycle, onCycleChange, onSubscribe, onChan
       </div>
       {isOtherCycle(plan, cycle) && (
         <p className="billing-section__text type-caption">{t(`billing.plans.cycleLocked.${plan.billingCycle}`)}</p>
+      )}
+      {isCancelledInPeriod(plan) && (
+        <p className="billing-section__text type-caption">{t('billing.plans.reactivateToChange')}</p>
       )}
       {hasBoughtPlanDuringBeta(plan) && (
         <p className="billing-section__text type-caption">
