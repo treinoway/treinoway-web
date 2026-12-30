@@ -14,11 +14,6 @@ export const grantsLevel = (permissions, area, level = 'view') => (
   (COLLABORATION_LEVEL_RANK[permissions?.[area] ?? 'none'] ?? 0) >= COLLABORATION_LEVEL_RANK[level]
 );
 
-/** Permission check of `permissions` that also refuses the areas in `closedAreas` (rollout flags off for this user). */
-export const openAreaCheck = (permissions, closedAreas) => (area, level = 'view') => (
-  !closedAreas.includes(area) && grantsLevel(permissions, area, level)
-);
-
 /** Whether `can` allows sending an anamnesis to students: editing anamneses plus seeing the students it goes to. */
 export const canAssignAnamnesis = (can) => can('anamneses', 'edit') && can('students', 'view');
 

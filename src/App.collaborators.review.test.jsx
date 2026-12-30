@@ -7,7 +7,6 @@ import App from './App';
 import { useAuth } from './contexts/AuthContext';
 import api from './api/axios';
 import { COLLABORATION_HEADER, collaborationHeadersFor } from './api/activeCollaboration';
-import { isStudentFeedbackVisible } from './utils/featureAccess';
 import { makePlan } from './test/platformPlanFixtures';
 import { ACTIVE_COLLABORATION_KEY, makeCollaboration, makePermissions } from './test/collaborationFixtures';
 
@@ -26,10 +25,6 @@ vi.mock('./contexts/ToastContext', () => ({
 vi.mock('./api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   onNetworkError: vi.fn(() => vi.fn()),
-}));
-vi.mock('./utils/featureAccess', async (importOriginal) => ({
-  ...(await importOriginal()),
-  isStudentFeedbackVisible: vi.fn(),
 }));
 
 // Stub page that prints its name and the path it was mounted on.
@@ -56,6 +51,7 @@ vi.mock('./pages/trainer/Financeiro', () => ({ default: () => <PageStub name="Fi
 vi.mock('./pages/trainer/StudentFeedbacks', () => ({ default: () => <PageStub name="Feedbacks Page" /> }));
 vi.mock('./pages/trainer/Students', () => ({ default: () => <StudentsPageStub /> }));
 
+const ORIGINAL_URL = window.location.href;
 const FEEDBACK_PATH = '/trainer/student-feedbacks';
 
 const ANA = makeCollaboration({
@@ -73,10 +69,10 @@ const FEEDBACKS_AND_FINANCE = makeCollaboration({
   owner: { name: 'Fabio Nunes', avatarUrl: null },
   permissions: makePermissions({ feedbacks: 'view', finance: 'edit' }),
 });
-const FEEDBACKS_ONLY = makeCollaboration({
+const FINANCE_ONLY = makeCollaboration({
   id: 'collab-4',
   owner: { name: 'Gina Prado', avatarUrl: null },
-  permissions: makePermissions({ feedbacks: 'view' }),
+  permissions: makePermissions({ finance: 'edit' }),
 });
 
 // Students each account answers on GET /trainer/students, by the acting header the request carries.
@@ -126,6 +122,11 @@ const signIn = () => {
   });
 };
 
+// Points window.location at the production hostname through the jsdom instance.
+const setProductionHostname = () => {
+  globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
+};
+
 // Records every URL the router pushes or replaces, so a redirect loop shows up as repeated entries.
 const recordHistory = () => {
   const originalPush = window.history.pushState.bind(window.history);
@@ -164,7 +165,6 @@ describe('App — collaborators review fixes', () => {
     sessionStorage.clear();
     requests = [];
     historyUrls = [];
-    vi.mocked(isStudentFeedbackVisible).mockReturnValue(true);
     signIn();
   });
 
@@ -172,56 +172,52 @@ describe('App — collaborators review fixes', () => {
     vi.restoreAllMocks();
   });
 
-  describe('Feedbacks rollout flag while acting', () => {
-    it('hides the Feedback entry when the flag is off, even with feedbacks: view', async () => {
-      vi.mocked(isStudentFeedbackVisible).mockReturnValue(false);
-      localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-3');
-      mockServer([FEEDBACKS_AND_FINANCE]);
-      renderAt('/financeiro');
-
-      expect(await screen.findByText('Finance Page /financeiro')).toBeInTheDocument();
-      await within(sidebar()).findByRole('link', { name: /Financeiro/ });
-      expect(within(sidebar()).queryByRole('link', { name: /^Feedback/ })).not.toBeInTheDocument();
-
-      const user = userEvent.setup();
-      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
-      await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
-      const sheet = await screen.findByRole('dialog');
-      expect(within(sheet).queryByRole('link', { name: /^Feedback/ })).not.toBeInTheDocument();
+  describe('Feedbacks area while acting as a non-admin on the production hostname', () => {
+    beforeEach(() => {
+      vi.stubEnv('DEV', false);
+      setProductionHostname();
     });
 
-    it('lands a { feedbacks: view, finance: edit } collaborator on /financeiro with the flag off, without bouncing back to the feedbacks', async () => {
-      vi.mocked(isStudentFeedbackVisible).mockReturnValue(false);
-      localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-3');
-      mockServer([FEEDBACKS_AND_FINANCE]);
-      renderAt(FEEDBACK_PATH);
-
-      expect(await screen.findByText('Finance Page /financeiro')).toBeInTheDocument();
-      expect(window.location.pathname).toBe('/financeiro');
-      expect(historyUrls.filter((url) => url === FEEDBACK_PATH)).toHaveLength(0);
-      expect(historyUrls.filter((url) => url === '/').length).toBeLessThanOrEqual(1);
-      expect(screen.queryByText(/^Feedbacks Page/)).not.toBeInTheDocument();
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
     });
 
-    it('lands a feedbacks-only collaborator on the own profile page with the flag off, with no redirect loop', async () => {
-      vi.mocked(isStudentFeedbackVisible).mockReturnValue(false);
-      localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-4');
-      mockServer([FEEDBACKS_ONLY]);
-      renderAt(FEEDBACK_PATH);
-
-      expect(await screen.findByText('Profile Page /profile')).toBeInTheDocument();
-      expect(window.location.pathname).toBe('/profile');
-      expect(historyUrls.filter((url) => url === FEEDBACK_PATH)).toHaveLength(0);
-      expect(historyUrls.filter((url) => url === '/').length).toBeLessThanOrEqual(1);
-    });
-
-    it('keeps the Feedback entry and page for a feedbacks: view collaborator when the flag is on', async () => {
+    it('shows the Feedback entry and page to a feedbacks: view collaborator', async () => {
       localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-3');
       mockServer([FEEDBACKS_AND_FINANCE]);
       renderAt(FEEDBACK_PATH);
 
       expect(await screen.findByText(`Feedbacks Page ${FEEDBACK_PATH}`)).toBeInTheDocument();
       expect(within(sidebar()).getByRole('link', { name: /^Feedback/ })).toHaveAttribute('href', FEEDBACK_PATH);
+    });
+
+    it('hides the Feedback entry from a collaborator without the feedbacks permission', async () => {
+      const user = userEvent.setup();
+      localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-4');
+      mockServer([FINANCE_ONLY]);
+      renderAt('/financeiro');
+
+      expect(await screen.findByText('Finance Page /financeiro')).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Voltar ao meu perfil' })).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('link', { name: /Financeiro/ })).toBeInTheDocument();
+      expect(within(sidebar()).queryByRole('link', { name: /^Feedback/ })).not.toBeInTheDocument();
+
+      const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+      await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
+      const sheet = await screen.findByRole('dialog');
+      expect(within(sheet).queryByRole('link', { name: /^Feedback/ })).not.toBeInTheDocument();
+    });
+
+    it('sends a collaborator without the feedbacks permission from the feedbacks page to /financeiro, with no redirect loop', async () => {
+      localStorage.setItem(ACTIVE_COLLABORATION_KEY, 'collab-4');
+      mockServer([FINANCE_ONLY]);
+      renderAt(FEEDBACK_PATH);
+
+      expect(await screen.findByText('Finance Page /financeiro')).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/financeiro');
+      expect(historyUrls.filter((url) => url === FEEDBACK_PATH)).toHaveLength(0);
+      expect(screen.queryByText(/^Feedbacks Page/)).not.toBeInTheDocument();
     });
   });
 

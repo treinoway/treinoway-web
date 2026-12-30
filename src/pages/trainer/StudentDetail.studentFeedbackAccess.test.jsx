@@ -81,13 +81,13 @@ const renderDetail = async () => {
   return view;
 };
 
-// The "Feedback" card of the page, or null when it is not shown
-const feedbackCard = () => screen.queryByRole('region', { name: 'Feedback' });
+// The "Feedback" card of the page
+const feedbackCard = () => screen.getByRole('region', { name: 'Feedback' });
 
 // Whether the page asked the service for anything about student feedbacks
 const askedForFeedbacks = () => api.get.mock.calls.some(([url]) => String(url).includes('feedbacks'));
 
-describe('StudentDetail: feedback card behind the rollout gate', () => {
+describe('StudentDetail: feedback card on the own profile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('DEV', false);
@@ -101,18 +101,17 @@ describe('StudentDetail: feedback card behind the rollout gate', () => {
     globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
   });
 
-  it('hides the card from a trainer who is not an admin on the production hostname, keeping the rest of the page', async () => {
+  it('shows the card to a trainer who is not an admin on the production hostname and asks for the feedbacks', async () => {
     mockRoles(['TRAINER']);
     setProductionHostname();
     await renderDetail();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Diagnóstico e prescrição' })).toBeInTheDocument();
-    expect(feedbackCard()).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ver feedbacks' })).not.toBeInTheDocument();
-    expect(askedForFeedbacks()).toBe(false);
+    expect(within(feedbackCard()).getByRole('button', { name: 'Ver feedbacks' })).toBeEnabled();
+    expect(askedForFeedbacks()).toBe(true);
   });
 
-  it('shows the same trainer the card on localhost', async () => {
+  it('shows the card to a trainer on localhost', async () => {
     mockRoles(['TRAINER']);
     await renderDetail();
 
@@ -127,14 +126,5 @@ describe('StudentDetail: feedback card behind the rollout gate', () => {
 
     expect(within(feedbackCard()).getByRole('button', { name: 'Ver feedbacks' })).toBeEnabled();
     expect(mockNavigate).not.toHaveBeenCalledWith(HISTORY_PATH);
-  });
-
-  it('shows the card to everyone in a development build, even on the production hostname', async () => {
-    vi.stubEnv('DEV', true);
-    mockRoles(['TRAINER']);
-    setProductionHostname();
-    await renderDetail();
-
-    expect(feedbackCard()).toBeInTheDocument();
   });
 });

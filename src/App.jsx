@@ -76,7 +76,6 @@ import PrescriptionGuidance from './pages/nutritionist/PrescriptionGuidance';
 import MyFoods from './pages/nutritionist/MyFoods';
 import NutritionistRoute from './components/NutritionistRoute';
 import RequireRole from './components/RequireRole';
-import useStudentFeedbackAccess from './hooks/useStudentFeedbackAccess';
 import { t } from './i18n';
 
 
@@ -98,17 +97,6 @@ const RedirectWithId = ({ to }) => {
 
 RedirectWithId.propTypes = {
   to: PropTypes.string.isRequired,
-};
-
-// Renders a student feedback route only when the rollout gate allows it, otherwise sends the user home.
-const StudentFeedbackRoute = ({ children }) => {
-  const canSeeStudentFeedback = useStudentFeedbackAccess();
-  if (!canSeeStudentFeedback) return <Navigate to="/" replace />;
-  return children;
-};
-
-StudentFeedbackRoute.propTypes = {
-  children: PropTypes.node.isRequired,
 };
 
 // Renders a trainer-only route (the platform subscription); any other user is sent home.
@@ -637,11 +625,9 @@ function App() {
             path="/trainer/student-feedbacks"
             element={
               <ProtectedRoute>
-                <StudentFeedbackRoute>
-                  <Layout>
-                    <StudentFeedbacks />
-                  </Layout>
-                </StudentFeedbackRoute>
+                <Layout>
+                  <StudentFeedbacks />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -649,11 +635,9 @@ function App() {
             path="/trainer/student-feedbacks/settings"
             element={
               <ProtectedRoute>
-                <StudentFeedbackRoute>
-                  <Layout>
-                    <StudentFeedbackSettings />
-                  </Layout>
-                </StudentFeedbackRoute>
+                <Layout>
+                  <StudentFeedbackSettings />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -661,11 +645,9 @@ function App() {
             path="/trainer/student-feedbacks/templates"
             element={
               <ProtectedRoute>
-                <StudentFeedbackRoute>
-                  <Layout>
-                    <StudentFeedbackTemplates />
-                  </Layout>
-                </StudentFeedbackRoute>
+                <Layout>
+                  <StudentFeedbackTemplates />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -673,11 +655,9 @@ function App() {
             path="/trainer/student-feedbacks/templates/:id"
             element={
               <ProtectedRoute>
-                <StudentFeedbackRoute>
-                  <Layout>
-                    <StudentFeedbackTemplateBuilder />
-                  </Layout>
-                </StudentFeedbackRoute>
+                <Layout>
+                  <StudentFeedbackTemplateBuilder />
+                </Layout>
               </ProtectedRoute>
             }
           />
@@ -685,11 +665,9 @@ function App() {
             path="/trainer/students/:id/feedbacks"
             element={
               <ProtectedRoute>
-                <StudentFeedbackRoute>
-                  <Layout>
-                    <StudentFeedbackHistory />
-                  </Layout>
-                </StudentFeedbackRoute>
+                <Layout>
+                  <StudentFeedbackHistory />
+                </Layout>
               </ProtectedRoute>
             }
           />

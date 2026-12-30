@@ -16,7 +16,6 @@ vi.mock('../../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../../contexts/AiChatContext', () => ({ useAiChat: vi.fn() }));
 vi.mock('../../contexts/CollaborationContext', () => ({ useCollaboration: mockUseCollaboration }));
-vi.mock('../../hooks/useStudentFeedbackAccess', () => ({ default: () => true }));
 vi.mock('../../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   onNetworkError: vi.fn(() => vi.fn()),
@@ -38,6 +37,7 @@ vi.mock('../../components/PeriodPickerSheet', () => ({ default: () => null }));
 vi.mock('../../components/IArnoldFAB', () => ({ default: () => null }));
 vi.mock('../../components/finance/AssignPlanSheet', () => ({ default: () => null }));
 
+const ORIGINAL_URL = window.location.href;
 const STUDENT = { id: 'student-1', firstName: 'Aluno', lastName: 'Exemplo', email: 'aluno@example.com', lastWorkoutAt: null };
 const SUBSCRIPTION = { id: 'sub-1', planId: 'plan-1', recurrence: 'quarterly', startDate: '2026-09-01' };
 const PLANS = [{ id: 'plan-1', name: 'Plano trimestral', isArchived: false }];
@@ -235,14 +235,21 @@ describe('Student detail — the subscription block follows the finance area whi
   });
 });
 
-describe('Student detail — the feedback card follows the feedbacks area while acting', () => {
+describe('Student detail — the feedback card follows the feedbacks area for a non-admin on the production hostname', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv('DEV', false);
+    globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
     showToast = vi.fn();
     vi.mocked(useToast).mockReturnValue({ showToast });
     vi.mocked(useAiChat).mockReturnValue({ startConversation: vi.fn() });
     mockRoles(['TRAINER']);
     mockApi();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
   });
 
   it('with { students: view, feedbacks: none } does not request the feedbacks and does not render the card', async () => {

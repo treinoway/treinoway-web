@@ -19,7 +19,6 @@ import TierBadge from './admin/TierBadge';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
 import useFinanceOverdueCount from '../hooks/useFinanceOverdueCount';
-import useStudentFeedbackAccess from '../hooks/useStudentFeedbackAccess';
 import useStudentFeedbackUnreadCount from '../hooks/useStudentFeedbackUnreadCount';
 import useManagerPendingCounts from '../hooks/useManagerPendingCounts';
 import useDismissablePopover from '../hooks/useDismissablePopover';
@@ -45,8 +44,8 @@ const BIBLIOTECA_CHILDREN = [
   { path: '/trainer/anamneses', label: 'Anamneses', Icon: FileText, area: 'anamneses' },
 ];
 
-// Which nav entries show: the own roles and plan on the own profile, only the granted (and released) areas while acting in a collaboration.
-const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollaborations, showBilling, studentFeedbackOpen }) => {
+// Which nav entries show: the own roles and plan on the own profile, only the granted areas while acting in a collaboration.
+const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollaborations, showBilling }) => {
   if (!isActing) {
     return {
       showPainel: true,
@@ -54,7 +53,7 @@ const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollabo
       showStudents: true,
       showChallenges: true,
       showConsistencyRanking: true,
-      showStudentFeedback: studentFeedbackOpen && isTrainer,
+      showStudentFeedback: isTrainer,
       showFinance: isTrainer || isNutritionist,
       showTutorials: isTrainer,
       showBilling,
@@ -69,7 +68,7 @@ const resolveNavAccess = ({ isActing, can, isTrainer, isNutritionist, hasCollabo
     showStudents: can('students'),
     showChallenges: can('challenges'),
     showConsistencyRanking: can('challenges'),
-    showStudentFeedback: studentFeedbackOpen && can('feedbacks'),
+    showStudentFeedback: can('feedbacks'),
     showFinance: can('finance'),
     showTutorials: false,
     showBilling: false,
@@ -174,7 +173,6 @@ const Layout = ({ children, noPadding = false }) => {
     isNutritionist,
     hasCollaborations: collaboration.collaborations.length > 0,
     showBilling: isTrainer && isBillingEnabled(user?.platformPlan),
-    studentFeedbackOpen: useStudentFeedbackAccess(),
   });
   const { showStudentFeedback, showBilling, bibliotecaChildren } = access;
   const studentFeedbackUnreadCount = useStudentFeedbackUnreadCount(showStudentFeedback);

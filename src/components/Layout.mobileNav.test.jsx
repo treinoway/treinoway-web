@@ -109,7 +109,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     expect(within(feedback).getByText('3')).toBeInTheDocument();
   });
 
-  it('leaves Feedback out of the sheet while the student feedback rollout is closed', async () => {
+  it('lists Feedback in the sheet for a trainer who is not an admin on the production hostname', async () => {
     vi.stubEnv('DEV', false);
     globalThis.jsdom.reconfigure({ url: 'https://app.teufit.com.br/' });
     mockRoles(['TRAINER']);
@@ -117,8 +117,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     const drawer = await openProfileSheet(user, renderLayout());
 
     expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toBeInTheDocument();
-    expect(within(drawer).queryByRole('link', { name: /^Feedback(,|$)/ })).not.toBeInTheDocument();
-    expect(api.get.mock.calls.some(([url]) => url === UNREAD_COUNT_URL)).toBe(false);
+    expect(await within(drawer).findByRole('link', { name: /^Feedback(,|$)/ })).toHaveAttribute('href', FEEDBACK_PATH);
   });
 
   it('lists Manager for an admin', async () => {

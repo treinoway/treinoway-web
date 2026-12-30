@@ -30,7 +30,6 @@ import useStudentSubscriptionManager from '../../hooks/useStudentSubscriptionMan
 import { SERVICE_TYPE } from '../../constants/finance';
 import useLinkedStudent from '../../hooks/useLinkedStudent';
 import useLoadResource from '../../hooks/useLoadResource';
-import useStudentFeedbackAccess from '../../hooks/useStudentFeedbackAccess';
 import usePeriodPersistence from '../../hooks/usePeriodPersistence';
 import { DASHBOARD_PERIOD_PRESETS, getPeriodPresetLabel } from '../../constants/dashboardPeriod';
 import { pickViz } from '../../constants/dashboardViz';
@@ -213,7 +212,7 @@ const StudentDetail = () => {
   const canViewFinance = can('finance', 'view');
   const canEditFinance = can('finance', 'edit');
   const { startConversation } = useAiChat();
-  const showStudentFeedback = useStudentFeedbackAccess() && can('feedbacks', 'view');
+  const showStudentFeedback = can('feedbacks', 'view');
   const showNutrition = hasRole('NUTRITIONIST') && !isActing;
   // why: the card only decorates itself with the history, so a failed load stays silent and the card keeps its static text
   const { data: feedbackHistory } = useLoadResource(() => getStudentFeedbackHistory(id), id, { enabled: showStudentFeedback });

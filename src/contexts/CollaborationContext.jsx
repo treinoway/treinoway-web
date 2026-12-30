@@ -10,16 +10,14 @@ import {
   onActingRevoked,
   setActiveCollaborationId,
 } from '../api/activeCollaboration';
-import { CollaborationArea, CollaborationStatus } from '../constants/collaboration';
-import useStudentFeedbackAccess from '../hooks/useStudentFeedbackAccess';
+import { CollaborationStatus } from '../constants/collaboration';
 import { clearTrainerCaches } from '../utils/trainerCaches';
 import { invalidateFinanceSummary } from '../utils/financeSummaryCache';
-import { firstAllowedPath, openAreaCheck } from '../utils/collaboration';
+import { firstAllowedPath, grantsLevel } from '../utils/collaboration';
 import { t, tf } from '../i18n';
 
 const OWN_DASHBOARD_PATH = '/';
 const EMPTY_LIST = [];
-const FEEDBACKS_CLOSED = Object.freeze([CollaborationArea.FEEDBACKS]);
 
 // Answer of a screen rendered on the own profile: it may do everything on its own account.
 const allowEverything = () => true;
@@ -111,13 +109,12 @@ const useStaleActingCleanup = ({ loaded, activeId, collaborations, setActiveId }
   }, [loaded, activeId, collaborations, setActiveId]);
 };
 
-/** Provides the acting state: the stored collaboration (localStorage `activeCollaborationId`), its permissions and the switch; `can` also refuses areas whose rollout flag is off. */
+/** Provides the acting state: the stored collaboration (localStorage `activeCollaborationId`), its permissions and the switch. */
 export const CollaborationProvider = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const [activeId, setActiveId] = useState(getActiveCollaborationId);
   const { collaborations, invites, loading, loaded, refresh, listsRef } = useMyCollaborations(isAuthenticated, user?.id);
-  const closedAreas = useStudentFeedbackAccess() ? EMPTY_LIST : FEEDBACKS_CLOSED;
 
   const dropAccountCaches = useCallback(() => {
     clearTrainerCaches();
@@ -147,8 +144,8 @@ export const CollaborationProvider = ({ children }) => {
     setActiveCollaborationId(id);
     dropAccountCaches();
     changeAccount(id);
-    navigate(firstAllowedPath(openAreaCheck(target.permissions, closedAreas)));
-  }, [listsRef, refresh, dropAccountCaches, changeAccount, navigate, closedAreas]);
+    navigate(firstAllowedPath((area, level) => grantsLevel(target.permissions, area, level)));
+  }, [listsRef, refresh, dropAccountCaches, changeAccount, navigate]);
 
   const exit = useCallback(() => {
     clearActiveCollaborationId();
@@ -161,14 +158,14 @@ export const CollaborationProvider = ({ children }) => {
     permissions,
     isActing: Boolean(activeCollaboration),
     resuming: Boolean(activeId) && !activeCollaboration && !loaded,
-    can: activeCollaboration ? openAreaCheck(permissions, closedAreas) : allowEverything,
+    can: activeCollaboration ? (area, level) => grantsLevel(permissions, area, level) : allowEverything,
     collaborations,
     invites,
     loading,
     switchTo,
     exit,
     refresh,
-  }), [activeCollaboration, permissions, closedAreas, activeId, loading, loaded, collaborations, invites, switchTo, exit, refresh]);
+  }), [activeCollaboration, permissions, activeId, loading, loaded, collaborations, invites, switchTo, exit, refresh]);
 
   return <CollaborationContext.Provider value={value}>{children}</CollaborationContext.Provider>;
 };

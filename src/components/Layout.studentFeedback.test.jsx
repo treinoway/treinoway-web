@@ -156,24 +156,27 @@ describe('Layout: student feedback sidebar item', () => {
   });
 });
 
-describe('Layout: student feedback rollout gate', () => {
-  it('shows the link to an admin trainer on the production hostname', async () => {
-    mockRoles(['TRAINER', 'ADMIN']);
+describe('Layout: student feedback on the production hostname', () => {
+  beforeEach(() => {
     mockUnreadCount(2);
     setProductionHostname();
+  });
+
+  it.each([
+    ['a trainer who is not an admin', ['TRAINER']],
+    ['an admin trainer', ['TRAINER', 'ADMIN']],
+  ])('shows the link and the unread count to %s', async (_user, roles) => {
+    mockRoles(roles);
     const sidebar = renderSidebar();
 
     expect(await sidebar.findByRole('link', { name: 'Feedback, 2 não lidos' })).toHaveAttribute('href', FEEDBACK_PATH);
   });
 
-  it('hides the link and asks for no count for a non-admin trainer on the production hostname, unlike on localhost', async () => {
-    mockUnreadCount(2);
-    await expectLinkForTrainerThenUnmount('Feedback, 2 não lidos');
-    setProductionHostname();
-
+  it('shows no link and asks for no count for a user who is only a nutritionist', () => {
+    mockRoles(['NUTRITIONIST']);
     const sidebar = renderSidebar();
 
-    expect(sidebar.getAllByRole('link', { name: 'Meus Alunos' }).length).toBeGreaterThan(0);
+    expect(sidebar.getByRole('link', { name: 'Meus alimentos' })).toBeInTheDocument();
     expect(sidebar.queryByRole('link', { name: /^Feedback(,|$)/ })).not.toBeInTheDocument();
     expect(askedForUnreadCount()).toBe(false);
   });

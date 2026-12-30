@@ -30,7 +30,7 @@ const BASE_URL = '/trainer/student-feedbacks';
 const TEMPLATES_URL = `${BASE_URL}/templates`;
 const BUILDER_URL = `${TEMPLATES_URL}/tpl-2`;
 
-const GATED_ROUTES = [
+const FEEDBACK_ROUTES = [
   [TEMPLATES_URL, 'heading', 'Modelos de feedback'],
   [BUILDER_URL, 'textbox', 'Nome do modelo'],
 ];
@@ -92,7 +92,7 @@ describe('Student feedback template routes', () => {
     globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
   });
 
-  it.each(GATED_ROUTES)('renders %s for an admin trainer on the production hostname', async (route, role, name) => {
+  it.each(FEEDBACK_ROUTES)('renders %s for an admin trainer on the production hostname', async (route, role, name) => {
     signIn(['TRAINER', 'ADMIN']);
     globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
 
@@ -103,7 +103,7 @@ describe('Student feedback template routes', () => {
     expect(window.location.pathname).toBe(route);
   });
 
-  it.each(GATED_ROUTES)('renders %s for a non-admin trainer on localhost, inside the app layout', async (route, role, name) => {
+  it.each(FEEDBACK_ROUTES)('renders %s for a non-admin trainer on localhost, inside the app layout', async (route, role, name) => {
     signIn(['TRAINER']);
     window.history.pushState({}, '', route);
 
@@ -114,25 +114,19 @@ describe('Student feedback template routes', () => {
     expect(askedForTemplates()).toBe(true);
   });
 
-  it.each(GATED_ROUTES)('redirects %s home for a non-admin trainer on the production hostname, after opening it for an admin', async (route, role, name) => {
-    signIn(['TRAINER', 'ADMIN']);
-    globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
-    const adminView = render(<App />);
-    expect(await screen.findByRole(role, { name })).toBeInTheDocument();
-    adminView.unmount();
-    api.get.mockClear();
+  it.each(FEEDBACK_ROUTES)('renders %s for a non-admin trainer on the production hostname', async (route, role, name) => {
     signIn(['TRAINER']);
     globalThis.jsdom.reconfigure({ url: `${PRODUCTION_ORIGIN}${route}` });
 
     render(<App />);
 
-    expect(await screen.findByText('Dashboard Page')).toBeInTheDocument();
-    expect(screen.queryByRole(role, { name })).not.toBeInTheDocument();
-    expect(window.location.pathname).toBe('/');
-    expect(askedForTemplates()).toBe(false);
+    expect(await screen.findByRole(role, { name })).toBeInTheDocument();
+    expect(screen.queryByText('Dashboard Page')).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe(route);
+    expect(askedForTemplates()).toBe(true);
   });
 
-  it.each(GATED_ROUTES)('sends an unauthenticated visitor of %s to the login, after opening it for a trainer', async (route, role, name) => {
+  it.each(FEEDBACK_ROUTES)('sends an unauthenticated visitor of %s to the login, after opening it for a trainer', async (route, role, name) => {
     signIn(['TRAINER']);
     window.history.pushState({}, '', route);
     const trainerView = render(<App />);
