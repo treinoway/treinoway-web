@@ -23,7 +23,7 @@ const PrivacyPolicy = () => {
             <div className="legal-hero-text">
               <p className="legal-eyebrow">Política de Privacidade</p>
               <h1 className="legal-title">Privacidade e proteção de dados</h1>
-              <p className="legal-last-updated">Última atualização: 28 de dezembro de 2026</p>
+              <p className="legal-last-updated">Última atualização: 30 de dezembro de 2026</p>
             </div>
           </div>
 
@@ -124,6 +124,13 @@ const PrivacyPolicy = () => {
                   <em> analytics</em> e diagnóstico, conforme detalhado na Seção 11.
                 </li>
               </ul>
+
+              <h3 className="legal-subsection-title">2.6 Dados de assinatura e pagamento (personal trainer)</h3>
+              <p>
+                Plano contratado, ciclo, datas, valores e status de pagamento. O cartão é informado
+                diretamente à Stripe. A TeuFit só tem acesso à bandeira, aos quatro últimos dígitos e à
+                validade.
+              </p>
             </section>
 
             <section className="legal-section">
@@ -149,6 +156,10 @@ const PrivacyPolicy = () => {
                 </li>
                 <li>
                   <strong>Comunicação:</strong> enviar notificações e avisos relacionados ao serviço;
+                </li>
+                <li>
+                  <strong>Cobrança da Assinatura da Plataforma:</strong> processar pagamentos, renovações,
+                  reembolsos e contestações do personal trainer, com base na execução de contrato;
                 </li>
                 <li>
                   <strong>Segurança:</strong> prevenir fraudes, acessos não autorizados e garantir a
@@ -203,6 +214,21 @@ const PrivacyPolicy = () => {
                   hospedagem em nuvem, banco de dados e autenticação (como Firebase/Google) necessários
                   para o funcionamento da plataforma — esses provedores atuam como operadores sob
                   contrato de proteção de dados compatível com a LGPD;
+                </li>
+                <li>
+                  <strong>Com a Stripe, nossa processadora de pagamentos:</strong> quando o personal
+                  trainer contrata um plano, enviamos nome, e-mail e um identificador interno da conta. A
+                  Stripe coleta os dados do cartão e os trata também segundo a sua própria{' '}
+                  <a
+                    href="https://stripe.com/privacy"
+                    className="legal-contact-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    política de privacidade
+                  </a>
+                  , o que pode incluir o tratamento em outros países. Dados de alunos não são enviados à
+                  Stripe;
                 </li>
                 <li>
                   <strong>Com ferramentas de medição do Google:</strong> na versão web, o Google Analytics
@@ -537,7 +563,7 @@ const PrivacyPolicy = () => {
           <span className="legal-footer-brand">TeuFit</span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <span className="legal-footer-copy">
-            Política de Privacidade — Última atualização: 28 de dezembro de 2026
+            Política de Privacidade — Última atualização: 30 de dezembro de 2026
           </span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <Link to="/terms" className="legal-contact-link">Termos e Condições</Link>

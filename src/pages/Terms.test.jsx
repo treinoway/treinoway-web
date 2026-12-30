@@ -1,6 +1,9 @@
 import { screen, renderWithRouter } from '../test/test-utils';
 import Terms from './Terms';
 
+// Returns the container text with every run of whitespace collapsed to one space.
+const normalizedText = (container) => container.textContent.replace(/\s+/g, ' ');
+
 describe('Terms', () => {
   it('renders the page heading', () => {
     renderWithRouter(<Terms />);
@@ -89,7 +92,7 @@ describe('Terms', () => {
     renderWithRouter(<Terms />);
 
     expect(screen.getByText(/O cadastro na Plataforma é/i)).toBeInTheDocument();
-    expect(screen.getByText(/aberto/i)).toBeInTheDocument();
+    expect(screen.getByText('aberto')).toBeInTheDocument();
   });
 
   it('renders a back-to-login link in the header', () => {
@@ -106,5 +109,55 @@ describe('Terms', () => {
     expect(
       screen.getByRole('link', { name: /voltar para o login/i })
     ).toHaveAttribute('href', '/login');
+  });
+
+  it('shows the updated revision date in the hero and the footer', () => {
+    const { container } = renderWithRouter(<Terms />);
+
+    expect(screen.getAllByText(/última atualização: 30 de dezembro de 2026/i)).toHaveLength(2);
+    expect(normalizedText(container)).not.toContain('17 de dezembro de 2026');
+  });
+
+  it('gives 14 days to settle a failed renewal before moving the account to the free plan', () => {
+    const { container } = renderWithRouter(<Terms />);
+    const text = normalizedText(container);
+
+    expect(text).toContain(
+      'Se a cobrança da renovação falhar, novas tentativas serão feitas por até 14 (quatorze) dias, e o plano continua ativo nesse prazo.'
+    );
+    expect(text).toContain(
+      'O personal trainer pode trocar o cartão ou pagar a fatura em aberto na tela Assinatura.'
+    );
+    expect(text).toContain(
+      'Se o pagamento não for confirmado, a assinatura é encerrada, a fatura em aberto é cancelada e a conta passa para o plano gratuito, com os limites desse plano.'
+    );
+    expect(text).not.toContain('prazo de tolerância de 7');
+  });
+
+  it('explains plan changes, the founder price and card data handling', () => {
+    const { container } = renderWithRouter(<Terms />);
+    const text = normalizedText(container);
+
+    expect(text).toContain(
+      'Mudança de plano. Ao mudar para um plano superior, a diferença proporcional ao restante do período é cobrada na hora, no cartão cadastrado, e o novo plano começa quando o pagamento é confirmado.'
+    );
+    expect(text).toContain(
+      'Ao mudar para um plano inferior, o plano atual continua até o fim do período pago, e o novo valor passa a valer na renovação.'
+    );
+    expect(text).toContain(
+      'Preço de fundador. Quando oferecido, vale somente para a primeira Assinatura da Plataforma, enquanto ela estiver ativa em um plano com esse preço.'
+    );
+    expect(text).toContain(
+      'Dados do cartão. São informados diretamente à Stripe. A TeuFit não recebe nem armazena o número completo do cartão nem o código de segurança.'
+    );
+  });
+
+  it('explains that a cancelled subscription can be reactivated until the paid period ends', () => {
+    const { container } = renderWithRouter(<Terms />);
+    const text = normalizedText(container);
+
+    expect(text).toContain(
+      'Até o fim do período pago, o personal trainer pode reativar a assinatura cancelada na tela Assinatura. Nada é cobrado na reativação, e a renovação automática volta a valer na data prevista.'
+    );
   });
 });
