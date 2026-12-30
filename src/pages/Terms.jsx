@@ -23,7 +23,7 @@ const Terms = () => {
             <div className="legal-hero-text">
               <p className="legal-eyebrow">Termos e Condições de Uso</p>
               <h1 className="legal-title">Termos e Condições de Uso da TeuFit</h1>
-              <p className="legal-last-updated">Última atualização: 17 de dezembro de 2026</p>
+              <p className="legal-last-updated">Última atualização: 30 de dezembro de 2026</p>
             </div>
           </div>
 
@@ -283,10 +283,25 @@ const Terms = () => {
                 Seção 19.
               </p>
               <p>
-                Em caso de falha ou atraso no pagamento, a Plataforma concede um{' '}
-                <strong>prazo de tolerância de 7 (sete) dias</strong> antes de restringir o acesso aos
-                recursos do plano contratado. Persistindo a inadimplência após esse prazo, a TeuFit poderá
-                suspender ou rebaixar a conta ao plano gratuito, sem prejuízo dos valores já devidos.
+                Se a cobrança da renovação falhar, novas tentativas serão feitas por até 14 (quatorze)
+                dias, e o plano continua ativo nesse prazo. O personal trainer pode trocar o cartão ou
+                pagar a fatura em aberto na tela Assinatura. Se o pagamento não for confirmado, a
+                assinatura é encerrada, a fatura em aberto é cancelada e a conta passa para o plano
+                gratuito, com os limites desse plano.
+              </p>
+              <p>
+                <strong>Mudança de plano.</strong> Ao mudar para um plano superior, a diferença
+                proporcional ao restante do período é cobrada na hora, no cartão cadastrado, e o novo
+                plano começa quando o pagamento é confirmado. Ao mudar para um plano inferior, o plano
+                atual continua até o fim do período pago, e o novo valor passa a valer na renovação.
+              </p>
+              <p>
+                <strong>Preço de fundador.</strong> Quando oferecido, vale somente para a primeira
+                Assinatura da Plataforma, enquanto ela estiver ativa em um plano com esse preço.
+              </p>
+              <p>
+                <strong>Dados do cartão.</strong> São informados diretamente à Stripe. A TeuFit não
+                recebe nem armazena o número completo do cartão nem o código de segurança.
               </p>
               <p>
                 A TeuFit pode alterar os valores dos planos a qualquer momento, mediante{' '}
@@ -477,6 +492,11 @@ const Terms = () => {
                 nenhuma nova cobrança é feita, o valor já pago não é devolvido e o acesso ao plano é
                 mantido até o fim do período pago.
               </p>
+              <p>
+                Até o fim do período pago, o personal trainer pode reativar a assinatura cancelada na
+                tela Assinatura. Nada é cobrado na reativação, e a renovação automática volta a valer na
+                data prevista.
+              </p>
             </section>
 
             <section className="legal-section">
@@ -509,7 +529,7 @@ const Terms = () => {
           <span className="legal-footer-brand">TeuFit</span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <span className="legal-footer-copy">
-            Termos e Condições de Uso — Última atualização: 17 de dezembro de 2026
+            Termos e Condições de Uso — Última atualização: 30 de dezembro de 2026
           </span>
           <span className="legal-footer-sep" aria-hidden="true">·</span>
           <Link to="/privacy-policy" className="legal-contact-link">Política de Privacidade</Link>
