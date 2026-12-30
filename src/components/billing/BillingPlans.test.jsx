@@ -288,6 +288,21 @@ describe('BillingPlans', () => {
       expect(container.querySelectorAll('.btn--primary')).toHaveLength(1);
     });
 
+    it.each([0, 3])('recommends Pro, not Starter, to a FREE trainer with the founder price and %i active students', (active) => {
+      const plan = makeFreePlan({
+        founder: { eligible: true, active: false, discountPercent: 40, expiresAt: null },
+        usage: { students: { active, blocked: 0, cap: 3 }, aiActions: { total: 0, byStudent: [] } },
+      });
+      const { container } = renderPlans({ plan, catalog: loaded(makeCatalog({ founder: true })) });
+
+      expect(within(cardOf('Pro')).getByText('Recomendado')).toHaveClass(DS.Badge, 'badge--brand');
+      expect(screen.getAllByText('Recomendado')).toHaveLength(1);
+      expect(within(cardOf('Pro')).getByRole('button', { name: 'Assinar Pro' })).toHaveClass('btn--primary');
+      expect(container.querySelectorAll('.btn--primary')).toHaveLength(1);
+      expect(within(cardOf('Starter')).queryByText('Recomendado')).not.toBeInTheDocument();
+      expect(within(cardOf('Starter')).getByRole('button', { name: 'Assinar Starter' })).toHaveClass('btn--secondary');
+    });
+
     it('lets a trial on Diamond limits subscribe to Diamond: no card is the current plan', () => {
       renderPlans({ plan: makeTrialPlan(), catalog: loaded(makeCatalog()) });
 

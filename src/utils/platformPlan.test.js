@@ -288,6 +288,30 @@ describe('platformPlan utils', () => {
       expect(pickRecommendedTier(capped, 80)).toBe('PRO');
     });
 
+    it.each([
+      [0, 'PRO'],
+      [4, 'PRO'],
+      [10, 'PRO'],
+      [11, 'PRO'],
+      [50, 'PRO'],
+      [51, 'DIAMOND'],
+      [5000, 'DIAMOND'],
+    ])('recommends for %i active students, with the founder price, the smallest discounted plan that fits: %s', (activeStudents, tier) => {
+      const founderCatalog = makeCatalog({ founder: true });
+
+      expect(pickRecommendedTier(founderCatalog.plans, activeStudents)).toBe(tier);
+    });
+
+    it('recommends the last discounted plan when none of the discounted ones fits, even if a plan without the discount does', () => {
+      const plans = [
+        makeCatalogPlan('STARTER'),
+        makeCatalogPlan('PRO', { founder: true }),
+        makeCatalogPlan('DIAMOND'),
+      ];
+
+      expect(pickRecommendedTier(plans, 80)).toBe('PRO');
+    });
+
     it('recommends nothing from an empty catalog', () => {
       expect(pickRecommendedTier([], 4)).toBeNull();
     });
