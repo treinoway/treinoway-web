@@ -1682,6 +1682,7 @@ const ptBR = {
       status: "Situação",
       invoice: "Fatura",
       openInvoice: "Ver fatura",
+      refundNotice: "O valor pode levar até 10 dias úteis para aparecer na fatura do cartão.",
     },
     cancel: {
       message:

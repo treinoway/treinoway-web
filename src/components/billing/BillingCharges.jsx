@@ -6,6 +6,8 @@ import { formatDateForDisplay } from '../../utils/dateFormat';
 import { getPaymentMethodLabel, getPaymentStatusBadge } from '../../utils/platformPlan';
 import { t } from '../../i18n';
 
+const REFUNDED_STATUS = 'REFUNDED';
+
 // Columns of the charges table after the description; the link column keeps its header for assistive tech only.
 const buildColumns = () => [
   { key: 'dueDate', label: t('billing.charges.dueDate') },
@@ -31,13 +33,21 @@ const buildCells = (payment, showLinks) => {
   };
 };
 
+// Caption of a refunded charge: how long the money takes to show on the card statement; undefined for any other status.
+const getRefundNotice = (status) => (status === REFUNDED_STATUS ? t('billing.charges.refundNotice') : undefined);
+
 /** "Cobranças" section: the charges of the subscription, newest first, in a ListTable. */
 const BillingCharges = ({ payments, showLinks }) => (
   <section className="section-card billing-section" aria-label={t('billing.charges.title')}>
     <h2 className="billing-section__title type-h3">{t('billing.charges.title')}</h2>
     <ListTable nameLabel={t('billing.charges.description')} columns={buildColumns()}>
       {payments.map((payment) => (
-        <ListTableRow key={payment.id} title={payment.description || '-'} cells={buildCells(payment, showLinks)} />
+        <ListTableRow
+          key={payment.id}
+          title={payment.description || '-'}
+          subtitle={getRefundNotice(payment.status)}
+          cells={buildCells(payment, showLinks)}
+        />
       ))}
     </ListTable>
   </section>

@@ -3,6 +3,7 @@ import BillingCharges from './BillingCharges';
 import { makePlanPayment } from '../../test/platformPlanFixtures';
 
 const DS = { ListTable: 'library-table', Badge: 'badge' };
+const REFUND_NOTICE = 'O valor pode levar até 10 dias úteis para aparecer na fatura do cartão.';
 const INVOICE_URL = 'https://invoice.stripe.com/i/acct_test/pp-1';
 
 // Renders the charges section with invoice links allowed unless told otherwise.
@@ -135,6 +136,41 @@ describe('BillingCharges', () => {
 
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(rowOf('Pro, mensal')).toHaveTextContent('Paga');
+    });
+  });
+
+  describe('refund notice', () => {
+    it('captions a REFUNDED charge with the card statement delay and keeps the "Estornada" Badge', () => {
+      renderCharges([makePlanPayment({ status: 'REFUNDED' })]);
+
+      const row = within(rowOf('Pro, mensal'));
+      expect(row.getByText(REFUND_NOTICE)).toHaveClass('library-table__subtitle');
+      expect(row.getByText('Estornada')).toHaveClass(DS.Badge, 'badge--neutral');
+    });
+
+    it.each(['PENDING', 'CONFIRMED', 'RECEIVED', 'OVERDUE', 'FAILED', 'CHARGEBACK_REQUESTED'])(
+      'does not caption a %s charge, even beside a refunded one',
+      (status) => {
+        renderCharges([
+          makePlanPayment({ id: 'pp-2', description: 'Cobrança de dezembro', status }),
+          makePlanPayment({ id: 'pp-1', description: 'Cobrança de novembro', status: 'REFUNDED' }),
+        ]);
+
+        expect(within(rowOf('Cobrança de novembro')).getByText(REFUND_NOTICE)).toBeInTheDocument();
+        expect(within(rowOf('Cobrança de dezembro')).queryByText(REFUND_NOTICE)).not.toBeInTheDocument();
+        expect(screen.getAllByText(REFUND_NOTICE)).toHaveLength(1);
+      },
+    );
+
+    it.each([
+      [true, 1],
+      [false, 0],
+    ])('captions a REFUNDED charge with showLinks %s, with %i "Ver fatura" link', (showLinks, linkCount) => {
+      renderCharges([makePlanPayment({ status: 'REFUNDED', invoiceUrl: INVOICE_URL })], { showLinks });
+
+      const row = within(rowOf('Pro, mensal'));
+      expect(row.getByText(REFUND_NOTICE)).toBeInTheDocument();
+      expect(row.queryAllByRole('link', { name: 'Ver fatura' })).toHaveLength(linkCount);
     });
   });
 
