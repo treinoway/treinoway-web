@@ -994,8 +994,11 @@ const ptBR = {
       activeContext: "Contexto ativo",
       activeContextStudents: "Contexto ativo: {count} alunos",
       dataAccess: "iArnold tem acesso aos seus alunos, rotinas, treinos, exercícios e desempenho",
+      contextStudents: { one: "{n} aluno no contexto.", other: "{n} alunos no contexto." },
+      dataAccessSentence: "O iArnold tem acesso aos seus alunos, rotinas, treinos, exercícios e desempenho.",
       poweredBy: "Powered by Claude",
       briefingLabel: "Briefing de alunos",
+      briefingTitle: "Seus alunos agora",
       groups: {
         create: { title: "Criar", subtitle: "Entra na sua biblioteca depois que você confirmar" },
         track: { title: "Acompanhar alunos", subtitle: "Mudanças só valem depois que você confirmar" },
@@ -1007,6 +1010,7 @@ const ptBR = {
           eyebrow: "Rotina",
           title: "Criar rotina completa",
           description: "Monta uma rotina na biblioteca, com vários treinos, exercícios, séries, repetições, carga e descanso.",
+          summary: "Vários treinos, com séries, carga e descanso",
           hint: "Pede sua confirmação",
           prompt: "Crie a rotina {nome da rotina} com 3 treinos (A, B e C) para {objetivo}, com exercícios, séries, repetições, carga e descanso",
         },
@@ -1014,6 +1018,7 @@ const ptBR = {
           eyebrow: "Treino avulso",
           title: "Montar treino",
           description: "Cria um treino na biblioteca com os exercícios, séries, repetições e descanso que você pedir.",
+          summary: "Um treino avulso, com os exercícios que você pedir",
           hint: "Pede sua confirmação",
           prompt: "Monte o treino {nome do treino} de {grupo muscular} com {número} exercícios, incluindo séries, repetições e descanso",
         },
@@ -1021,6 +1026,7 @@ const ptBR = {
           eyebrow: "Exercício",
           title: "Cadastrar exercício",
           description: "Cadastra um novo exercício na sua biblioteca para usar em treinos e rotinas.",
+          summary: "Para usar em treinos e rotinas",
           hint: "Pede sua confirmação",
           prompt: "Cadastre na biblioteca o exercício {nome do exercício} para {grupo muscular}",
         },
@@ -1030,6 +1036,7 @@ const ptBR = {
           eyebrow: "Rotina do aluno",
           title: "Aplicar rotina a um aluno",
           description: "Aplica uma rotina da sua biblioteca a um aluno, com data de início e de término.",
+          summary: "Com data de início e de término",
           hint: "Pede sua confirmação",
           prompt: "Aplique a rotina {nome da rotina} para o aluno {nome do aluno} a partir de {data de início}",
         },
@@ -1037,6 +1044,7 @@ const ptBR = {
           eyebrow: "Treino do aluno",
           title: "Ajustar treino de um aluno",
           description: "Muda séries, repetições, carga ou descanso de um exercício na rotina atual do aluno.",
+          summary: "Séries, repetições, carga ou descanso",
           hint: "Pede sua confirmação",
           prompt: "No treino {nome do treino} do aluno {nome do aluno}, altere o exercício {nome do exercício} para {séries} séries de {repetições} repetições, com carga de {carga} e descanso de {descanso}",
         },
@@ -1044,6 +1052,7 @@ const ptBR = {
           eyebrow: "Desempenho",
           title: "Analisar desempenho",
           description: "Resume frequência, última sessão, rotina atual e evolução de carga nos principais exercícios.",
+          summary: "Frequência, última sessão e evolução de carga",
           hint: "Somente leitura",
           prompt: "Analise o desempenho do aluno {nome do aluno}: frequência, última sessão e evolução de carga nos principais exercícios",
         },
@@ -1126,6 +1135,25 @@ const ptBR = {
     overflow: "+{count}",
   },
 
+  prescriptionColumns: {
+    exercise: "Exercício",
+    sets: "Séries",
+    reps: "Reps",
+    load: "Carga",
+    rest: "Descanso",
+  },
+
+  routineIdentity: {
+    choose: "Escolher",
+    define: "Definir",
+    add: "Adicionar",
+    defineDay: "Definir dia",
+  },
+
+  exerciseComposer: {
+    fromLibrary: "Da biblioteca",
+  },
+
   videoBadge: {
     label: "Vídeo",
     title: "Tem vídeo de demonstração",
@@ -1194,6 +1222,7 @@ const ptBR = {
       student: { one: '{n} aluno', other: '{n} alunos' },
       day: { one: '{n} dia', other: '{n} dias' },
       overdueCharge: { one: '{n} cobrança em atraso', other: '{n} cobranças em atraso' },
+      dayLate: { one: '{n} dia de atraso', other: '{n} dias de atraso' },
     },
     kpi: {
       summaryAria: 'Resumo de {month}',
@@ -1205,6 +1234,7 @@ const ptBR = {
         'Em atraso e inadimplência mostram a posição de hoje, incluindo meses anteriores, e não mudam com o mês selecionado. Uma cobrança entra em atraso {days} dias após o vencimento; os dias de atraso contam a partir do vencimento.',
       delinquencySub: '{overdue} de {billed} alunos',
       noBilled: 'sem cobranças no mês',
+      shareAria: 'Recebido {received}, a receber {pending}, em atraso hoje {overdue}',
       liveSummary: 'Recebido no mês {received}; a receber {pending}; em atraso hoje {overdue}, {students}.',
     },
     status: {
@@ -1426,6 +1456,9 @@ const ptBR = {
       loading: 'Carregando assinatura',
       viewHistory: 'Ver histórico',
       sinceMeta: '{recurrence} · desde {date}',
+      priceDueDay: '{period}, vence todo dia {day}',
+      overdueTitle: 'Cobrança atrasada',
+      overdueSince: '{due}, há {days}',
       dueEveryDay: 'Vence todo dia {day}',
       badgeOverdue: 'Em atraso',
       badgeStartsOn: 'Começa em {date}',
@@ -1832,6 +1865,7 @@ const ptBR = {
   students: {
     viewProfileAria: "Ver perfil de {name}.",
     rowBlockersAria: "{name} — {blockers}. Ver perfil.",
+    adherenceMeter: "Aderência: {done} de {total} treinos",
     openWhatsapp: "Abrir no WhatsApp",
   },
 
@@ -1842,6 +1876,7 @@ const ptBR = {
 
   studentDetail: {
     back: "Alunos",
+    backNext: "Meus alunos",
     backAria: "Voltar para alunos",
     notFound: "Aluno não encontrado",
     backToStudents: "Voltar para alunos",
@@ -1886,6 +1921,7 @@ const ptBR = {
     },
     metrics: {
       adherence: "Aderência do mês",
+      dueDate: "Vencimento",
       adherenceEmpty: "Sem rotina ativa no mês",
       workoutsCount: "{completed}/{expected} treinos",
       deltaUp: "↑ {points} pts vs {month}",
@@ -1912,6 +1948,7 @@ const ptBR = {
       viewAll: "Ver todas",
       viewAllAria: "Ver todas as rotinas",
       create: "Nova rotina",
+      createNext: "Criar rotina",
       openAria: "Abrir rotina {name}",
       archivedOne: "1 rotina arquivada",
       archivedOther: "{count} rotinas arquivadas",
@@ -1947,6 +1984,7 @@ const ptBR = {
     },
     volume: {
       title: "Volume por sessão",
+      titleNext: "Volume por treino",
       heatmapTitle: "Atividade por dia",
       chartAria: "Volume por sessão",
       legendAria: "Legenda",
@@ -1978,6 +2016,7 @@ const ptBR = {
     },
     note: {
       title: "Última observação do aluno",
+      titleNext: "Última nota do aluno",
       empty: "Nenhuma observação nas sessões recentes.",
     },
     sessions: {
@@ -2013,6 +2052,13 @@ const ptBR = {
     updatedPrefix: "atualizado {timestamp}",
     retryButton: "Atualizar",
     retryFallback: "Não foi possível atualizar.",
+    next: {
+      nowTitle: "Para resolver agora",
+      soonTitle: "Nos próximos 7 dias",
+      routinesExpiringSoon: "Rotinas vencendo",
+      seeCharges: "Ver cobranças",
+      seeStudents: "Ver alunos",
+    },
     welcome: {
       title: "Seu painel ganha vida com o primeiro aluno",
       description: "Planos, cobranças e engajamento aparecem aqui assim que você vincular alguém.",
@@ -2503,6 +2549,7 @@ const ptBR = {
       description: "Veja o que o aluno respondeu em cada envio e peça um feedback quando quiser.",
       viewAll: "Ver feedbacks",
       lastIndex: "Último índice geral:",
+      lastIndexNext: "de 100 no último feedback",
     },
   },
   trainerNav: {

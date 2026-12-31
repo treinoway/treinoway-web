@@ -530,8 +530,11 @@ const en = {
       activeContext: 'Active context',
       activeContextStudents: 'Active context: {count} students',
       dataAccess: 'iArnold has access to your students, routines, workouts, exercises and performance',
+      contextStudents: { one: '{n} student in context.', other: '{n} students in context.' },
+      dataAccessSentence: 'iArnold has access to your students, routines, workouts, exercises and performance.',
       poweredBy: 'Powered by Claude',
       briefingLabel: 'Students briefing',
+      briefingTitle: 'Your students right now',
       groups: {
         create: { title: 'Create', subtitle: 'Added to your library once you confirm' },
         track: { title: 'Track students', subtitle: 'Changes only apply once you confirm' },
@@ -543,6 +546,7 @@ const en = {
           eyebrow: 'Routine',
           title: 'Create a full routine',
           description: 'Builds a routine in your library, with several workouts, exercises, sets, reps, load and rest.',
+          summary: 'Several workouts, with sets, load and rest',
           hint: 'Asks for your confirmation',
           prompt: 'Create the routine {routine name} with 3 workouts (A, B and C) for {goal}, with exercises, sets, reps, load and rest',
         },
@@ -550,6 +554,7 @@ const en = {
           eyebrow: 'Single workout',
           title: 'Build a workout',
           description: 'Creates a workout in your library with the exercises, sets, reps and rest you ask for.',
+          summary: 'A single workout, with the exercises you ask for',
           hint: 'Asks for your confirmation',
           prompt: 'Build the workout {workout name} for {muscle group} with {number} exercises, including sets, reps and rest',
         },
@@ -557,6 +562,7 @@ const en = {
           eyebrow: 'Exercise',
           title: 'Add an exercise',
           description: 'Adds a new exercise to your library to use in workouts and routines.',
+          summary: 'To use in workouts and routines',
           hint: 'Asks for your confirmation',
           prompt: 'Add the exercise {exercise name} for {muscle group} to the library',
         },
@@ -566,6 +572,7 @@ const en = {
           eyebrow: 'Student routine',
           title: 'Apply a routine to a student',
           description: 'Applies a routine from your library to a student, with start and end dates.',
+          summary: 'With start and end dates',
           hint: 'Asks for your confirmation',
           prompt: 'Apply the routine {routine name} to the student {student name} starting {start date}',
         },
@@ -573,6 +580,7 @@ const en = {
           eyebrow: 'Student workout',
           title: 'Adjust a student’s workout',
           description: 'Changes sets, reps, load or rest of an exercise in the student’s current routine.',
+          summary: 'Sets, reps, load or rest',
           hint: 'Asks for your confirmation',
           prompt: 'In the workout {workout name} of the student {student name}, change the exercise {exercise name} to {sets} sets of {reps} reps, with a load of {load} and {rest} of rest',
         },
@@ -580,6 +588,7 @@ const en = {
           eyebrow: 'Performance',
           title: 'Analyze performance',
           description: 'Summarizes attendance, last session, current routine and load progress on the top exercises.',
+          summary: 'Attendance, last session and load progress',
           hint: 'Read-only',
           prompt: 'Analyze the performance of the student {student name}: attendance, last session and load progress on the top exercises',
         },
@@ -886,9 +895,29 @@ const en = {
     },
   },
 
+  prescriptionColumns: {
+    exercise: 'Exercise',
+    sets: 'Sets',
+    reps: 'Reps',
+    load: 'Load',
+    rest: 'Rest',
+  },
+
+  routineIdentity: {
+    choose: 'Choose',
+    define: 'Set',
+    add: 'Add',
+    defineDay: 'Set day',
+  },
+
+  exerciseComposer: {
+    fromLibrary: 'From the library',
+  },
+
   students: {
     viewProfileAria: 'View {name}’s profile.',
     rowBlockersAria: '{name} — {blockers}. View profile.',
+    adherenceMeter: 'Adherence: {done} of {total} workouts',
     openWhatsapp: 'Open in WhatsApp',
   },
 
@@ -899,6 +928,7 @@ const en = {
 
   studentDetail: {
     back: 'Students',
+    backNext: 'My students',
     backAria: 'Back to students',
     notFound: 'Student not found',
     backToStudents: 'Back to students',
@@ -943,6 +973,7 @@ const en = {
     },
     metrics: {
       adherence: 'Monthly adherence',
+      dueDate: 'Due date',
       adherenceEmpty: 'No active routine this month',
       workoutsCount: '{completed}/{expected} workouts',
       deltaUp: '↑ {points} pts vs {month}',
@@ -969,6 +1000,7 @@ const en = {
       viewAll: 'View all',
       viewAllAria: 'View all routines',
       create: 'New routine',
+      createNext: 'Create routine',
       openAria: 'Open routine {name}',
       archivedOne: '1 archived routine',
       archivedOther: '{count} archived routines',
@@ -1004,6 +1036,7 @@ const en = {
     },
     volume: {
       title: 'Volume per session',
+      titleNext: 'Volume per workout',
       heatmapTitle: 'Activity per day',
       chartAria: 'Volume per session',
       legendAria: 'Legend',
@@ -1035,6 +1068,7 @@ const en = {
     },
     note: {
       title: 'Latest note from the student',
+      titleNext: 'Latest student note',
       empty: 'No notes in recent sessions.',
     },
     sessions: {
@@ -1070,6 +1104,13 @@ const en = {
     updatedPrefix: 'updated {timestamp}',
     retryButton: 'Refresh',
     retryFallback: 'Could not refresh.',
+    next: {
+      nowTitle: 'To sort out now',
+      soonTitle: 'In the next 7 days',
+      routinesExpiringSoon: 'Routines expiring',
+      seeCharges: 'See charges',
+      seeStudents: 'See students',
+    },
     welcome: {
       title: 'Your dashboard comes alive with your first student',
       description: 'Plans, charges and engagement show up here as soon as you link someone.',

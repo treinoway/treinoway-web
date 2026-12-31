@@ -88,6 +88,13 @@ export const getRenewalInfo = (payment, today) => {
   return { label: td('metrics.renewsIn'), value: pluralizeDays(days), date, overdue: false };
 };
 
+/** "1 nov" for a "DD/MM/YYYY" display date; the text itself when it is not one. */
+export const formatDayMonthName = (displayDate) => {
+  const match = /^(\d{2})\/(\d{2})\/\d{4}$/.exec(displayDate ?? '');
+  const monthName = match && MONTH_NAMES_PT[Number(match[2]) - 1];
+  return monthName ? `${Number(match[1])} ${monthName.slice(0, 3)}` : displayDate;
+};
+
 /** Active routines first, then the most recent start date. */
 export const sortProtocolsForDisplay = (protocols) =>
   [...protocols].sort((a, b) => {

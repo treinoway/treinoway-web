@@ -7,6 +7,8 @@ import SkeletonText from '../ds/SkeletonText';
 import RowMenu from '../RowMenu';
 import PaymentRow from './PaymentRow';
 import PlanPrice from './PlanPrice';
+import { ActiveSubscriptionNext, DebtNext } from './SubscriptionBlockNext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { t, tf } from '../../i18n';
 import useFinanceCopy from '../../hooks/useFinanceCopy';
 import { PAYMENT_ROW_VARIANT, SUBSCRIPTION_OPEN_CHARGES_LIMIT } from '../../constants/finance';
@@ -63,10 +65,41 @@ OpenChargesList.propTypes = {
   onViewHistory: PropTypes.func.isRequired,
 };
 
+// "Mensal · desde 01/06/2026" of the active subscription.
+const buildSinceText = (subscription) => tf('finance.block.sinceMeta', {
+  recurrence: subscription.recurrenceLabel || RECURRENCE_LABEL[subscription.recurrence] || '',
+  date: formatFullDate(subscription.startDate),
+});
+
+// Actions of the active subscription; none when `readOnly`.
+const buildSubscriptionMenu = ({ readOnly, onReplace, onViewHistory, onCancel }) => (readOnly ? [] : [
+  { label: t('finance.block.replacePlan'), onClick: onReplace },
+  { label: t('finance.block.viewHistory'), onClick: onViewHistory },
+  { label: t('finance.block.cancelSubscription'), onClick: onCancel, danger: true },
+]);
+
 /** State A: active subscription — plan, status badge + actions menu (replace/history/cancel; none when `readOnly`), net price, open charges. */
 const ActiveSubscriptionCard = ({ subscription, planName, openCharges, totalOpen, rowProps, readOnly = false, onReplace, onCancel, onViewHistory }) => {
+  const { isNext } = useUiVersion();
   const badge = buildActiveBadge(subscription, hasOverdueCharge(openCharges), todayDateString());
-  const recurrenceLabel = subscription.recurrenceLabel || RECURRENCE_LABEL[subscription.recurrence] || '';
+  const sinceText = buildSinceText(subscription);
+  const menuItems = buildSubscriptionMenu({ readOnly, onReplace, onViewHistory, onCancel });
+
+  if (isNext) {
+    return (
+      <ActiveSubscriptionNext
+        subscription={subscription}
+        planName={planName}
+        statusLabel={hasOverdueCharge(openCharges) ? undefined : badge.label}
+        sinceText={sinceText}
+        openCharges={openCharges}
+        totalOpen={totalOpen}
+        rowProps={rowProps}
+        menuItems={menuItems}
+        onViewHistory={onViewHistory}
+      />
+    );
+  }
 
   return (
     <article className="section-card cockpit-card subscription-card">
@@ -74,20 +107,11 @@ const ActiveSubscriptionCard = ({ subscription, planName, openCharges, totalOpen
         <h3 className="cockpit-card__title subscription-card__title type-h3">{planName}</h3>
         <div className="subscription-card__header-actions">
           <Badge tone={badge.tone}>{badge.label}</Badge>
-          {!readOnly && (
-            <RowMenu
-              ariaLabel={t('finance.block.actionsAria')}
-              extraItems={[
-                { label: t('finance.block.replacePlan'), onClick: onReplace },
-                { label: t('finance.block.viewHistory'), onClick: onViewHistory },
-                { label: t('finance.block.cancelSubscription'), onClick: onCancel, danger: true },
-              ]}
-            />
-          )}
+          {!readOnly && <RowMenu ariaLabel={t('finance.block.actionsAria')} extraItems={menuItems} />}
         </div>
       </header>
       <p className="subscription-card__text type-caption">
-        {tf('finance.block.sinceMeta', { recurrence: recurrenceLabel, date: formatFullDate(subscription.startDate) })}
+        {sinceText}
       </p>
       {subscription.billingDay && (
         <p className="subscription-card__text type-caption">{tf('finance.block.dueEveryDay', { day: subscription.billingDay })}</p>
@@ -156,6 +180,8 @@ const SubscriptionCardSkeleton = () => (
 
 const BlockBody = ({ loading, error, subscription, openCharges, totalOpen, ...props }) => {
   const { ft } = useFinanceCopy();
+  const { isNext } = useUiVersion();
+  const Debt = isNext ? DebtNext : DebtCard;
   if (loading) return <SubscriptionCardSkeleton />;
   if (error) {
     return (
@@ -170,7 +196,7 @@ const BlockBody = ({ loading, error, subscription, openCharges, totalOpen, ...pr
   if (subscription) {
     return <ActiveSubscriptionCard subscription={subscription} openCharges={openCharges} totalOpen={totalOpen} {...props} />;
   }
-  if (openCharges.length > 0) return <DebtCard openCharges={openCharges} totalOpen={totalOpen} {...props} />;
+  if (openCharges.length > 0) return <Debt openCharges={openCharges} totalOpen={totalOpen} {...props} />;
   return (
     <div className="section-card">
       <EmptyBlock

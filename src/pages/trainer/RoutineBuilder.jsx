@@ -36,11 +36,13 @@ import {
   Save,
   Square,
   Trash2,
+  Unlink,
   X,
 } from 'lucide-react';
 import RoutineSummarySheet from '../../components/RoutineSummarySheet';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import useRoutineBuilder from '../../hooks/useRoutineBuilder';
 import { markOnboardingStepOptimistic, readOnboardingStatusCache } from '../../hooks/useOnboardingStatus';
 import useProtocolBuilder from '../../hooks/useProtocolBuilder';
@@ -69,11 +71,14 @@ import api from '../../api/axios';
 import { t, translateError } from '../../i18n';
 import { WEEK_DAY_OPTIONS_SHORT } from '../../constants/weekDays';
 import { sortTrainingsByWeekDay } from '../../utils/sortTrainingsByWeekDay';
-import { formatExerciseMeta, formatRestDuration } from '../../utils/exerciseMeta';
+import { formatExerciseMeta, formatRestDuration, getPrescriptionColumns } from '../../utils/exerciseMeta';
+import { formatDateForDisplay } from '../../utils/dateFormat';
 import DurationLabel from '../../components/DurationLabel';
 import DescriptionChipEditor from '../../components/routineBuilder/DescriptionChipEditor';
 import RoutineSummaryStrip from '../../components/routineBuilder/RoutineSummaryStrip';
 import ExerciseDrawer from '../../components/routineBuilder/ExerciseDrawer';
+import ExerciseValues, { ExerciseColumnsHeader } from '../../components/routineBuilder/ExerciseValues';
+import IdentityFieldContent from '../../components/routineBuilder/IdentityFieldContent';
 import useExerciseDrawer from '../../hooks/useExerciseDrawer';
 import useConfirmDialog from '../../hooks/useConfirmDialog';
 import useMediaQuery from '../../hooks/useMediaQuery';
@@ -83,6 +88,7 @@ import VideoBadge from '../../components/VideoBadge';
 import { hasDemoMedia } from '../../utils/demoMedia';
 import FormLayoutToggle from '../../components/routineBuilder/FormLayoutToggle';
 import { PROTOCOL_TYPE_OPTIONS, getProtocolTypeLabel } from '../../constants/protocolTypes';
+import { getExerciseTypeLabel } from '../../constants/exerciseTypes';
 import { TRAINING_LEVEL_OPTIONS, getLevelLabel } from '../../constants/trainingLevels';
 import { GENDER_OPTIONS, getGenderLabel } from '../../constants/genderOrdination';
 
@@ -111,6 +117,7 @@ const IdentityChipPopover = ({
   clearable,
   emptyLabel,
 }) => {
+  const { isNext } = useUiVersion();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
@@ -181,12 +188,16 @@ const IdentityChipPopover = ({
         aria-expanded={open}
         aria-haspopup="listbox"
       >
-        {isFilled ? (
+        {isNext && (
+          <IdentityFieldContent label={emptyLabel} value={isFilled ? displayValue : null} emptyText={t('routineIdentity.choose')} hasOptions />
+        )}
+        {!isNext && isFilled && (
           <>
             <span className="identity-chip-label">{label}:</span>
             <span className="identity-chip-value">{displayValue}</span>
           </>
-        ) : (
+        )}
+        {!isNext && !isFilled && (
           <>
             <Plus size={12} strokeWidth={2} aria-hidden="true" />
             {emptyLabel}
@@ -224,6 +235,7 @@ IdentityChipPopover.defaultProps = {
  * Required: dashed border with asterisk indicator when empty.
  */
 const IdentityChipDate = ({ label, value, onChange, required, emptyLabel }) => {
+  const { isNext } = useUiVersion();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
@@ -299,12 +311,21 @@ const IdentityChipDate = ({ label, value, onChange, required, emptyLabel }) => {
         aria-expanded={open}
         aria-required={required}
       >
-        {isFilled ? (
+        {isNext && (
+          <IdentityFieldContent
+            label={label}
+            value={isFilled ? formatDateForDisplay(value) : null}
+            emptyText={t('routineIdentity.define')}
+            required={required}
+          />
+        )}
+        {!isNext && isFilled && (
           <>
             <span className="identity-chip-label">{label}:</span>
             <span className="identity-chip-value">{displayValue}</span>
           </>
-        ) : (
+        )}
+        {!isNext && !isFilled && (
           <>
             <Plus size={12} strokeWidth={2} aria-hidden="true" />
             {emptyLabel}{required ? ' *' : ''}
@@ -333,17 +354,18 @@ IdentityChipDate.defaultProps = {
 // ─── WeekdayChip ──────────────────────────────────────────────────────────────
 
 const WeekdayChip = ({ value, onChange, readOnly }) => {
+  const { isNext } = useUiVersion();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
 
   const label = useMemo(() => {
-    if (!value) return 'Sem dia';
+    if (!value) return isNext && !readOnly ? t('routineIdentity.defineDay') : 'Sem dia';
     const found = WEEK_DAY_OPTIONS_SHORT.find(
       (o) => o.value === value.toLowerCase()
     );
     return found ? found.label : value;
-  }, [value]);
+  }, [value, isNext, readOnly]);
 
   const handleDismiss = useCallback(() => setOpen(false), []);
   useDismissablePopover({ open, refs: [triggerRef, popoverRef], onDismiss: handleDismiss });
@@ -418,6 +440,7 @@ const WeekdayChip = ({ value, onChange, readOnly }) => {
         aria-expanded={open}
       >
         {label}
+        {isNext && <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />}
       </button>
       {popover}
     </>
@@ -560,11 +583,16 @@ const ExerciseRow = ({
   onToggleSelect,
   dragHandle,
 }) => {
+  const { isNext } = useUiVersion();
+  const valuesId = useId();
   const name = ex.name || ex.exerciseTemplate?.name || '—';
   // Prescription lives on the exercise itself; the nested exerciseTemplate is
   // identity-only. Fall back to the type label from the template only when the
   // exercise has no type of its own.
-  const meta = formatExerciseMeta(ex, { hideRest: isBisetMember }) || formatExerciseMeta(ex.exerciseTemplate, { hideRest: isBisetMember });
+  const fullMeta = formatExerciseMeta(ex, { hideRest: isBisetMember }) || formatExerciseMeta(ex.exerciseTemplate, { hideRest: isBisetMember });
+  const prescribed = formatExerciseMeta(ex) ? ex : ex.exerciseTemplate ?? ex;
+  const typeLabel = prescribed.type ? getExerciseTypeLabel(prescribed.type) : null;
+  const meta = isNext ? typeLabel : fullMeta;
   const techniques = ex.advancedTechniques ?? [];
   const intensity = ex.intensity ?? ex.exerciseTemplate?.intensity ?? null;
   const intensityLabel = ex.intensityLabel ?? ex.exerciseTemplate?.intensityLabel ?? null;
@@ -642,6 +670,7 @@ const ExerciseRow = ({
       role={isClickable ? 'button' : 'listitem'}
       tabIndex={isClickable ? 0 : undefined}
       aria-label={isClickable ? ariaLabel : undefined}
+      aria-describedby={isNext && isClickable ? valuesId : undefined}
       aria-pressed={selectionMode ? selected : undefined}
       onClick={isClickable ? handleRowClick : undefined}
       onKeyDown={isClickable ? handleRowKeyDown : undefined}
@@ -672,6 +701,12 @@ const ExerciseRow = ({
           <span className="exercise-row-wide-name type-body-strong">{name}</span>
           <IntensityBadge intensity={intensity} label={intensityLabel} />
         </span>
+        {isNext && (
+          <ExerciseValues
+            values={getPrescriptionColumns(prescribed, { hideRest: isBisetMember })}
+            descriptionId={isClickable ? valuesId : null}
+          />
+        )}
         {(meta || techniques.length > 0 || hasDemoMedia(ex)) && (
           <span className="exercise-row-wide-meta type-caption">
             {meta}
@@ -1048,6 +1083,8 @@ const BisetGroupBlock = ({
   dragHandle,
   moveItems,
 }) => {
+  const { isNext } = useUiVersion();
+  const DissolveIcon = isNext ? Unlink : Trash2;
   const roundRest = members[0]?.supersetRestInterval ?? members[members.length - 1]?.restInterval ?? null;
   const canEditGroup = !readOnly && !selectionMode;
 
@@ -1070,7 +1107,7 @@ const BisetGroupBlock = ({
             title={t('exerciseGroup.dissolveBiset') || 'Desfazer bi-set'}
             onClick={onDissolveBiset}
           >
-            <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
+            <DissolveIcon size={16} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -1288,6 +1325,9 @@ const getTrainingReadiness = (exerciseCount) => {
   return { tone: 'success', label: 'Pronto' };
 };
 
+// "1 exercício" / "6 exercícios".
+const formatExerciseCount = (count) => `${count} ${count === 1 ? 'exercício' : 'exercícios'}`;
+
 const TrainingItem = ({
   training,
   index,
@@ -1308,6 +1348,7 @@ const TrainingItem = ({
   localOps,
 }) => {
   const { showToast } = useToast();
+  const { isNext } = useUiVersion();
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -1601,7 +1642,7 @@ const TrainingItem = ({
               />
               <span className="training-item-meta-sep" aria-hidden="true">·</span>
               <span className="training-item-meta-stat">
-                {exercises.length} ex
+                {isNext ? formatExerciseCount(exercises.length) : `${exercises.length} ex`}
               </span>
               <span className="training-item-meta-sep" aria-hidden="true">·</span>
               <DurationLabel
@@ -1675,6 +1716,8 @@ const TrainingItem = ({
                 <SelectionInstructionStrip />
               </>
             )}
+
+            {isNext && exercises.length > 0 && <ExerciseColumnsHeader />}
 
             {exercises.length > 0 ? (
               <DndContext
@@ -2151,6 +2194,7 @@ const IdentityStrip = ({ routineData, mode, readOnly, onUpdateMeta }) => {
   const startDate = routineData?.startDate || null;
   const expirationDate = routineData?.expirationDate || null;
 
+  const { isNext } = useUiVersion();
   const isProtocol = mode === 'protocol';
 
   // In read-only mode render a static display chip instead of interactive ones
@@ -2159,21 +2203,27 @@ const IdentityStrip = ({ routineData, mode, readOnly, onUpdateMeta }) => {
     return (
       <div className="weekday-chip-wrap">
         <span className="identity-chip identity-chip--readonly">
-          <span className="identity-chip-label">{label}:</span>
-          <span className="identity-chip-value">{displayValue}</span>
+          {isNext ? <IdentityFieldContent label={label} value={displayValue} /> : (
+            <>
+              <span className="identity-chip-label">{label}:</span>
+              <span className="identity-chip-value">{displayValue}</span>
+            </>
+          )}
         </span>
       </div>
     );
   };
 
-  const formatDate = (v) =>
-    v
+  const formatDate = (v) => {
+    if (isNext && v) return formatDateForDisplay(v);
+    return v
       ? new Date(`${v}T12:00:00`).toLocaleDateString('pt-BR', {
           day: '2-digit',
           month: 'short',
           year: 'numeric',
         })
       : null;
+  };
 
   if (readOnly) {
     const hasAny =
@@ -2189,7 +2239,7 @@ const IdentityStrip = ({ routineData, mode, readOnly, onUpdateMeta }) => {
         {renderReadOnlyChip('Tipo', getProtocolTypeLabel(type))}
         {renderReadOnlyChip('Nível', getLevelLabel(trainingLevel))}
 
-        {!isProtocol && defaultDurationWeeks && renderReadOnlyChip('Dur.', `${defaultDurationWeeks} sem.`)}
+        {!isProtocol && defaultDurationWeeks && renderReadOnlyChip(isNext ? 'Duração' : 'Dur.', `${defaultDurationWeeks} sem.`)}
 
         {isProtocol && (
           <>
@@ -2203,10 +2253,14 @@ const IdentityStrip = ({ routineData, mode, readOnly, onUpdateMeta }) => {
         {description && (
           <div className="weekday-chip-wrap">
             <span className="identity-chip identity-chip--readonly">
-              <span className="identity-chip-label">Desc.:</span>
-              <span className="identity-chip-value">
-                {description.length > 20 ? `${description.slice(0, 20)}…` : description}
-              </span>
+              {isNext ? <IdentityFieldContent label="Descrição" value={description} /> : (
+                <>
+                  <span className="identity-chip-label">Desc.:</span>
+                  <span className="identity-chip-value">
+                    {description.length > 20 ? `${description.slice(0, 20)}…` : description}
+                  </span>
+                </>
+              )}
             </span>
           </div>
         )}

@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import Avatar from '../ds/Avatar';
 import ListTable, { ListTableRow } from '../ds/ListTable';
 import PaymentStatusBadge from './PaymentStatusBadge';
-import { t, tf } from '../../i18n';
+import { t, tCount, tf } from '../../i18n';
 import useFinanceCopy from '../../hooks/useFinanceCopy';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import {
   PAYMENT_STATUS,
   formatMoneyBRL,
@@ -28,6 +29,9 @@ const COLUMNS = [
   { key: COLUMN.AMOUNT, label: t('finance.table.amount') },
   { key: COLUMN.ACTION, label: t('finance.table.action'), hiddenLabel: true },
 ];
+
+// In the next look the overdue days sit under the due date, so there is no status column.
+const COLUMNS_NEXT = COLUMNS.filter(({ key }) => key !== COLUMN.STATUS);
 
 const handlersShape = PropTypes.shape({
   onMarkPaid: PropTypes.func.isRequired,
@@ -80,8 +84,20 @@ MarkPaidButton.propTypes = {
   onMarkPaid: PropTypes.func.isRequired,
 };
 
+// Date of a charge with its days overdue below (next look).
+const DueCellNext = ({ payment, today }) => (
+  <span className="charge-due-next">
+    <span>{buildDateText(payment, today)}</span>
+    {payment.effectiveStatus === PAYMENT_STATUS.OVERDUE && payment.daysOverdue > 0 && (
+      <span className="charge-due-next__late">{tCount('finance.count.dayLate', payment.daysOverdue)}</span>
+    )}
+  </span>
+);
+
+DueCellNext.propTypes = { payment: paymentShape.isRequired, today: PropTypes.string.isRequired };
+
 // Column cells of a charge row; the action cell holds "Marcar pago" only while the charge is open and writable.
-const buildChargeCells = (payment, { today, labels, isMutating, readOnly, onMarkPaid }) => {
+const buildChargeCells = (payment, { today, labels, isMutating, readOnly, isNext, onMarkPaid }) => {
   const action = !readOnly && isOpenPayment(payment) && (
     <MarkPaidButton
       payment={payment}
@@ -93,7 +109,7 @@ const buildChargeCells = (payment, { today, labels, isMutating, readOnly, onMark
   return {
     [COLUMN.STATUS]: <PaymentStatusBadge status={payment.effectiveStatus} daysOverdue={payment.daysOverdue} />,
     [COLUMN.PLAN]: <span className="library-table__wrap">{buildPlanText(payment)}</span>,
-    [COLUMN.DUE]: buildDateText(payment, today),
+    [COLUMN.DUE]: isNext ? <DueCellNext payment={payment} today={today} /> : buildDateText(payment, today),
     [COLUMN.AMOUNT]: formatMoneyBRL(payment.amount),
     [COLUMN.ACTION]: action,
   };
@@ -102,6 +118,7 @@ const buildChargeCells = (payment, { today, labels, isMutating, readOnly, onMark
 // One charge of the Financeiro overview: student, status, plan, date, amount, "Marcar pago" and the menu (both dropped when `readOnly`).
 const ChargeRow = ({ payment, isMutating, readOnly, handlers }) => {
   const navigate = useNavigate();
+  const { isNext } = useUiVersion();
   const { ft } = useFinanceCopy();
   const today = todayDateString();
   const labels = buildLabels(payment, today, ft('finance.unnamedStudent'));
@@ -124,7 +141,7 @@ const ChargeRow = ({ payment, isMutating, readOnly, handlers }) => {
       onOpen={studentId ? handleOpen : undefined}
       muted={payment.effectiveStatus === PAYMENT_STATUS.CANCELLED}
       busy={isMutating}
-      cells={buildChargeCells(payment, { today, labels, isMutating, readOnly, onMarkPaid: handlers.onMarkPaid })}
+      cells={buildChargeCells(payment, { today, labels, isMutating, readOnly, isNext, onMarkPaid: handlers.onMarkPaid })}
       rowMenuProps={rowMenuProps}
     />
   );
@@ -140,8 +157,9 @@ ChargeRow.propTypes = {
 // Charges of one status section of the Financeiro overview as a design-system table; `readOnly` offers no payment write.
 const ChargesTable = ({ payments, mutatingId, readOnly = false, handlers }) => {
   const { ft } = useFinanceCopy();
+  const { isNext } = useUiVersion();
   return (
-    <ListTable nameLabel={ft('finance.table.student')} columns={COLUMNS}>
+    <ListTable nameLabel={ft('finance.table.student')} columns={isNext ? COLUMNS_NEXT : COLUMNS}>
       {payments.map((payment) => (
         <ChargeRow
           key={payment.id}

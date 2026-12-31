@@ -24,8 +24,8 @@ const markdownComponents = {
   thead: ({ children }) => <thead>{children}</thead>,
   tbody: ({ children }) => <tbody>{children}</tbody>,
   tr: ({ children }) => <tr>{children}</tr>,
-  th: ({ children }) => <th className="ai-chat__md-th">{children}</th>,
-  td: ({ children }) => <td className="ai-chat__md-td">{children}</td>,
+  th: ({ style, children }) => <th className="ai-chat__md-th" data-align={style?.textAlign}>{children}</th>,
+  td: ({ style, children }) => <td className="ai-chat__md-td" data-align={style?.textAlign}>{children}</td>,
 };
 
 // Assistant markdown, memoised so re-renders during a stream do not reparse finished messages.

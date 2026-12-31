@@ -1,8 +1,11 @@
 import PropTypes from 'prop-types';
 import { MessageSquare, Plus, Trash2 } from 'lucide-react';
+import Drawer from '../ds/Drawer';
 import Modal from '../ds/Modal';
 import EmptyBlock from '../ds/EmptyBlock';
 import SkeletonRows from '../ds/SkeletonRows';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import { getLocale, t, tf } from '../../i18n';
 
 // Formats a conversation date as dd/mm/yy, or a dash when missing.
@@ -95,9 +98,23 @@ ConversationGroups.propTypes = {
   onDelete: PropTypes.func.isRequired,
 };
 
-// Modal listing past conversations: loading, empty or grouped by date.
+// Dialog around the history: a right-side panel (full screen on phones) in the next look, today's modal in classic.
+const HistoryDialog = ({ onClose, children }) => {
+  const { isNext } = useUiVersion();
+  const isPhone = !useMediaQuery('(min-width: 768px)');
+  const labels = { title: t('iArnold.history.title'), closeLabel: t('iArnold.history.close') };
+  if (!isNext) return <Modal {...labels} onClose={onClose}>{children}</Modal>;
+  return <Drawer {...labels} layout={isPhone ? 'fullscreen' : 'side'} onClose={onClose}>{children}</Drawer>;
+};
+
+HistoryDialog.propTypes = {
+  onClose: PropTypes.func.isRequired,
+  children: PropTypes.node,
+};
+
+// Dialog listing past conversations: loading, empty or grouped by date.
 const ConversationHistoryModal = ({ groups, loading, activeId, loadingId, onClose, onNew, onSelect, onDelete }) => (
-  <Modal title={t('iArnold.history.title')} closeLabel={t('iArnold.history.close')} onClose={onClose}>
+  <HistoryDialog onClose={onClose}>
     <div className="ai-history">
       <button
         type="button"
@@ -114,7 +131,7 @@ const ConversationHistoryModal = ({ groups, loading, activeId, loadingId, onClos
         <ConversationGroups groups={groups} activeId={activeId} loadingId={loadingId} onSelect={onSelect} onDelete={onDelete} />
       )}
     </div>
-  </Modal>
+  </HistoryDialog>
 );
 
 ConversationHistoryModal.propTypes = {

@@ -96,7 +96,7 @@ const StudentProtocols = () => {
   }
 
   return (
-    <div>
+    <div className="student-records">
       <div className="page-header">
         <div className="page-header-title-row">
           <button

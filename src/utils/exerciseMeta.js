@@ -37,6 +37,38 @@ export function formatRestInterval(seconds) {
   return duration ? `Descanso: ${duration}` : null;
 }
 
+// Prescription mode of the entity, guessed from the filled fields when it does not say.
+const resolvePrescriptionMode = (exercise) =>
+  exercise.prescriptionMode
+  ?? (exercise.duration != null && exercise.repetitions == null ? 'duration' : 'reps');
+
+/** Prescription columns of an exercise row, in reading order. */
+export const PRESCRIPTION_COLUMNS = ['sets', 'reps', 'load', 'rest'];
+
+// Reps range ("8 a 12", "10") or, for a timed exercise, its duration ("50 s").
+const formatVolumeColumn = (exercise) => {
+  if (resolvePrescriptionMode(exercise) === 'duration') {
+    return exercise.duration == null ? null : `${exercise.duration} s`;
+  }
+  return formatRepetitions(exercise.repetitions)?.replace('–', ' a ') ?? null;
+};
+
+/**
+ * Splits the prescription into one display text per column; a value the exercise does not have is null.
+ * @param {Object} exercise - Exercise/junction snapshot with the prescription fields
+ * @param {{ hideRest?: boolean }} [options] - `hideRest` leaves the rest null (bi-set members share the round rest)
+ * @returns {{ sets: string|null, reps: string|null, load: string|null, rest: string|null }}
+ */
+export function getPrescriptionColumns(exercise, { hideRest = false } = {}) {
+  const { sets, hasLoad, suggestedLoad, restInterval } = exercise;
+  return {
+    sets: sets == null ? null : String(sets),
+    reps: formatVolumeColumn(exercise),
+    load: hasLoad && suggestedLoad != null ? `${String(suggestedLoad).replace('.', ',')} kg` : null,
+    rest: !hideRest && restInterval > 0 ? `${restInterval} s` : null,
+  };
+}
+
 /**
  * Builds a short meta string for an entity that carries prescription (a real
  * `Exercise` or a training-template junction snapshot). Library exercise
@@ -54,10 +86,7 @@ export function formatExerciseMeta(template, { hideRest = false } = {}) {
   const parts = [];
   if (template.type) parts.push(getExerciseTypeLabel(template.type));
 
-  const resolvedMode = template.prescriptionMode
-    ?? (template.duration != null && template.repetitions == null ? 'duration' : 'reps');
-
-  if (resolvedMode === 'duration') {
+  if (resolvePrescriptionMode(template) === 'duration') {
     if (template.duration != null) {
       const durationLabel = template.sets != null
         ? `${template.sets}x${template.duration} seg`

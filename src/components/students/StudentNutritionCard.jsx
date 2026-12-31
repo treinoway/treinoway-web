@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import Badge from '../ds/Badge';
 import SkeletonRows from '../ds/SkeletonRows';
 import PlanStatusBadges from '../nutrition/PlanStatusBadges';
@@ -32,13 +33,15 @@ NutritionStatusBadge.propTypes = { status: statusShape.isRequired };
 
 // The one action of the card for the current link state: invite, resend the invite or open the plan.
 const NutritionAction = ({ status, sending, canInvite, onInvite, onResend, onOpenPlan }) => {
+  const { isNext } = useUiVersion();
+  const buttonClass = `btn ${isNext ? 'btn--secondary' : 'btn--primary'}`;
   const labelOf = (key) => (sending ? td('nutrition.sending') : td(key));
   if (status.status === 'linked') {
-    return <button type="button" className="btn btn--primary" onClick={onOpenPlan}>{td('nutrition.openPlan')}</button>;
+    return <button type="button" className={buttonClass} onClick={onOpenPlan}>{td('nutrition.openPlan')}</button>;
   }
   if (status.status === 'none') {
     return (
-      <button type="button" className="btn btn--primary" onClick={onInvite} disabled={sending || !canInvite}>
+      <button type="button" className={buttonClass} onClick={onInvite} disabled={sending || !canInvite}>
         {labelOf('nutrition.invite')}
       </button>
     );

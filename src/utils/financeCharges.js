@@ -1,5 +1,5 @@
 import { CHARGE_FILTER, HISTORY_FILTER } from '../constants/finance';
-import { PAYMENT_STATUS, normalizeForSearch } from './subscriptionHelpers';
+import { PAYMENT_STATUS, normalizeForSearch, toCents } from './subscriptionHelpers';
 
 const byName = (a, b) => (a.student?.name || '').localeCompare(b.student?.name || '', 'pt-BR');
 
@@ -17,13 +17,17 @@ export const groupChargesByStatus = (payments) => {
   return groups;
 };
 
-/** Counting rows is fine on the client; summing amounts is not. */
+/** Row counts of each filter option. */
 export const countChargesByFilter = (groups) => ({
   [CHARGE_FILTER.ALL]: groups.overdue.length + groups.pending.length + groups.paid.length,
   [CHARGE_FILTER.OVERDUE]: groups.overdue.length,
   [CHARGE_FILTER.PENDING]: groups.pending.length,
   [CHARGE_FILTER.PAID]: groups.paid.length,
 });
+
+// Total of the rows shown in one group, in integer cents; month totals always come from the API.
+export const sumChargeCents = (payments) => payments
+  .reduce((total, payment) => total + (toCents(payment.amount) ?? 0), 0);
 
 export const filterChargesByStudent = (payments, query) => {
   const needle = normalizeForSearch(query);

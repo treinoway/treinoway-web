@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import { ClipboardList, Plus } from 'lucide-react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import Badge from '../ds/Badge';
 import SkeletonRows from '../ds/SkeletonRows';
 import RowMenu from '../RowMenu';
@@ -69,27 +70,62 @@ AnamnesisItem.propTypes = {
   handlers: PropTypes.shape({ onFill: PropTypes.func, onViewResponses: PropTypes.func }).isRequired,
 };
 
-const AnamnesesEmpty = ({ onLink }) => (
-  <div className="cockpit-card__empty">
-    <span className="cockpit-card__empty-icon" aria-hidden="true">
-      <ClipboardList size={20} strokeWidth={2} />
-    </span>
-    <div className="cockpit-card__empty-text">
-      <p className="type-body-strong">{td('anamneses.emptyTitle')}</p>
-      <p className="type-caption">{td('anamneses.emptyDescription')}</p>
+// Empty state; in UI next the page keeps its one primary button for the charge to settle.
+const AnamnesesEmpty = ({ onLink }) => {
+  const { isNext } = useUiVersion();
+  return (
+    <div className="cockpit-card__empty">
+      <span className="cockpit-card__empty-icon" aria-hidden="true">
+        <ClipboardList size={20} strokeWidth={2} />
+      </span>
+      <div className="cockpit-card__empty-text">
+        <p className="type-body-strong">{td('anamneses.emptyTitle')}</p>
+        <p className="type-caption">{td('anamneses.emptyDescription')}</p>
+      </div>
+      {onLink && (
+        <button type="button" className={`btn ${isNext ? 'btn--secondary' : 'btn--primary'}`} onClick={onLink}>
+          {td('anamneses.link')}
+        </button>
+      )}
     </div>
-    {onLink && (
-      <button type="button" className="btn btn--primary" onClick={onLink}>
-        {td('anamneses.link')}
-      </button>
-    )}
-  </div>
-);
+  );
+};
 
 AnamnesesEmpty.propTypes = { onLink: PropTypes.func };
 
+// Way to every linked anamnesis, with how many there are.
+const ViewAllButton = ({ count, onViewAll }) => (
+  <button type="button" className="btn btn--ghost" onClick={onViewAll} aria-label={td('anamneses.viewAllAria', { count })}>
+    {td('anamneses.viewAll', { count })}
+  </button>
+);
+
+ViewAllButton.propTypes = { count: PropTypes.number.isRequired, onViewAll: PropTypes.func.isRequired };
+
+// Links one more anamnesis: a labelled button, or an icon button in UI next.
+const LinkButton = ({ onLink }) => {
+  const { isNext } = useUiVersion();
+  if (isNext) {
+    return (
+      <button type="button" className="icon-button" onClick={onLink} aria-label={td('anamneses.link')} title={td('anamneses.link')}>
+        <Plus size={20} strokeWidth={2} aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="btn btn--secondary" onClick={onLink}>
+      <Plus size={16} strokeWidth={2} aria-hidden="true" />
+      {td('anamneses.link')}
+    </button>
+  );
+};
+
+LinkButton.propTypes = { onLink: PropTypes.func.isRequired };
+
 /** "Anamneses" card: linked questionnaires and their response status from GET /trainer/students/:id/anamneses; without `onLink` it offers no "Vincular anamnese", without `onFill` no "Preencher com o aluno". */
 const StudentAnamnesesCard = ({ anamneses, loading, onViewAll, onLink, onFill, onViewResponses }) => {
+  const { isNext } = useUiVersion();
+  const viewAll = <ViewAllButton count={anamneses.length} onViewAll={onViewAll} />;
   const preview = sortLinksByResponseStatus(anamneses).slice(0, PREVIEW_LIMIT);
   const hasLinks = preview.length > 0;
 
@@ -98,20 +134,8 @@ const StudentAnamnesesCard = ({ anamneses, loading, onViewAll, onLink, onFill, o
       <header className="cockpit-card__header">
         <h3 id="student-anamneses-heading" className="cockpit-card__title type-h3">{td('anamneses.title')}</h3>
         <div className="cockpit-card__actions">
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={onViewAll}
-            aria-label={td('anamneses.viewAllAria', { count: anamneses.length })}
-          >
-            {td('anamneses.viewAll', { count: anamneses.length })}
-          </button>
-          {hasLinks && onLink && (
-            <button type="button" className="btn btn--secondary" onClick={onLink}>
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              {td('anamneses.link')}
-            </button>
-          )}
+          {!isNext && viewAll}
+          {hasLinks && onLink && <LinkButton onLink={onLink} />}
         </div>
       </header>
       {loading && <SkeletonRows label={td('loading.anamneses')} count={2} />}
@@ -123,6 +147,7 @@ const StudentAnamnesesCard = ({ anamneses, loading, onViewAll, onLink, onFill, o
           ))}
         </ul>
       )}
+      {isNext && !loading && hasLinks && <div className="cockpit-card__links-next">{viewAll}</div>}
     </section>
   );
 };

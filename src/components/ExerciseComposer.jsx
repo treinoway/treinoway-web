@@ -19,6 +19,7 @@ import IntensityField from './IntensityField';
 import TechniquesBand from './exerciseComposer/TechniquesBand';
 import VideoField from './VideoField';
 import { EXERCISE_TYPE_OPTIONS, getExerciseTypeLabel, getLoadDefault } from '../constants/exerciseTypes';
+import { useUiVersion } from '../contexts/UiVersionContext';
 import { t, translateError } from '../i18n';
 import { getGifUrlError } from '../utils/gif';
 import { haveSameTechniqueIds, sortTechniquesByOrder, toTechniqueIds, toTechniqueRefs, withoutDeletedTechniques } from '../utils/advancedTechniques';
@@ -347,6 +348,7 @@ const ExerciseComposer = ({
   onDirtyChange,
   substituteFor,
 }) => {
+  const { isNext } = useUiVersion();
   const isEditMode = snapshot != null;
   const baseForm = substituteFor ? substitutePrefill(substituteFor) : EMPTY_FORM;
   const isInDrawer = footerTarget !== undefined;
@@ -839,7 +841,7 @@ const ExerciseComposer = ({
           <Segmented
             ariaLabel="Modo de adição"
             items={[
-              { id: 'single', label: 'Adicionar exercício' },
+              { id: 'single', label: isNext ? t('exerciseComposer.fromLibrary') : 'Adicionar exercício' },
               { id: 'create', label: 'Criar novo' },
             ]}
             value={tab}

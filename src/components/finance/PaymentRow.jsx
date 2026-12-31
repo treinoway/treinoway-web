@@ -5,22 +5,10 @@ import { t, tf } from '../../i18n';
 import { PAYMENT_ROW_VARIANT } from '../../constants/finance';
 import {
   PAYMENT_STATUS,
-  formatCyclePeriod,
   formatMoneyBRL,
-  formatShortDate,
   todayDateString,
 } from '../../utils/subscriptionHelpers';
-import { buildDateText, buildMenuItems, buildPlanText, isOpenPayment } from '../../utils/paymentRowText';
-
-// Title and accessible labels of a history row, named after the cycle and the due date.
-const buildLabels = (payment, today) => {
-  const dueShort = formatShortDate(payment.dueDate, today);
-  return {
-    title: formatCyclePeriod(payment.cycleStartDate, payment.cycleEndDate),
-    markPaidAria: tf('finance.row.markPaidAriaHistory', { date: dueShort }),
-    menuAria: tf('finance.row.menuAriaHistory', { date: dueShort }),
-  };
-};
+import { buildCycleLabels, buildDateText, buildMenuItems, buildPlanText, isOpenPayment } from '../../utils/paymentRowText';
 
 // Row class, with the void modifier on a cancelled charge.
 const buildRowClass = (payment) => [
@@ -40,7 +28,7 @@ const PaymentRow = ({
   onVoid,
 }) => {
   const today = todayDateString();
-  const labels = buildLabels(payment, today);
+  const labels = buildCycleLabels(payment, today);
   const menuItems = buildMenuItems(payment, { onMarkPaidOnDate, onEdit, onRevert, onVoid });
   const showMarkPaid = !readOnly && isOpenPayment(payment);
 

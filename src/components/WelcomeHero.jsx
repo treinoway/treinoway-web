@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 // Home greeting card: date, greeting and subtitle, plus one contextual CTA (beside the texts from 768px).
 const WelcomeHero = ({ name = null, dateLabel = null, subtitle = null, cta = null, greeting = 'Bom dia' }) => {
+  const CtaIcon = cta?.icon;
   const heading = name ? `${greeting}, ${name}` : 'Bem-vindo';
 
   return (
@@ -15,6 +16,7 @@ const WelcomeHero = ({ name = null, dateLabel = null, subtitle = null, cta = nul
 
       {cta && cta.to && (
         <Link to={cta.to} className="btn btn--primary">
+          {CtaIcon && <CtaIcon size={20} strokeWidth={2} aria-hidden="true" />}
           {cta.label}
         </Link>
       )}
@@ -26,6 +28,7 @@ const WelcomeHero = ({ name = null, dateLabel = null, subtitle = null, cta = nul
           onClick={cta.onClick}
           disabled={cta.disabled || cta.loading}
         >
+          {CtaIcon && !cta.loading && <CtaIcon size={20} strokeWidth={2} aria-hidden="true" />}
           {cta.loading ? 'Carregando...' : cta.label}
         </button>
       )}
@@ -41,6 +44,7 @@ WelcomeHero.propTypes = {
     label: PropTypes.string.isRequired,
     to: PropTypes.string,
     onClick: PropTypes.func,
+    icon: PropTypes.elementType,
     loading: PropTypes.bool,
     disabled: PropTypes.bool,
   }),

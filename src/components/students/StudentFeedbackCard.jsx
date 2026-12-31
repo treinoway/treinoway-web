@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import Badge from '../ds/Badge';
 import { bandToneOf, formatScore, latestAnsweredPair, studentCallNameOf } from '../../utils/studentFeedback';
 import { t, tf } from '../../i18n';
@@ -37,8 +38,44 @@ AutoSendState.propTypes = {
   studentName: PropTypes.string,
 };
 
+// UI next: the index as the big figure, with what it is, its band and the automatic sending beside it.
+const FeedbackStateNext = ({ autoSend, latest, studentName }) => (
+  <div className="student-feedback-next">
+    {latest && <span className="student-feedback-next__value">{formatScore(latest.overallIndex)}</span>}
+    <div className="student-feedback-next__text type-body">
+      {latest && (
+        <span className="student-feedback-next__line">
+          {t('studentFeedback.card.lastIndexNext')}
+          {latest.band && <Badge tone={bandToneOf(latest.band)}>{latest.bandLabel}</Badge>}
+        </span>
+      )}
+      {autoSend && <span>{t(autoSend.enabled ? 'studentFeedback.autoSendOn' : 'studentFeedback.autoSendOff')}</span>}
+      {autoSend?.enabled && !autoSend.next && (
+        <span>{tf('studentFeedback.nothingScheduled', { name: studentCallNameOf(studentName).inSentence })}</span>
+      )}
+    </div>
+  </div>
+);
+
+FeedbackStateNext.propTypes = { autoSend: PropTypes.object, latest: PropTypes.object, studentName: PropTypes.string };
+
+// Auto-send state and last index, arranged for the current look.
+const FeedbackState = ({ autoSend, latest, studentName }) => {
+  const { isNext } = useUiVersion();
+  if (isNext) return <FeedbackStateNext autoSend={autoSend} latest={latest} studentName={studentName} />;
+  return (
+    <div className="student-feedback-card__state">
+      {autoSend && <AutoSendState autoSend={autoSend} studentName={studentName} />}
+      {latest && <LastIndex feedback={latest} />}
+    </div>
+  );
+};
+
+FeedbackState.propTypes = { autoSend: PropTypes.object, latest: PropTypes.object, studentName: PropTypes.string };
+
 /** "Feedback" card of the student page: auto-send state and last index when the history is known, and the way into the feedback history. */
 const StudentFeedbackCard = ({ onViewAll, history = null }) => {
+  const { isNext } = useUiVersion();
   const autoSend = history?.autoSend ?? null;
   const latest = latestAnsweredPair(history?.feedbacks ?? []).latest;
   const hasState = Boolean(autoSend || latest);
@@ -47,17 +84,14 @@ const StudentFeedbackCard = ({ onViewAll, history = null }) => {
       <header className="cockpit-card__header">
         <h3 id="student-feedback-heading" className="cockpit-card__title type-h3">{t('studentFeedback.card.title')}</h3>
         <div className="cockpit-card__actions">
-          <button type="button" className="btn btn--secondary" onClick={onViewAll}>
+          <button type="button" className={`btn ${isNext ? 'btn--ghost' : 'btn--secondary'}`} onClick={onViewAll}>
             {t('studentFeedback.card.viewAll')}
           </button>
         </div>
       </header>
-      {hasState ? (
-        <div className="student-feedback-card__state">
-          {autoSend && <AutoSendState autoSend={autoSend} studentName={history.student?.name} />}
-          {latest && <LastIndex feedback={latest} />}
-        </div>
-      ) : <p className="type-body student-feedback-card__text">{t('studentFeedback.card.description')}</p>}
+      {hasState
+        ? <FeedbackState autoSend={autoSend} latest={latest} studentName={history.student?.name} />
+        : <p className="type-body student-feedback-card__text">{t('studentFeedback.card.description')}</p>}
     </section>
   );
 };

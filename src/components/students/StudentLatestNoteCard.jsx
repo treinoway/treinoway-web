@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import { MessageSquareQuote } from 'lucide-react';
 import SkeletonText from '../ds/SkeletonText';
 import { formatLastWorkout } from '../../utils/studentRow';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { td } from '../../utils/studentCockpit';
 
 const NoteSkeleton = () => (
@@ -42,15 +43,18 @@ NoteBody.propTypes = { session: PropTypes.object, studentName: PropTypes.string,
  * the sessions load, a short empty line without a note — so the training grid keeps
  * its two columns and never reflows after load.
  */
-const StudentLatestNoteCard = ({ session, studentName, loading = false }) => (
-  <section className="section-card cockpit-card note-card" aria-labelledby="student-note-heading">
-    <h3 id="student-note-heading" className="cockpit-card__subtitle type-body">
-      <MessageSquareQuote size={16} strokeWidth={2} aria-hidden="true" />
-      {td('note.title')}
-    </h3>
-    <NoteBody session={session} studentName={studentName} loading={loading} />
-  </section>
-);
+const StudentLatestNoteCard = ({ session, studentName, loading = false }) => {
+  const { isNext } = useUiVersion();
+  return (
+    <section className="section-card cockpit-card note-card" aria-labelledby="student-note-heading">
+      <h3 id="student-note-heading" className="cockpit-card__subtitle type-body">
+        <MessageSquareQuote size={16} strokeWidth={2} aria-hidden="true" />
+        {td(isNext ? 'note.titleNext' : 'note.title')}
+      </h3>
+      <NoteBody session={session} studentName={studentName} loading={loading} />
+    </section>
+  );
+};
 
 StudentLatestNoteCard.propTypes = {
   session: PropTypes.shape({

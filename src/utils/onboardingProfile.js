@@ -68,3 +68,17 @@ export function getEncouragementCopy({ done, total }) {
   if (done === 0) return tf('onboarding.encouragement.zero', { total });
   return tf('onboarding.encouragement.remaining', { remaining });
 }
+
+/**
+ * Accessible name of a checklist step button: what it is, whether it is done and what it asks for.
+ */
+export function getStepAriaLabel({ title, subtitle, isDone }) {
+  const template = isDone
+    ? (t('onboarding.aria.doneRow') || 'Complete {title}, concluído. Ir para {title}.')
+    : (t('onboarding.aria.pendingRow') || 'Complete {title}, pendente. {subtitle}');
+
+  return template
+    .replace('{title}', title)
+    .replace('{subtitle}', subtitle || '')
+    .replace('{title}', title);
+}

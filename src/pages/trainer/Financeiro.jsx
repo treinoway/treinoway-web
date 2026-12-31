@@ -103,7 +103,12 @@ const ChargesTabBody = ({ overview, plansState, month, graceDays, chargesProps, 
   }
   return (
     <>
-      <FinanceMetrics kpis={kpis} monthLabel={formatMonthLabel(month)} graceDays={graceDays} />
+      <FinanceMetrics
+        kpis={kpis}
+        monthLabel={formatMonthLabel(month)}
+        graceDays={graceDays}
+        isCurrentMonth={month === currentYearMonth()}
+      />
       {payments.length === 0
         ? <EmptyBlock icon={Wallet} title={tf('finance.empty.monthTitle', { month: formatMonthName(month) })} description={ft('finance.empty.monthText')} />
         : visiblePayments.length === 0

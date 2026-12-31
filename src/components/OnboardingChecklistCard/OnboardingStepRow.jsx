@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import PropTypes from 'prop-types';
 import { ChevronRight, Circle, CheckCircle2 } from 'lucide-react';
+import useViewedOnce from '../../hooks/useViewedOnce';
+import { getStepAriaLabel } from '../../utils/onboardingProfile';
 import { t } from '../../i18n';
 
 const OnboardingStepRow = ({
@@ -12,41 +14,10 @@ const OnboardingStepRow = ({
   onViewed,
 }) => {
   const rowRef = useRef(null);
-  const viewedReportedRef = useRef(false);
-
   const isDone = status === 'done';
+  useViewedOnce(rowRef, isDone ? null : onViewed);
 
-  useEffect(() => {
-    if (isDone || viewedReportedRef.current || !onViewed) return undefined;
-    const node = rowRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      viewedReportedRef.current = true;
-      onViewed();
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && !viewedReportedRef.current) {
-          viewedReportedRef.current = true;
-          onViewed();
-          observer.disconnect();
-        }
-      });
-    }, { threshold: 0.5 });
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [isDone, onViewed]);
-
-  const ariaTemplate = isDone
-    ? (t('onboarding.aria.doneRow') || 'Complete {title}, concluído. Ir para {title}.')
-    : (t('onboarding.aria.pendingRow') || 'Complete {title}, pendente. {subtitle}');
-
-  const ariaLabel = ariaTemplate
-    .replace('{title}', title)
-    .replace('{subtitle}', subtitle || '')
-    .replace('{title}', title);
+  const ariaLabel = getStepAriaLabel({ title, subtitle, isDone });
 
   const Icon = isDone ? CheckCircle2 : Circle;
   const subtitleText = isDone ? (doneSubtitle || t('onboarding.profileCompleted.doneSubtitle')) : subtitle;

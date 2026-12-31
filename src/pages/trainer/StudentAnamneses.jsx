@@ -194,7 +194,7 @@ const StudentAnamneses = () => {
   }
 
   return (
-    <div>
+    <div className="student-records">
       <button
         type="button"
         className="btn-back"
