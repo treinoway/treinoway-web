@@ -18,8 +18,8 @@ vi.mock('../api/axios', () => ({
 // why: matching index.css selectors is slow while the full suite runs in parallel.
 vi.setConfig({ testTimeout: 20_000 });
 
-const USE_NEXT = 'Usar novo visual';
-const USE_CLASSIC = 'Voltar ao visual antigo';
+const USE_NEXT = 'Testar nova interface';
+const USE_CLASSIC = 'Voltar à interface antiga';
 const DESKTOP = viewportOf(1280);
 // Logout spy of the mocked session.
 const logout = vi.fn();

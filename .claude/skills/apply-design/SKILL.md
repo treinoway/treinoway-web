@@ -729,7 +729,7 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 
 ## 11. UI next (behind the switch)
 
-The new look is off by default. `UiVersionButton` ("Usar novo visual" / "Voltar ao visual antigo") sets `data-ui="next"` on `<html>`; with classic the attribute does not exist. Until the switch is retired, sections 1 to 10 describe classic, and next changes only what is below.
+The new look is off by default. `UiVersionButton` ("Testar nova interface" / "Voltar à interface antiga") sets `data-ui="next"` on `<html>`; with classic the attribute does not exist. Until the switch is retired, sections 1 to 10 describe classic, and next changes only what is below.
 
 **Rules**
 - **Ground:** the page is white (`--background-default` → `--background-surface`). A page-level card has `1px solid var(--border-default)` and no shadow; a card inside an outlined card has no line.

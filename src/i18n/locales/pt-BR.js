@@ -3123,8 +3123,8 @@ const ptBR = {
     signup: "Criar conta",
   },
   uiVersion: {
-    useNext: "Usar novo visual",
-    useClassic: "Voltar ao visual antigo",
+    useNext: "Testar nova interface",
+    useClassic: "Voltar à interface antiga",
   },
 };
 

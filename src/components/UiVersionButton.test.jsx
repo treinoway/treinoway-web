@@ -5,8 +5,8 @@ import { UiVersionProvider } from '../contexts/UiVersionContext';
 import { t } from '../i18n';
 import UiVersionButton from './UiVersionButton';
 
-const USE_NEXT = 'Usar novo visual';
-const USE_CLASSIC = 'Voltar ao visual antigo';
+const USE_NEXT = 'Testar nova interface';
+const USE_CLASSIC = 'Voltar à interface antiga';
 
 // Renders the button inside its provider, next to optional content.
 const renderButton = (content = null) => render(<UiVersionProvider>{content}<UiVersionButton /></UiVersionProvider>);
