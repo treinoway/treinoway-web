@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import Drawer from './ds/Drawer';
 import Badge from './ds/Badge';
+import UiVersionButton from './UiVersionButton';
 import { t } from '../i18n';
 
 // One destination of the Perfil sheet: a DS nav item with an optional count badge (bg + text pair).
@@ -34,7 +35,7 @@ ProfileMenuEntry.propTypes = {
   onNavigate: PropTypes.func.isRequired,
 };
 
-// Mobile Perfil menu: a DS Drawer sheet with the destinations the sidebar holds from 768px, the profile switcher when given, plus Sair.
+// Mobile Perfil menu: a DS Drawer sheet with the destinations the sidebar holds from 768px, the profile switcher when given, plus the UI version switch and Sair.
 const ProfileMenuSheet = ({ title, subtitle, entries, switcher, onNavigate, onLogout, onClose }) => {
   const subtitleNode = subtitle ? <p className="profile-sheet__subtitle type-caption">{subtitle}</p> : null;
   return (
@@ -48,6 +49,7 @@ const ProfileMenuSheet = ({ title, subtitle, entries, switcher, onNavigate, onLo
           {switcher}
         </section>
       )}
+      <UiVersionButton variant="sheet" />
       <button type="button" className="nav-item profile-sheet__logout" onClick={onLogout}>
         <LogOut className="nav-item__icon" size={20} strokeWidth={2} aria-hidden="true" />
         <span className="nav-item__label">Sair</span>

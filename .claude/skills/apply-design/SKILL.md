@@ -724,3 +724,24 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 
 **Code**
 - [ ] No inline fixed styles; `npm run lint` clean; tests updated (`npm run test:run`)
+
+---
+
+## 11. UI next (behind the switch)
+
+The new look is off by default. `UiVersionButton` ("Usar novo visual" / "Voltar ao visual antigo") sets `data-ui="next"` on `<html>`; with classic the attribute does not exist. Until the switch is retired, sections 1 to 10 describe classic, and next changes only what is below.
+
+**Rules**
+- **Ground:** the page is white (`--background-default` → `--background-surface`). A page-level card has `1px solid var(--border-default)` and no shadow; a card inside an outlined card has no line.
+- **Contrast tone:** a gray on white (hover, skeleton, photo placeholder) is `--action-support-default` or `--background-surface-elevated`, never `--background-default`.
+- **Radius:** `--radius-md` is 10px (buttons, IconButton, inputs, nav items). Other radii are unchanged.
+- **Support button** (`btn--secondary`, `btn--neutral`): bg `--action-support-default`, hover `--action-support-hover`, text `--text-primary`, no visible border; pressed adds a `--border-strong` line; disabled keeps the gray with `--text-disabled`. On a tinted surface (Banner) or directly on a light gray box (`--background-surface-elevated`) it is white. Floating over content (`.iarnold-fab`, `.scroll-pill__btn`) it is white with a `--border-strong` line.
+- **Shell:** sidebar `--background-surface-elevated` without lines; active item white with `--text-brand` 600; hover `--action-support-hover`. Bottom nav white with a thin top line.
+- **Blue** only on buttons, links, the active item and meters. **Orange** only on the WhatsApp CTA. Any other colour only when the user has to act.
+
+**Scoping CSS**
+- Every rule goes in the "UI next" section at the end of `src/index.css`, and every selector starts with `:root[data-ui="next"]` (double quotes). Never edit a classic rule for next.
+- Semantic tokens only. `--action-support-*` is used only in that section.
+- The prefix adds (0,2,0) of specificity: check that modifiers (`--selected`, `:disabled`, `:hover`) still win, and restate them in the section when they do not.
+- A new page-level card class goes in both lists of the section (outline, and nested without a line).
+- Markup and behaviour stay the same in both looks. Use `useUiVersion().isNext` only when CSS cannot do it.

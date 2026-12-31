@@ -148,6 +148,8 @@
   --action-secondary-hover: var(--primitive-secondary-500);
   --action-secondary-pressed: var(--primitive-secondary-600);
   --action-secondary-disabled: var(--primitive-neutral-200);
+  --action-support-default: var(--primitive-neutral-100);
+  --action-support-hover: var(--primitive-neutral-200);
 
   --feedback-success: var(--primitive-green-300);
   --feedback-success-bg: var(--primitive-green-100);
@@ -1008,6 +1010,53 @@ button.auth-forgot-link:disabled {
   color: var(--feedback-error-text);
 }
 
+/* UI version switch, above Sair */
+.sidebar-ui-version {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  width: 100%;
+  min-height: var(--size-control);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: var(--font-size-14);
+  font-weight: 600;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-ui-version:hover {
+  background: var(--background-surface-elevated);
+  color: var(--text-primary);
+}
+
+.sidebar-ui-version:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.sidebar-ui-version svg { flex-shrink: 0; }
+
+.sidebar-ui-version__label {
+  max-width: 12rem;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity var(--duration-base) var(--ease-standard), max-width var(--duration-base) var(--ease-standard);
+}
+
+.sidebar--collapsed .sidebar-ui-version__label {
+  opacity: 0;
+  max-width: 0;
+  pointer-events: none;
+}
+
+/* The extra button makes the collapsed sidebar taller: on short windows it scrolls instead of cutting Sair off */
+.sidebar--collapsed:has(.sidebar-ui-version) {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
 /* Main Content
    Mobile: the window is the only scroller, so .main-content declares no overflow
    (position: sticky in pages works against the viewport). From 768px the layout is
@@ -1248,6 +1297,12 @@ button.auth-forgot-link:disabled {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2xs);
+}
+
+.profile-sheet__ui-version {
+  width: 100%;
+  margin-top: var(--spacing-lg);
+  text-align: left;
 }
 
 .profile-sheet__logout {
@@ -17885,3 +17940,129 @@ a.prescription-stepper__pill:focus-visible { outline: none; box-shadow: var(--fo
 
 .profile-sheet__switch { display: flex; flex-direction: column; gap: var(--spacing-xs); margin-top: var(--spacing-lg); }
 .profile-sheet__section-title { margin: 0; padding: 0 var(--spacing-md); color: var(--text-secondary); }
+
+/* ============================================
+   UI next (behind the switch, src/utils/uiVersion.js)
+   Every selector starts with :root[data-ui="next"], so classic never changes.
+   Semantic tokens only; rules in the apply-design skill (UI next).
+   ============================================ */
+:root[data-ui="next"] {
+  --background-default: var(--background-surface);
+  --radius-md: 10px;
+}
+
+/* Contrast tones: rules that used the gray page colour as a tone on white keep a gray */
+:root[data-ui="next"] .skeleton {
+  background: linear-gradient(90deg, var(--action-support-default) 25%, var(--border-default) 50%, var(--action-support-default) 75%);
+  background-size: 200% 100%;
+}
+:root[data-ui="next"] .pulse-band--loading :is(.pulse-diagnosis, .pulse-stat-value)::after {
+  background: linear-gradient(90deg, var(--action-support-default) 0%, var(--border-default) 50%, var(--action-support-default) 100%);
+  background-size: 200% 100%;
+}
+:root[data-ui="next"] :is(.account-action-row:active, .info-banner-dismiss:hover, .cockpit-card__item-button:hover, .routine-training__toggle:hover) {
+  background: var(--action-support-default);
+}
+:root[data-ui="next"] :is(.photo-frame__media, .guidance-preview .phone, .nutri-phone, .weight-row--off .weight-row__icon) {
+  background: var(--action-support-default);
+}
+:root[data-ui="next"] .ranking-pinned-row { border-radius: var(--radius-lg); background: var(--background-surface-elevated); }
+
+/* Page-level cards: white on white, so a thin line instead of the gray page. Never a shadow */
+:root[data-ui="next"] :is(
+  .card, .card-link, .section-card, .table-card, .accordion, .training-card, .exercise-log-card,
+  .control-tower, .onboarding-card, .pulse-band, .ai-create-card, .ai-chat__message-content,
+  .streaming-skeleton, .branding-preview-card, .editor-shell, .dossier-shell, .summary-strip, .charge-row,
+  .legal-hero, .legal-section, .championship-podium__place, .championship-block__empty, .challenge-participant,
+  .challenge-card, .challenges-empty, .collaborators-leftover, .collaborator-invite
+) {
+  border: 1px solid var(--border-default);
+}
+:root[data-ui="next"] :is(.student-detail, .championship-kpis) .metric-card { border: 1px solid var(--border-default); }
+:root[data-ui="next"] .quick-action-card:not(.quick-action-card--highlight, .quick-action-card--ai) { border-color: var(--border-default); }
+:root[data-ui="next"] :is(.championship-podium__place--leader, .ai-chat__message--user .ai-chat__message-content) { border-color: transparent; }
+/* thin is the same 1px: visualConsistency.css.test.jsx allows no px value on the hero */
+:root[data-ui="next"] .dashboard-hero { border: thin solid var(--border-default); }
+
+/* A card inside a card that already has a line gets none */
+:root[data-ui="next"] :is(
+  .card, .card-link, .section-card, .table-card, .accordion, .training-card, .exercise-log-card,
+  .control-tower, .dashboard-hero, .onboarding-card, .pulse-band, .ai-create-card, .ai-chat__message-content,
+  .streaming-skeleton, .branding-preview-card, .editor-shell, .dossier-shell, .summary-strip, .charge-row,
+  .legal-hero, .legal-section, .championship-podium__place, .championship-block__empty, .challenge-participant,
+  .challenge-card, .challenges-empty, .collaborators-leftover, .collaborator-invite, .anamnesis-accordion,
+  .menu-table-card, .nutri-card, .nutri-meal, .goals-card, .guidance-card, .student-panel__section,
+  .ds-app-banner
+) :is(
+  .card, .card-link, .section-card, .table-card, .accordion, .training-card, .exercise-log-card,
+  .control-tower, .dashboard-hero, .onboarding-card, .pulse-band, .ai-create-card, .ai-chat__message-content,
+  .streaming-skeleton, .branding-preview-card, .editor-shell, .dossier-shell, .summary-strip, .charge-row,
+  .legal-hero, .legal-section, .championship-podium__place, .championship-block__empty, .challenge-participant,
+  .challenge-card, .challenges-empty, .collaborators-leftover, .collaborator-invite
+) {
+  border: none;
+}
+
+/* Exercises of a session sit in one card and keep their divider */
+:root[data-ui="next"] .session-exercise + .session-exercise { border-top: 1px solid var(--border-subtle); }
+
+/* Championship rows are cards made of table cells */
+:root[data-ui="next"] .challenge-table td { border-block: 1px solid var(--border-default); }
+:root[data-ui="next"] .challenge-table td:first-child { border-left: 1px solid var(--border-default); }
+:root[data-ui="next"] .challenge-table td:last-child { border-right: 1px solid var(--border-default); }
+
+/* Builder bars touch the white page, where the subtle line disappears */
+:root[data-ui="next"] .builder-topbar { border-bottom-color: var(--border-default); }
+:root[data-ui="next"] .builder-save-bar { border-top-color: var(--border-default); }
+
+/* Support buttons (secondary and neutral): gray, no line */
+:root[data-ui="next"] .btn:is(.btn--secondary, .btn--neutral) {
+  background: var(--action-support-default);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+/* On a tinted or light gray surface the gray would blend in, so the support button is white.
+   :where() keeps the list at one class of specificity, so the hover below still wins */
+:root[data-ui="next"] :is(
+  .ds-banner, .ds-app-banner--warning, .ds-app-banner--danger, .ds-app-banner--promo, .cockpit-card__error, .nutri-swap,
+  :where(.subscription-card) .charge-row, :where(.billing-usage) .metric-card, .admin-result, .outline-section-edit, .picked-exercise, .plan-card,
+  .scoring-section__summary, .set-log-form, .student-feedback-reply, .technique-inline-form
+) .btn:is(.btn--secondary, .btn--neutral):not(:disabled) {
+  background: var(--background-surface);
+}
+:root[data-ui="next"] .btn:is(.btn--secondary, .btn--neutral):hover:not(:disabled) { background: var(--action-support-hover); }
+:root[data-ui="next"] .btn:is(.btn--secondary, .btn--neutral):active:not(:disabled) {
+  background: var(--action-support-hover);
+  border-color: var(--border-strong);
+}
+:root[data-ui="next"] .btn:is(.btn--secondary, .btn--neutral):disabled {
+  background: var(--action-support-default);
+  color: var(--text-disabled);
+}
+
+/* Floating support buttons pass over white and gray content: white with a line, never a shadow */
+:root[data-ui="next"] .btn.btn--secondary:is(.iarnold-fab, .scroll-pill__btn) {
+  background: var(--background-surface);
+  border-color: var(--border-strong);
+}
+
+/* Shell: light gray sidebar without lines. The lines turn transparent, so nothing moves */
+:root[data-ui="next"] .sidebar { background: var(--background-surface-elevated); border-right-color: transparent; }
+:root[data-ui="next"] .sidebar-header { border-bottom-color: transparent; }
+:root[data-ui="next"] :is(.sidebar-section, .sidebar-footer) { border-top-color: transparent; }
+:root[data-ui="next"] :is(
+  .sidebar-link, .sidebar-dropdown-toggle, .sidebar-child-link, .sidebar-logo-btn, .sidebar-toggle-btn, .sidebar-ui-version, .btn-logout
+):hover {
+  background: var(--action-support-hover);
+}
+:root[data-ui="next"] .sidebar-link--active,
+:root[data-ui="next"] .sidebar-link--active:hover {
+  background: var(--background-surface);
+  color: var(--text-brand);
+  font-weight: 600;
+}
+
+/* The printed anamnesis report has no card lines */
+@media print {
+  :root[data-ui="next"] :is(.dossier-shell, .dossier-header.section-card) { border: none; }
+}

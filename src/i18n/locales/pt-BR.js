@@ -3075,6 +3075,10 @@ const ptBR = {
     login: "Entrar",
     signup: "Criar conta",
   },
+  uiVersion: {
+    useNext: "Usar novo visual",
+    useClassic: "Voltar ao visual antigo",
+  },
 };
 
 export default ptBR;
