@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, X, Dumbbell, Calendar } from 'lucide-react';
+import { ArrowLeft, Play, X, Dumbbell, ClipboardList } from 'lucide-react';
 import api from '../../api/axios';
+import Badge from '../../components/ds/Badge';
+import { ProfileInfoGrid } from '../../components/ProfileInfo';
 import { formatDateForDisplay } from '../../utils/dateFormat';
 import { formatExerciseMeta } from '../../utils/exerciseMeta';
 import { formatDuration } from '../../utils/formatDuration';
@@ -90,6 +92,14 @@ const MyProtocolDetail = () => {
     || protocol?.trainer?.email
     || 'N/A';
 
+  const infoItems = [
+    { label: 'Treinador', value: trainerLabel },
+    { label: 'Data de início', value: formatDateForDisplay(protocol?.startDate) },
+    { label: 'Data de término', value: formatDateForDisplay(protocol?.expirationDate || protocol?.endDate) },
+    { label: 'Total de treinos', value: String(trainings.length) },
+    { label: 'Tipo', value: protocol?.type ? getProtocolTypeLabel(protocol.type) : '' },
+  ];
+
   const isGifModal = !!videoModal.gifUrl;
   const closeMedia = () => setVideoModal({ open: false, videoId: null, gifUrl: null, fileUrl: null });
 
@@ -107,9 +117,9 @@ const MyProtocolDetail = () => {
         <p className="empty-state-title">Rotina não encontrada</p>
         <button
           onClick={() => navigate('/my/protocols')}
-          className="btn-primary mt-md"
+          className="btn btn--primary mt-md"
         >
-          Voltar para Minhas Rotinas
+          Voltar para minhas rotinas
         </button>
       </div>
     );
@@ -118,58 +128,24 @@ const MyProtocolDetail = () => {
   return (
     <div>
       <button onClick={() => navigate('/my/protocols')} className="btn-back">
-        <ArrowLeft size={16} strokeWidth={1.6} /> Voltar para Minhas Rotinas
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Voltar para minhas rotinas
       </button>
 
-      <div className="card card--mb">
-        <div className="card-header-start">
-          <h1 className="page-title mb-0">Minha Rotina de Treino</h1>
-          <span className={getStatusBadgeClass(protocol.status)}>
-            {getStatusLabel(protocol.status)}
-          </span>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <ClipboardList size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Minha rotina de treino</h1>
         </div>
-
-        <div className="grid-responsive-2col text-sm">
-          <div>
-            <span className="info-label info-inline">Treinador:</span>
-            <span className="info-value">
-              {trainerLabel}
-            </span>
-          </div>
-          <div>
-            <span className="info-label info-inline">Data de Início:</span>
-            <span className="info-value">
-              <span className="date-display">
-                <Calendar size={14} strokeWidth={2} aria-hidden="true" />
-                {formatDateForDisplay(protocol.startDate)}
-              </span>
-            </span>
-          </div>
-          <div>
-            <span className="info-label info-inline">Data de Término:</span>
-            <span className="info-value">
-              <span className="date-display">
-                <Calendar size={14} strokeWidth={2} aria-hidden="true" />
-                {formatDateForDisplay(protocol.expirationDate || protocol.endDate)}
-              </span>
-            </span>
-          </div>
-          <div>
-            <span className="info-label info-inline">Total de Treinos:</span>
-            <span className="info-value">{trainings.length}</span>
-          </div>
-          {protocol.type && (
-            <div>
-              <span className="info-label info-inline">Tipo:</span>
-              <span className="info-value">{getProtocolTypeLabel(protocol.type)}</span>
-            </div>
-          )}
+        <div className="ds-page-header__actions">
+          <span className={getStatusBadgeClass(protocol.status)}>{getStatusLabel(protocol.status)}</span>
         </div>
-      </div>
+      </header>
 
-      <h2 className="card-title" style={{ marginBottom: 'var(--spacing-lg)' }}>
-        Treinos
-      </h2>
+      <section className="card card--mb" aria-label="Informações da rotina">
+        <ProfileInfoGrid items={infoItems} />
+      </section>
+
+      <h2 className="student-section-title type-h2">Treinos</h2>
 
       {trainings.length === 0 ? (
         <div className="empty-state">
@@ -189,7 +165,7 @@ const MyProtocolDetail = () => {
               <div key={training.id} className="training-card">
                 <div className="training-card-header">
                   <div className="training-card-header-content">
-                    <h3 className="training-card-title">{training.name}</h3>
+                    <h3 className="training-card-title type-h3">{training.name}</h3>
                     {training.description && (
                       <p className="training-card-desc">{training.description}</p>
                     )}
@@ -199,22 +175,21 @@ const MyProtocolDetail = () => {
                       categoryLabel={training.categoryLabel}
                       variant="student-card"
                     />
-                    <div className="training-card-meta">
-                      <span className="training-card-order">Ordem {training.order}</span>
-                      {training.weekDay && (
-                        <span className="badge badge-blue">
+                    {training.weekDay && (
+                      <div className="training-card-meta">
+                        <Badge tone="brand" variant="tag">
                           {getWeekDayLabel(training.weekDay)}
-                        </span>
-                      )}
-                    </div>
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                   <button
-                    className="btn btn-sm btn-primary"
+                    className="btn btn--primary"
                     onClick={() => handleStartTraining(training.id)}
                     disabled={isStarting || startingTrainingId !== null}
                     aria-label={`Iniciar treino ${training.name}${ctaSuffix}`}
                   >
-                    <Dumbbell size={14} strokeWidth={1.6} />
+                    <Dumbbell size={16} strokeWidth={2} aria-hidden="true" />
                     {isStarting ? 'Iniciando...' : `Iniciar${ctaSuffix}`}
                   </button>
                 </div>
@@ -224,7 +199,7 @@ const MyProtocolDetail = () => {
                 )}
 
                 <div className="training-card-exercises">
-                  <span className="training-card-exercises-label">Exercícios</span>
+                  <span className="training-card-exercises-label type-overline">Exercícios</span>
 
                   {exercises.length === 0 ? (
                     <p className="training-card-exercises-empty">Nenhum exercício adicionado.</p>
@@ -253,7 +228,7 @@ const MyProtocolDetail = () => {
                                   className="training-card-exercise-video-link"
                                   onClick={() => setVideoModal({ open: true, videoId: null, gifUrl: null, fileUrl: exercise.videoFileUrl })}
                                 >
-                                  <Play size={14} strokeWidth={1.6} />
+                                  <Play size={14} strokeWidth={2} />
                                   Ver vídeo
                                 </button>
                               )}
@@ -265,7 +240,7 @@ const MyProtocolDetail = () => {
                                       className="training-card-exercise-video-link"
                                       onClick={() => setVideoModal({ open: true, videoId, gifUrl: null, fileUrl: null })}
                                     >
-                                      <Play size={14} strokeWidth={1.6} />
+                                      <Play size={14} strokeWidth={2} />
                                       Ver vídeo
                                     </button>
                                   );
@@ -277,7 +252,7 @@ const MyProtocolDetail = () => {
                                     rel="noopener noreferrer"
                                     className="training-card-exercise-video-link"
                                   >
-                                    <Play size={14} strokeWidth={1.6} />
+                                    <Play size={14} strokeWidth={2} />
                                     Ver vídeo
                                   </a>
                                 );
@@ -287,7 +262,7 @@ const MyProtocolDetail = () => {
                                   className="training-card-exercise-video-link"
                                   onClick={() => { setGifFailed(false); setVideoModal({ open: true, videoId: null, gifUrl: exercise.gifUrl, fileUrl: null }); }}
                                 >
-                                  <Play size={14} strokeWidth={1.6} />
+                                  <Play size={14} strokeWidth={2} />
                                   Ver GIF
                                 </button>
                               )}

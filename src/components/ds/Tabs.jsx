@@ -11,7 +11,7 @@ const targetIndex = (key, current, total) => {
   return (current + NAV_KEYS[key] + total) % total;
 };
 
-// Underline tabs of the design system, with optional counts and arrow-key navigation.
+// Underline tabs of the design system, with optional counts, tab/tabpanel ids (`domId`, `controls`) and arrow-key navigation.
 const Tabs = ({ ariaLabel, tabs, value, onChange }) => {
   const refs = useRef([]);
 
@@ -33,6 +33,8 @@ const Tabs = ({ ariaLabel, tabs, value, onChange }) => {
             ref={(node) => { refs.current[index] = node; }}
             type="button"
             role="tab"
+            id={tab.domId}
+            aria-controls={tab.controls}
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             className={`ds-tabs__item${active ? ' ds-tabs__item--active' : ''}`}
@@ -59,6 +61,8 @@ Tabs.propTypes = {
     id: PropTypes.string.isRequired,
     label: PropTypes.string.isRequired,
     count: PropTypes.number,
+    domId: PropTypes.string,
+    controls: PropTypes.string,
   })).isRequired,
   value: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,

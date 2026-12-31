@@ -1,13 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { ArrowLeft, Calendar, X } from 'lucide-react';
+import { ArrowLeft, Calendar, ClipboardList, Plus, X } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useCollaboration } from '../../contexts/CollaborationContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import Select from '../../components/Select';
 import RowMenu from '../../components/RowMenu';
+import ConfirmDialog from '../../components/ds/ConfirmDialog';
+import EmptyBlock from '../../components/ds/EmptyBlock';
+import useConfirmDialog from '../../hooks/useConfirmDialog';
 import { ANAMNESIS_FILL_TOAST_DURATION_MS, getAnamnesisFillPath } from '../../constants/anamnesis';
 import { formatDateForDisplay } from '../../utils/dateFormat';
 import { canFillLink, canViewLinkResponses, getLinkStatusInfo } from '../../utils/anamnesisLinkStatus';
@@ -48,7 +51,7 @@ const LinkedAnamnesisCard = ({ link, linkedAt, menuItems, onOpenResponses, onUnl
       <div className="card-header">
         <div className="card-title-group">
           <span className="card-title">{title}</span>
-          {isGeneral && <span className="badge badge-blue">Geral</span>}
+          {isGeneral && <span className="badge badge--tag badge--brand">Geral</span>}
         </div>
         <div className="card-header-actions">
           <span className={`badge ${status.badgeClass}`}>{status.label}</span>
@@ -97,7 +100,7 @@ const StudentAnamneses = () => {
   const [showLinkForm, setShowLinkForm] = useState(false);
   const [selectedAnamnesisId, setSelectedAnamnesisId] = useState('');
   const [linking, setLinking] = useState(false);
-  const [confirmDialog, setConfirmDialog] = useState(null);
+  const { dialogProps, requestConfirm } = useConfirmDialog();
 
   const fetchLinkedAnamneses = useCallback(async () => {
     setLoading(true);
@@ -152,21 +155,16 @@ const StudentAnamneses = () => {
     }
   };
 
-  const handleUnlink = (link) => {
-    setConfirmDialog({
-      message: `Desvincular a anamnese "${link.anamnesis.title}"? Esta ação não pode ser desfeita.`,
-      onConfirm: async () => {
-        setConfirmDialog(null);
-        try {
-          await api.delete(`/trainer/students/${id}/anamneses/${link.anamnesis.id}`);
-          showToast('Anamnese desvinculada com sucesso!', 'success');
-          fetchLinkedAnamneses();
-        } catch (err) {
-          showToast(err.userMessage || translateError(err), 'error');
-        }
-      },
-    });
-  };
+  const handleUnlink = (link) => requestConfirm({
+    message: `Desvincular a anamnese "${link.anamnesis.title}"? Esta ação não pode ser desfeita.`,
+    confirmLabel: 'Desvincular',
+    busyLabel: 'Desvinculando…',
+    onConfirm: async () => {
+      await api.delete(`/trainer/students/${id}/anamneses/${link.anamnesis.id}`);
+      showToast('Anamnese desvinculada com sucesso!', 'success');
+      fetchLinkedAnamneses();
+    },
+  });
 
   const buildMenuItems = (link) => [
     ...(canEdit && canFillLink(link)
@@ -197,40 +195,39 @@ const StudentAnamneses = () => {
 
   return (
     <div>
-      <div className="page-header">
-        <div className="page-header-title-row">
-          <button
-            type="button"
-            className="btn-back"
-            onClick={() => navigate(`/trainer/students/${id}`)}
-            aria-label="Voltar para o aluno"
-          >
-            <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-            {studentName ?? 'Aluno'}
-          </button>
+      <button
+        type="button"
+        className="btn-back"
+        onClick={() => navigate(`/trainer/students/${id}`)}
+        aria-label="Voltar para o aluno"
+      >
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
+        {studentName ?? 'Aluno'}
+      </button>
+
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <ClipboardList size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Anamneses do aluno</h1>
         </div>
         {canEdit && (
-          <div className="page-header-actions">
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={handleOpenLinkForm}
-            >
-              + Vincular anamnese
+          <div className="ds-page-header__actions">
+            <button type="button" className="btn btn--primary" onClick={handleOpenLinkForm}>
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              Vincular anamnese
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {linkedAnamneses.length === 0 ? (
-        <div className="empty-state">
-          <p className="empty-state-title">Nenhuma anamnese vinculada</p>
-          {canEdit && (
-            <p className="empty-state-description">
-              Vincule uma anamnese para que o aluno possa respondê-la.
-            </p>
-          )}
-        </div>
+        <section className="card">
+          <EmptyBlock
+            icon={ClipboardList}
+            title="Nenhuma anamnese vinculada"
+            description={canEdit ? 'Vincule uma anamnese para que o aluno possa respondê-la.' : undefined}
+          />
+        </section>
       ) : (
         <div className="stack-md">
           {linkedAnamneses.map((link) => (
@@ -250,7 +247,7 @@ const StudentAnamneses = () => {
         <div className="overlay" onClick={() => setShowLinkForm(false)}>
           <div className="bottom-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="bottom-sheet-header">
-              <h2 className="bottom-sheet-title">Vincular Anamnese</h2>
+              <h2 className="bottom-sheet-title">Vincular anamnese</h2>
               <button
                 type="button"
                 onClick={() => setShowLinkForm(false)}
@@ -285,14 +282,14 @@ const StudentAnamneses = () => {
                   <button
                     type="submit"
                     disabled={linking || !selectedAnamnesisId}
-                    className="btn-primary"
+                    className="btn btn--primary"
                   >
                     {linking ? 'Vinculando...' : 'Vincular'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowLinkForm(false)}
-                    className="btn-secondary"
+                    className="btn btn--secondary"
                   >
                     Cancelar
                   </button>
@@ -303,29 +300,7 @@ const StudentAnamneses = () => {
         </div>
       )}
 
-      {confirmDialog && (
-        <div className="overlay" onClick={() => setConfirmDialog(null)}>
-          <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
-            <p className="confirm-dialog-message">{confirmDialog.message}</p>
-            <div className="btn-group btn-group--equal">
-              <button
-                type="button"
-                onClick={confirmDialog.onConfirm}
-                className="btn-danger"
-              >
-                Desvincular
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmDialog(null)}
-                className="btn-secondary"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {dialogProps && <ConfirmDialog {...dialogProps} />}
     </div>
   );
 };

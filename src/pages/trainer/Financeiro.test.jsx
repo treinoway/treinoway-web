@@ -109,6 +109,24 @@ describe('Financeiro', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Financeiro' })).toBeInTheDocument();
   });
 
+  it('switches Cobranças and Planos with the DS Tabs, wired to their panel', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await waitForRows();
+
+    const tablist = screen.getByRole('tablist', { name: 'Visão financeira' });
+    expect(tablist).toHaveClass('ds-tabs');
+    const charges = within(tablist).getByRole('tab', { name: 'Cobranças' });
+    expect(charges).toHaveClass('ds-tabs__item--active');
+    expect(screen.getByRole('tabpanel', { name: 'Cobranças' })).toHaveAttribute('id', charges.getAttribute('aria-controls'));
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Planos' }));
+
+    const plans = screen.getByRole('tab', { name: 'Planos' });
+    expect(plans).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Planos' })).toHaveAttribute('id', plans.getAttribute('aria-controls'));
+  });
+
   it('shows skeletons (not empty states) before the overview resolves', () => {
     overviewResponse = () => new Promise(() => {});
     renderPage();

@@ -6,7 +6,7 @@ const TrainerCard = ({ trainer }) => {
   if (!trainer) return null;
   return (
     <div className="nutri-kpi">
-      <span className="nutri-eyebrow">Personal</span>
+      <span className="nutri-eyebrow type-overline">Personal</span>
       <span className="nutri-kpi__name">{personName(trainer)}</span>
     </div>
   );

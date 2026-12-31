@@ -154,7 +154,7 @@ export const SupplementsSection = ({ supplements, onChange, onAdd, onRemove }) =
   <section className="guidance-card" aria-labelledby="supplements-title">
     <SectionHeader id="supplements-title" title="Suplementação" subtitle="Cada item vira um lembrete no horário certo pra paciente." badge="Aparece no app e no PDF" />
     <div className="supplements-table">
-      <div className="supplements-table__head" aria-hidden="true">
+      <div className="supplements-table__head type-overline" aria-hidden="true">
         <span>Suplemento</span><span>Dose</span><span>Quando</span><span />
       </div>
       <ul className="supplements-list">
@@ -233,7 +233,7 @@ export const GuidancePreview = ({ firstName, waterTargetMl, perWeek, freeMealTex
     <div className="phone" aria-hidden="true">
       <p className="phone__title">Nutrição · Orientações</p>
       <div className="phone__card">
-        <p className="phone__label">Água</p>
+        <p className="phone__label type-overline">Água</p>
         <p className="phone__water">
           {waterTargetMl == null ? '-' : `${formatFlexible(toLitres(waterTargetMl))} L`} <span>por dia</span>
         </p>
@@ -241,14 +241,14 @@ export const GuidancePreview = ({ firstName, waterTargetMl, perWeek, freeMealTex
       </div>
       {perWeek > 0 && (
         <div className="phone__card">
-          <p className="phone__label">Refeição livre</p>
+          <p className="phone__label type-overline">Refeição livre</p>
           <p className="phone__value">{freeMealPreview(perWeek)}</p>
           {freeMealText && <p className="phone__text">{freeMealText}</p>}
         </div>
       )}
       {supplements.length > 0 && (
         <div className="phone__card">
-          <p className="phone__label">Suplementos</p>
+          <p className="phone__label type-overline">Suplementos</p>
           <ul className="phone__list">
             {supplements.map((supplement) => <PreviewSupplement key={supplement.key} supplement={supplement} />)}
           </ul>

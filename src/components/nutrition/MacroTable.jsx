@@ -50,11 +50,11 @@ const MacroTable = ({ goals, macros, carbPerKg, onChange }) => (
   <table className="macro-table">
     <thead>
       <tr>
-        <th scope="col" className="macro-table__caps">Nutriente</th>
+        <th scope="col" className="macro-table__caps type-overline">Nutriente</th>
         <th scope="col">g/kg</th>
         <th scope="col">g/dia</th>
         <th scope="col" className="table-col-desktop-only macro-table__wide">kcal</th>
-        <th scope="col" className="table-col-desktop-only macro-table__wide macro-table__caps">% VET</th>
+        <th scope="col" className="table-col-desktop-only macro-table__wide macro-table__caps type-overline">% VET</th>
       </tr>
     </thead>
     <tbody>

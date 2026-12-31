@@ -58,7 +58,7 @@ const SummaryCard = ({ goalsPath, onBeforeNavigate, totals, goals, macros, weigh
           <h2 className="menu-summary__title">Total do dia contra as metas</h2>
           <p className="menu-summary__subtitle">Metas da etapa 1 · tolerância de 5% · considera a opção 1 de cada refeição</p>
         </div>
-        <Link to={goalsPath} className="btn btn--secondary menu-caps" onClick={handleEditGoals}>Editar metas</Link>
+        <Link to={goalsPath} className="btn btn--secondary" onClick={handleEditGoals}>Editar metas</Link>
       </header>
       <DayGoalTiles totals={totals} goals={goals} weightKg={weightKg} />
       <VetDistribution totals={totals} macros={macros} />
@@ -122,7 +122,7 @@ const MenuEditor = ({ patientId, initialPlan, patient, onDiscarded }) => {
       />
       {autosave.status === 'error' && (
         <div className="menu-save-error" role="alert">
-          <button type="button" className="btn btn--secondary menu-caps" onClick={autosave.retry}>Tentar novamente</button>
+          <button type="button" className="btn btn--secondary" onClick={autosave.retry}>Tentar novamente</button>
         </div>
       )}
       {meals.length === 0 ? (

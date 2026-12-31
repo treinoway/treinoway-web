@@ -20,7 +20,7 @@ const describeValues = (substitute, basis) => {
 // Equalize-by toggle (PROTEÍNA / CALORIAS).
 const BasisToggle = ({ value, onChange }) => (
   <div className="nutri-basis">
-    <span className="nutri-eyebrow">Equivaler por</span>
+    <span className="nutri-eyebrow type-overline">Equivaler por</span>
     <SegmentedChoice ariaLabel="Equivaler por" items={BASIS_ITEMS} value={value} onChange={onChange} />
   </div>
 );
@@ -69,7 +69,7 @@ const SwapEditor = ({ item, onChangeBasis, onRemove, onAdd }) => {
     <section className="nutri-swap" aria-label="Trocas liberadas">
       <div className="nutri-swap__head">
         <div>
-          <p className="nutri-eyebrow nutri-eyebrow--brand">Trocas liberadas</p>
+          <p className="nutri-eyebrow type-overline nutri-eyebrow--brand">Trocas liberadas</p>
           <p className="nutri-swap__original">
             {`Original: ${item.name} · ${formatFlexible(item.quantity)} ${item.unit} · ${formatInteger(nutrients.protein)} g PTN · ${formatInteger(nutrients.kcal)} kcal`}
           </p>
@@ -89,7 +89,7 @@ const SwapEditor = ({ item, onChangeBasis, onRemove, onAdd }) => {
         {searching ? (
           <FoodSearchPanel onPick={handlePick} onClose={() => setSearching(false)} />
         ) : (
-          <button type="button" className="btn btn--secondary nutri-caps" onClick={() => setSearching(true)}>+ Adicionar troca</button>
+          <button type="button" className="btn btn--secondary" onClick={() => setSearching(true)}>+ Adicionar troca</button>
         )}
         <p className="nutri-swap__helper">O paciente só vê as opções desta lista. A troca vale pro dia em que ele escolher.</p>
       </div>

@@ -101,7 +101,7 @@ describe('PrescriptionGoals (tela B)', () => {
   describe('shell (breadcrumb, header, stepper 1-2-3, sticky bar)', () => {
     it('shows the breadcrumb, the eyebrow with patient and weight, title and subtitle', async () => {
       await renderLoaded();
-      expect(screen.getByRole('link', { name: 'Meus Pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
+      expect(screen.getByRole('link', { name: 'Meus pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
       expect(screen.getByRole('link', { name: 'Luiza Andrade' })).toBeInTheDocument();
       expect(screen.getByText('Prescrição')).toHaveAttribute('aria-current', 'page');
       expect(screen.getByText('Prescrição · Luiza Andrade · 66 kg')).toBeInTheDocument();

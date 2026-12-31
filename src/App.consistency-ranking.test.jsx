@@ -49,7 +49,7 @@ afterEach(() => {
   globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
 });
 
-describe('App routes: Ranking de Constância open to every trainer', () => {
+describe('App routes: Ranking de constância open to every trainer', () => {
   it('renders the ranking page for a non-admin trainer on production', () => {
     mockRoles(['TRAINER']);
     visit('app.teufit.com.br', '/trainer/consistency-ranking');

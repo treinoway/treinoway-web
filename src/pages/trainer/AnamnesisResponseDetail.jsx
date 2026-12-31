@@ -316,7 +316,7 @@ const AnamnesisResponseDetail = () => {
           </button>
         </div>
         <div className="page-header-actions">
-          <button type="button" className="btn-secondary" onClick={handlePrint}>
+          <button type="button" className="btn btn--secondary" onClick={handlePrint}>
             <Printer size={16} strokeWidth={2} aria-hidden="true" />
             Exportar PDF
           </button>

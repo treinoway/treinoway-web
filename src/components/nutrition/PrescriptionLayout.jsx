@@ -62,7 +62,7 @@ const PrescriptionLayout = ({
       <PlanBreadcrumb patientName={personName(patient)} patientId={patient.id} inPrescription />
       <header className="prescription__header">
         <div className="prescription__heading">
-          <p className="prescription__eyebrow">{eyebrowText(patient)}</p>
+          <p className="prescription__eyebrow type-overline">{eyebrowText(patient)}</p>
           <h1 className="prescription__title">{title}</h1>
           {subtitle && <p className="prescription__subtitle">{subtitle}</p>}
           <PendingChanges plan={plan} publishing={publishing} onDiscard={onDiscard} />

@@ -49,7 +49,7 @@ const PointsSummaryCard = ({ values, template, editable, onAction, showDiff }) =
         <div className="points-summary-card__header-left">
           <span className="points-summary-card__title">Pontuação</span>
           {shouldShowDiff && isCustomized && (
-            <span className="badge badge-blue">Personalizado</span>
+            <span className="badge badge--tag badge--brand">Personalizado</span>
           )}
         </div>
         {editable && (

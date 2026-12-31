@@ -63,7 +63,7 @@ const WizardStepper = ({ steps, currentIndex, onSelect, allowJumpAhead = false }
       >
         <div className="anamnesis-stepper-fill" style={{ width: `${(current / total) * 100}%` }} />
       </div>
-      <p className="anamnesis-stepper-count">Etapa {current} de {total}</p>
+      <p className="anamnesis-stepper-count type-caption">Etapa {current} de {total}</p>
       <ol className="anamnesis-stepper-list">
         {steps.map((step, index) => (
           <StepItem

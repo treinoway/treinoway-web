@@ -80,7 +80,8 @@ describe('ranking screens css', () => {
   it('CPD-72 drops uppercase from overlines, KPI labels and table headers on the ranking and championship screens', () => {
     const rule = sentenceCaseRule();
     expect(rule).toBeDefined();
-    ['.type-overline', '.metric-card-label', '.kpi-label', '.btn-primary', '.btn-secondary'].forEach((selector) => expect(rule.selector).toContain(selector));
+    ['.type-overline', '.metric-card-label', '.kpi-label'].forEach((selector) => expect(rule.selector).toContain(selector));
+    expect(rule.selector).not.toMatch(/\.btn-(primary|secondary)(?![\w-])/);
     expect(rule.selector).toMatch(/[(,]\s*th\s*[,)]/);
     expect(lastRule('.consistency-summary .metric-card-label').body).not.toMatch(/text-transform:\s*uppercase/);
     expect(lastRule('.consistency-table th').body).not.toMatch(/text-transform:\s*uppercase/);

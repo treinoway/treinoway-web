@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { selectOption } from '../test-utils/selectOption';
 import { renderWithRouter } from '../test/test-utils';
+import { cascadedStyle, trackCount, viewportOf } from '../test/responsive/cascade';
 import Profile from './Profile';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -102,7 +103,7 @@ describe('Profile', () => {
   it('renders the profile card title', () => {
     renderWithRouter(<Profile />);
 
-    expect(screen.getByText('Informações do Perfil')).toBeInTheDocument();
+    expect(screen.getByText('Informações do perfil')).toBeInTheDocument();
   });
 
   it('displays user email in view mode', () => {
@@ -408,8 +409,8 @@ describe('Profile', () => {
     expect(screen.getByText(/endereço/i)).toBeInTheDocument();
     // Compact format: "Rua das Flores" on line 1
     expect(screen.getByText('Rua das Flores')).toBeInTheDocument();
-    // Line 2: "Centro - São Paulo/SP - 01310100"
-    expect(screen.getByText('Centro - São Paulo/SP - 01310100')).toBeInTheDocument();
+    // Line 2: "Centro - São Paulo/SP - 01310-100"
+    expect(screen.getByText('Centro - São Paulo/SP - 01310-100')).toBeInTheDocument();
   });
 
   // Tweak 10: Address section shows message when empty
@@ -582,8 +583,8 @@ describe('Profile', () => {
 
     renderWithRouter(<Profile />);
 
-    // Should not show "Redes Sociais" section in the personal card
-    expect(screen.queryByText('Redes Sociais')).not.toBeInTheDocument();
+    // Should not show "Redes sociais" section in the personal card
+    expect(screen.queryByText('Redes sociais')).not.toBeInTheDocument();
   });
 
   it('shows socials section in view mode for non-trainers', () => {
@@ -597,7 +598,7 @@ describe('Profile', () => {
 
     renderWithRouter(<Profile />);
 
-    expect(screen.getByText('Redes Sociais')).toBeInTheDocument();
+    expect(screen.getByText('Redes sociais')).toBeInTheDocument();
   });
 
   it('hides socials section in edit mode for trainers', async () => {
@@ -608,7 +609,7 @@ describe('Profile', () => {
 
     await user.click(screen.getByRole('button', { name: /editar/i }));
 
-    expect(screen.queryByText('Redes Sociais')).not.toBeInTheDocument();
+    expect(screen.queryByText('Redes sociais')).not.toBeInTheDocument();
   });
 
   // Step 6: buildPatchPayload diff - only sends changed fields
@@ -644,16 +645,90 @@ describe('Profile', () => {
     });
   });
 
-  // Tweak 1: Stacked info layout in view mode
-  it('renders info items in stacked layout (label on top, value below)', () => {
+  it('shows name and e-mail only once, in the avatar row, and not again in the grid', () => {
     renderWithRouter(<Profile />);
 
-    // Check that email label exists without inline suffix
-    const emailLabels = screen.getAllByText('E-mail');
-    expect(emailLabels.length).toBeGreaterThan(0);
-    // Name should be displayed as stacked (value only, no "Nome:" inline)
-    const nameElements = screen.getAllByText('João Silva');
-    expect(nameElements.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('João Silva')).toHaveLength(1);
+    expect(screen.getAllByText('user@example.com')).toHaveLength(1);
+    expect(screen.queryByText('E-mail')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nome')).not.toBeInTheDocument();
+  });
+
+  it('keeps the e-mail in the avatar row when the user has no first name', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: mockEmptyUser,
+      updateUser: mockUpdateUser,
+      refreshUser: mockRefreshUser,
+      hasRole: mockHasRole,
+    });
+
+    renderWithRouter(<Profile />);
+
+    expect(screen.getAllByText('user@example.com').length).toBeGreaterThan(0);
+    expect(screen.queryByText('E-mail')).not.toBeInTheDocument();
+  });
+
+  it('uses the DS page header with the user icon and "Meu perfil" as the page title', () => {
+    renderWithRouter(<Profile />);
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Meu perfil' });
+    expect(title).toHaveClass('type-h1');
+    const header = title.closest('.ds-page-header');
+    expect(header).toBeInTheDocument();
+    expect(header.querySelector('svg')).toHaveAttribute('width', '24');
+  });
+
+  it('titles the cards with type-h3 and their sections with type-h4, in sentence case', () => {
+    renderWithRouter(<Profile />);
+
+    ['Informações do perfil', 'Conta'].forEach((name) => {
+      expect(screen.getByRole('heading', { level: 2, name })).toHaveClass('type-h3');
+    });
+    ['Dados pessoais', 'Endereço', 'Redes sociais'].forEach((name) => {
+      expect(screen.getByRole('heading', { level: 3, name })).toHaveClass('type-h4');
+    });
+  });
+
+  it('shows "Editar" as a DS secondary button', () => {
+    renderWithRouter(<Profile />);
+
+    const edit = screen.getByRole('button', { name: 'Editar' });
+    expect(edit).toHaveClass('btn', 'btn--secondary');
+    expect(edit).not.toHaveClass('btn--primary');
+  });
+
+  it('shows "Alterar foto" as a DS secondary button', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Profile />);
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+
+    expect(screen.getByRole('button', { name: 'Alterar foto' })).toHaveClass('btn', 'btn--secondary');
+  });
+
+  it('lays the read view out as a 1/2/3-column grid of sentence-case captions over body values', () => {
+    renderWithRouter(<Profile />);
+
+    const label = screen.getByText('Data de nascimento');
+    expect(label).toHaveClass('type-caption');
+    expect(screen.getByText('15/05/1990')).toHaveClass('type-body');
+    const labelStyle = cascadedStyle(label, viewportOf(1280));
+    expect(labelStyle['text-transform'] ?? 'none').toBe('none');
+    expect(labelStyle['letter-spacing'] ?? 'normal').toBe('normal');
+    expect(labelStyle.color).toBe('var(--text-secondary)');
+
+    const grid = label.parentElement.parentElement;
+    expect(cascadedStyle(grid, viewportOf(1280)).display).toBe('grid');
+    expect(trackCount(cascadedStyle(grid, viewportOf(375))['grid-template-columns'])).toBeLessThanOrEqual(1);
+    expect(trackCount(cascadedStyle(grid, viewportOf(768))['grid-template-columns'])).toBe(2);
+    expect(trackCount(cascadedStyle(grid, viewportOf(1280))['grid-template-columns'])).toBe(3);
+  });
+
+  it('separates the avatar row by whitespace, with no line', () => {
+    renderWithRouter(<Profile />);
+
+    const row = screen.getByText('João Silva').closest('.profile-avatar-row');
+    expect(cascadedStyle(row, viewportOf(1280))['border-bottom'] ?? 'none').toMatch(/^(none|0)$/);
   });
 
   // Tweak 3: Larger avatar
@@ -665,10 +740,14 @@ describe('Profile', () => {
   });
 
   // Tweak 6: Section completeness indicator
-  it('shows check icon when all personal fields are filled', () => {
+  it('marks complete and incomplete sections with DS tag badges', () => {
     renderWithRouter(<Profile />);
 
-    expect(screen.getByLabelText('Seção completa')).toBeInTheDocument();
+    expect(screen.getByText('Completo')).toHaveClass('badge', 'badge--tag', 'badge--success');
+    screen.getAllByText('Incompleto').forEach((badge) => {
+      expect(badge).toHaveClass('badge', 'badge--tag', 'badge--warning');
+    });
+    expect(screen.queryByLabelText('Seção completa')).not.toBeInTheDocument();
   });
 
   it('shows "Incompleto" when section has empty fields', () => {

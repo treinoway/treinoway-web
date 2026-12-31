@@ -21,16 +21,15 @@ const Terms = () => {
               <Scale size={32} strokeWidth={2} />
             </div>
             <div className="legal-hero-text">
-              <p className="legal-eyebrow">Termos e Condições de Uso</p>
-              <h1 className="legal-title">Termos e Condições de Uso da TeuFit</h1>
-              <p className="legal-last-updated">Última atualização: 30 de dezembro de 2026</p>
+              <h1 className="legal-title type-h1">Termos e Condições de Uso da TeuFit</h1>
+              <p className="legal-last-updated type-body">Última atualização: 30 de dezembro de 2026</p>
             </div>
           </div>
 
           <div className="legal-body">
 
             <section className="legal-section">
-              <h2 className="legal-section-title">1. Aceitação e quem somos</h2>
+              <h2 className="legal-section-title type-h2">1. Aceitação e quem somos</h2>
               <p>
                 Estes Termos e Condições de Uso (&ldquo;Termos&rdquo;) regulam o acesso e o uso da
                 plataforma <strong>TeuFit</strong>, incluindo o aplicativo e a versão web (em conjunto,
@@ -56,7 +55,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">2. Definições</h2>
+              <h2 className="legal-section-title type-h2">2. Definições</h2>
               <ul className="legal-list">
                 <li><strong>TeuFit / Plataforma:</strong> o software, aplicativo e serviços web descritos
                   nestes Termos;</li>
@@ -80,7 +79,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">3. Cadastro e conta</h2>
+              <h2 className="legal-section-title type-h2">3. Cadastro e conta</h2>
               <p>
                 Para criar uma conta na condição de <strong>personal trainer</strong>, você deve ter pelo
                 menos <strong>18 anos de idade</strong>: é o personal trainer quem contrata a Assinatura da
@@ -111,7 +110,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">4. O que a TeuFit é e o que não é</h2>
+              <h2 className="legal-section-title type-h2">4. O que a TeuFit é e o que não é</h2>
               <p>
                 A TeuFit é uma <strong>ferramenta de software</strong> que permite ao personal trainer
                 montar, organizar e acompanhar programas de treino, e ao aluno executar e registrar os
@@ -150,7 +149,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">5. Obrigações do personal trainer</h2>
+              <h2 className="legal-section-title type-h2">5. Obrigações do personal trainer</h2>
               <ul className="legal-list">
                 <li>
                   É o único responsável, técnica e profissionalmente, pela prescrição, adequação e
@@ -182,7 +181,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">6. Obrigações do aluno</h2>
+              <h2 className="legal-section-title type-h2">6. Obrigações do aluno</h2>
               <ul className="legal-list">
                 <li>Fornecer informações verdadeiras e completas no formulário de anamnese;</li>
                 <li>
@@ -202,7 +201,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">7. Saúde, risco físico e isenção de responsabilidade</h2>
+              <h2 className="legal-section-title type-h2">7. Saúde, risco físico e isenção de responsabilidade</h2>
               <p>
                 A prática de atividade física envolve <strong>risco inerente de lesão</strong>, incluindo
                 lesões musculares, articulares e, em casos raros, riscos cardiovasculares. Ao utilizar a
@@ -234,7 +233,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">8. Recursos de Inteligência Artificial</h2>
+              <h2 className="legal-section-title type-h2">8. Recursos de Inteligência Artificial</h2>
               <p>
                 A Plataforma oferece Recursos de IA que auxiliam o personal trainer na criação de
                 sugestões de treino, utilizando modelos de linguagem de terceiros. Esses recursos são{' '}
@@ -267,7 +266,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">9. Planos, pagamento e cobrança</h2>
+              <h2 className="legal-section-title type-h2">9. Planos, pagamento e cobrança</h2>
               <p>
                 A TeuFit oferece diferentes planos de Assinatura da Plataforma para personal trainers, com
                 recursos e limites que variam entre eles. Os valores vigentes de cada plano são os
@@ -317,7 +316,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">10. Cancelamento e reembolso</h2>
+              <h2 className="legal-section-title type-h2">10. Cancelamento e reembolso</h2>
               <p>
                 As regras de cancelamento da Assinatura da Plataforma, da garantia de 7 (sete) dias e de
                 reembolso estão na Seção 19.
@@ -331,7 +330,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">11. Conteúdo do usuário e propriedade intelectual</h2>
+              <h2 className="legal-section-title type-h2">11. Conteúdo do usuário e propriedade intelectual</h2>
               <p>
                 Você mantém a titularidade sobre o Conteúdo do Usuário que inserir na Plataforma (treinos
                 elaborados, anotações, fotos de progresso, entre outros). Ao inserir esse conteúdo, você
@@ -347,7 +346,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">12. Uso aceitável</h2>
+              <h2 className="legal-section-title type-h2">12. Uso aceitável</h2>
               <p>Ao usar a Plataforma, você concorda em não:</p>
               <ul className="legal-list">
                 <li>Se passar por outra pessoa ou fornecer informações falsas de identidade;</li>
@@ -371,7 +370,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">13. Suspensão e encerramento</h2>
+              <h2 className="legal-section-title type-h2">13. Suspensão e encerramento</h2>
               <p>
                 A TeuFit pode suspender ou encerrar contas que violem estes Termos, forneçam informações
                 falsas, pratiquem fraude, ou permaneçam inadimplentes após o prazo de tolerância previsto
@@ -386,7 +385,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">14. Disponibilidade e alterações do serviço</h2>
+              <h2 className="legal-section-title type-h2">14. Disponibilidade e alterações do serviço</h2>
               <p>
                 A TeuFit desenvolve a Plataforma de forma contínua: funcionalidades podem ser
                 <strong> adicionadas, alteradas ou removidas</strong> ao longo do tempo, à medida que o
@@ -402,7 +401,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">15. Limitação de responsabilidade</h2>
+              <h2 className="legal-section-title type-h2">15. Limitação de responsabilidade</h2>
               <p>
                 Nos limites permitidos pela legislação aplicável, a TeuFit não se responsabiliza por danos
                 indiretos, lucros cessantes, ou pelos resultados da execução de treinos prescritos por
@@ -419,7 +418,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">16. Privacidade</h2>
+              <h2 className="legal-section-title type-h2">16. Privacidade</h2>
               <p>
                 O tratamento de dados pessoais na Plataforma é regido pela nossa{' '}
                 <Link to="/privacy-policy" className="legal-contact-link">Política de Privacidade</Link>,
@@ -430,7 +429,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">17. Alterações destes Termos</h2>
+              <h2 className="legal-section-title type-h2">17. Alterações destes Termos</h2>
               <p>
                 Podemos atualizar estes Termos periodicamente para refletir mudanças no Serviço, na
                 legislação ou nas nossas práticas de negócio. A data da última revisão está indicada no
@@ -444,7 +443,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">18. Lei aplicável e foro</h2>
+              <h2 className="legal-section-title type-h2">18. Lei aplicável e foro</h2>
               <p>
                 Estes Termos são regidos pelas leis da República Federativa do Brasil, incluindo o Código
                 de Defesa do Consumidor, o Marco Civil da Internet (Lei 12.965/2014) e a LGPD (Lei
@@ -458,7 +457,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">19. Assinatura, cancelamento e reembolso</h2>
+              <h2 className="legal-section-title type-h2">19. Assinatura, cancelamento e reembolso</h2>
               <p>
                 Os planos pagos da Assinatura da Plataforma são renovados automaticamente a cada ciclo,
                 mensal ou anual, e podem ser cancelados a qualquer momento pelo personal trainer na tela
@@ -500,7 +499,7 @@ const Terms = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">20. Contato</h2>
+              <h2 className="legal-section-title type-h2">20. Contato</h2>
               <p>
                 Para dúvidas sobre estes Termos, entre em contato conosco:
               </p>

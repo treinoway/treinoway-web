@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar } from 'lucide-react';
+import { ArrowLeft, Calendar, Plus } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
@@ -112,9 +112,10 @@ const StudentProtocols = () => {
         <div className="page-header-actions">
           <Link
             to={`/trainer/protocols/new?studentId=${id}`}
-            className="btn-primary"
+            className="btn btn--primary"
           >
-            + Criar Rotina
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            Criar rotina
           </Link>
         </div>
       </div>
@@ -127,9 +128,9 @@ const StudentProtocols = () => {
           </p>
           <Link
             to={`/trainer/protocols/new?studentId=${id}`}
-            className="btn-primary"
+            className="btn btn--primary"
           >
-            Criar Rotina
+            Criar rotina
           </Link>
         </div>
       ) : (
@@ -189,14 +190,14 @@ const StudentProtocols = () => {
               <button
                 type="button"
                 onClick={confirmDialog.onConfirm}
-                className="btn-danger"
+                className="btn btn--danger"
               >
                 Confirmar
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDialog(null)}
-                className="btn-secondary"
+                className="btn btn--secondary"
               >
                 Cancelar
               </button>

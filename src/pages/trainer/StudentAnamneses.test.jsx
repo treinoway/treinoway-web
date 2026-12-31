@@ -1,7 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { selectOption } from '../../test-utils/selectOption';
-import { renderWithRoute } from '../../test/test-utils';
+import { renderWithRoute, screen, waitFor, within } from '../../test/test-utils';
 import StudentAnamneses from './StudentAnamneses';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
@@ -93,11 +92,29 @@ describe('StudentAnamneses', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/trainer/students/student-1');
   });
 
-  it('renders "+ Vincular Anamnese" button', async () => {
-    setup();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /vincular anamnese/i })).toBeInTheDocument(),
-    );
+  describe('page header', () => {
+    it('is the DS header: icon, "Anamneses do aluno" in H1 and the "Vincular anamnese" action', async () => {
+      setup();
+      const title = await screen.findByRole('heading', { level: 1, name: 'Anamneses do aluno' });
+      const header = title.closest('.ds-page-header');
+      expect(title).toHaveClass('type-h1');
+      expect(header).not.toBeNull();
+      const icon = title.parentElement.querySelector('svg.lucide-clipboard-list');
+      expect(icon).toHaveAttribute('width', '24');
+
+      const action = within(header).getByRole('button', { name: 'Vincular anamnese' });
+      expect(action).toHaveClass('btn', 'btn--primary');
+      expect(action.querySelector('svg.lucide-plus')).toBeInTheDocument();
+    });
+
+    it('keeps the back link on its own line above the header', async () => {
+      setup();
+      const title = await screen.findByRole('heading', { level: 1, name: 'Anamneses do aluno' });
+      const header = title.closest('.ds-page-header');
+      const back = screen.getByRole('button', { name: /voltar para o aluno/i });
+      expect(header).not.toContainElement(back);
+      expect(back.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 
   it('shows empty state when no anamneses linked', async () => {
@@ -105,6 +122,14 @@ describe('StudentAnamneses', () => {
     await waitFor(() =>
       expect(screen.getByText('Nenhuma anamnese vinculada')).toBeInTheDocument(),
     );
+  });
+
+  it('draws the empty state with the DS EmptyBlock', async () => {
+    setup();
+    const title = await screen.findByRole('heading', { name: 'Nenhuma anamnese vinculada' });
+    const block = title.closest('.empty-block');
+    expect(block).not.toBeNull();
+    expect(within(block).getByText('Vincule uma anamnese para que o aluno possa respondê-la.')).toBeInTheDocument();
   });
 
   it('renders linked anamnesis titles', async () => {
@@ -164,14 +189,39 @@ describe('StudentAnamneses', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/trainer/anamneses/anam-1');
   });
 
-  it('"Desvincular" opens confirm dialog', async () => {
+  it('"Desvincular" opens the DS confirm dialog', async () => {
     const user = userEvent.setup();
     setup({ anamneses: mockLinkedAnamneses });
     await openRowMenu(user);
     await user.click(screen.getByRole('button', { name: 'Desvincular' }));
-    expect(
-      screen.getByText(/desvincular a anamnese "anamnese de saúde"/i),
-    ).toBeInTheDocument();
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Desvincular a anamnese "Anamnese de Saúde"? Esta ação não pode ser desfeita.',
+    });
+    expect(within(dialog).getByRole('button', { name: 'Desvincular' })).toHaveClass('btn--danger');
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+  });
+
+  it('cancelling the confirm dialog closes it without unlinking', async () => {
+    const user = userEvent.setup();
+    setup({ anamneses: mockLinkedAnamneses });
+    await openRowMenu(user);
+    await user.click(screen.getByRole('button', { name: 'Desvincular' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(screen.getByText('Anamnese de Saúde')).toBeInTheDocument();
+  });
+
+  it('a failed unlink closes the dialog and shows the error once', async () => {
+    const user = userEvent.setup();
+    api.delete.mockRejectedValue({ userMessage: 'Não foi possível desvincular.' });
+    setup({ anamneses: mockLinkedAnamneses });
+    await openRowMenu(user);
+    await user.click(screen.getByRole('button', { name: 'Desvincular' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Desvincular' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(mockShowToast).toHaveBeenCalledTimes(1);
+    expect(mockShowToast).toHaveBeenCalledWith('Não foi possível desvincular.', 'error');
   });
 
   it('"Desvincular" confirmed calls api.delete and shows success toast', async () => {
@@ -193,13 +243,13 @@ describe('StudentAnamneses', () => {
     });
   });
 
-  it('opens link form when "+ Vincular Anamnese" is clicked', async () => {
+  it('opens link form when "Vincular anamnese" is clicked', async () => {
     const user = userEvent.setup();
     setup();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /\+ vincular anamnese/i })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: 'Vincular anamnese' })).toBeInTheDocument(),
     );
-    await user.click(screen.getByRole('button', { name: /\+ vincular anamnese/i }));
+    await user.click(screen.getByRole('button', { name: 'Vincular anamnese' }));
     await waitFor(() =>
       expect(screen.getByLabelText('Selecionar anamnese')).toBeInTheDocument(),
     );
@@ -212,9 +262,9 @@ describe('StudentAnamneses', () => {
       allAnamneses: [{ id: 'anam-1', title: 'Anamnese de Saúde', isGeneral: false }],
     });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /\+ vincular anamnese/i })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: 'Vincular anamnese' })).toBeInTheDocument(),
     );
-    await user.click(screen.getByRole('button', { name: /\+ vincular anamnese/i }));
+    await user.click(screen.getByRole('button', { name: 'Vincular anamnese' }));
     await waitFor(() =>
       expect(screen.getByLabelText('Selecionar anamnese')).toBeInTheDocument(),
     );
@@ -240,9 +290,9 @@ describe('StudentAnamneses', () => {
       allAnamneses: [{ id: 'anam-1', title: 'Anamnese de Saúde', isGeneral: false }],
     });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /\+ vincular anamnese/i })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: 'Vincular anamnese' })).toBeInTheDocument(),
     );
-    await user.click(screen.getByRole('button', { name: /\+ vincular anamnese/i }));
+    await user.click(screen.getByRole('button', { name: 'Vincular anamnese' }));
     await selectOption(user, await screen.findByLabelText('Selecionar anamnese'), 'anam-1');
     await user.click(screen.getByRole('button', { name: 'Vincular' }));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
@@ -254,9 +304,9 @@ describe('StudentAnamneses', () => {
     const user = userEvent.setup();
     setup();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /\+ vincular anamnese/i })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: 'Vincular anamnese' })).toBeInTheDocument(),
     );
-    await user.click(screen.getByRole('button', { name: /\+ vincular anamnese/i }));
+    await user.click(screen.getByRole('button', { name: 'Vincular anamnese' }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument(),
     );

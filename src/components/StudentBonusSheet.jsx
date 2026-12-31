@@ -101,7 +101,7 @@ const StudentBonusSheet = ({ student, onAward, onClose, disabled = false }) => {
                 max="10000"
               />
               {customError && <span className="form-error">{customError}</span>}
-              <button type="submit" className="btn-primary" disabled={disabled || !customValue} style={{ marginTop: 'var(--spacing-sm)' }}>
+              <button type="submit" className="btn btn--primary" disabled={disabled || !customValue} style={{ marginTop: 'var(--spacing-sm)' }}>
                 Conceder
               </button>
             </form>

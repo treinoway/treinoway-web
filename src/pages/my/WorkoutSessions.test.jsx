@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/test-utils';
+import { cascadedStyle, viewportOf } from '../../test/responsive/cascade';
 import WorkoutSessions from './WorkoutSessions';
 import api from '../../api/axios';
 
@@ -67,7 +68,46 @@ describe('WorkoutSessions', () => {
     renderWithRouter(<WorkoutSessions />);
 
     await waitFor(() => {
-      expect(screen.getByText('Histórico de Treinos')).toBeInTheDocument();
+      expect(screen.getByText('Histórico de treinos')).toBeInTheDocument();
+    });
+  });
+
+  it('uses the DS page header with the title in type-h1', async () => {
+    api.get.mockResolvedValue({ data: mockPaginatedResponse });
+    renderWithRouter(<WorkoutSessions />);
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Histórico de treinos' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).toBeInTheDocument();
+  });
+
+  it('filters by status with a DS Segmented', async () => {
+    const user = userEvent.setup();
+    api.get.mockResolvedValue({ data: mockPaginatedResponse });
+
+    renderWithRouter(<WorkoutSessions />);
+
+    const completed = await screen.findByRole('tab', { name: 'Concluídos' });
+    expect(completed.closest('[role="tablist"]')).toHaveClass('segmented');
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Todos', 'Em andamento', 'Concluídos', 'Abandonados']);
+    expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(completed);
+
+    expect(await screen.findByRole('tab', { name: 'Concluídos' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it.each([375, 1280])('fills the width with left-aligned session cards at %ipx', async (width) => {
+    api.get.mockResolvedValue({ data: mockPaginatedResponse });
+
+    renderWithRouter(<WorkoutSessions />);
+
+    const cards = [await screen.findByRole('button', { name: /Peito e Tríceps/ }), screen.getByRole('button', { name: /Costas e Bíceps/ })];
+    cards.forEach((card) => {
+      const style = cascadedStyle(card, viewportOf(width));
+      expect(style.width).toBe('100%');
+      expect(style['text-align']).toMatch(/^(left|start)$/);
     });
   });
 

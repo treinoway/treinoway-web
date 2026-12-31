@@ -126,7 +126,7 @@ describe('Layout billing', () => {
       renderLayout('/nutritionist/patients');
 
       expect(screen.queryByRole('link', { name: 'Assinatura' })).not.toBeInTheDocument();
-      expect(within(sidebar()).getByRole('link', { name: 'Meus Pacientes' })).toBeInTheDocument();
+      expect(within(sidebar()).getByRole('link', { name: 'Meus pacientes' })).toBeInTheDocument();
     });
   });
 

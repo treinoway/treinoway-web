@@ -53,7 +53,6 @@ import AnamnesisResponseDetail from './pages/trainer/AnamnesisResponseDetail';
 import TrainerAnamnesisFill from './pages/trainer/TrainerAnamnesisFill';
 import AiAssistant from './pages/trainer/AiAssistant';
 import RoutineBuilder from './pages/trainer/RoutineBuilder';
-import StudentPoints from './pages/trainer/StudentPoints';
 import Challenges from './pages/trainer/Challenges';
 import ChallengeDetail from './pages/trainer/ChallengeDetail';
 import SessionDetail from './pages/trainer/SessionDetail';
@@ -581,16 +580,7 @@ function App() {
           <Route path="/my/ranking" element={<Navigate to="/my/challenges" replace />} />
           <Route path="/my/points" element={<Navigate to="/my/challenges" replace />} />
 
-          <Route
-            path="/trainer/students/:studentId/points"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <StudentPoints />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/trainer/students/:studentId/points" element={<Navigate to="/trainer/challenges" replace />} />
           <Route
             path="/trainer/challenges"
             element={

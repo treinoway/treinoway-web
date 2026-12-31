@@ -57,6 +57,15 @@ describe('Trainers', () => {
     });
   });
 
+  it('uses the DS page header with the title in type-h1', async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderWithRouter(<Trainers />);
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Treinadores' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).toBeInTheDocument();
+  });
+
   it('shows empty state when no trainers exist', async () => {
     api.get.mockResolvedValue({ data: [] });
 

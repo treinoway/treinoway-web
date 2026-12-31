@@ -69,7 +69,7 @@ describe('TrainerProfileSection', () => {
     resolveProfile({ data: mockTrainerData });
 
     await waitFor(() => {
-      expect(screen.getByText('Informações do Treinador')).toBeInTheDocument();
+      expect(screen.getByText('Informações do treinador')).toBeInTheDocument();
     });
   });
 
@@ -77,35 +77,48 @@ describe('TrainerProfileSection', () => {
     renderWithRouter(<TrainerProfileSection />);
 
     await waitFor(() => {
-      const badge = screen.getByText('Híbrido');
-      expect(badge).toBeInTheDocument();
-      expect(badge.className).toContain('badge');
+      expect(screen.getByText('Híbrido')).toBeInTheDocument();
     });
   });
 
-  it('renders online mode as badge-blue', async () => {
-    api.get.mockResolvedValue({
-      data: { ...mockTrainerData, serviceMode: 'online' },
-    });
+  it.each([
+    ['online', 'Online'],
+    ['in_person', 'Presencial'],
+    ['hybrid', 'Híbrido'],
+  ])('renders the %s mode as a DS brand tag', async (serviceMode, label) => {
+    api.get.mockResolvedValue({ data: { ...mockTrainerData, serviceMode } });
 
     renderWithRouter(<TrainerProfileSection />);
 
-    await waitFor(() => {
-      const badge = screen.getByText('Online');
-      expect(badge.className).toContain('badge-blue');
-    });
+    expect(await screen.findByText(label)).toHaveClass('badge', 'badge--tag', 'badge--brand');
   });
 
-  it('renders in_person mode as badge-green', async () => {
-    api.get.mockResolvedValue({
-      data: { ...mockTrainerData, serviceMode: 'in_person' },
-    });
-
+  it('titles the card with type-h3 and the section with type-h4', async () => {
     renderWithRouter(<TrainerProfileSection />);
 
-    await waitFor(() => {
-      const badge = screen.getByText('Presencial');
-      expect(badge.className).toContain('badge-green');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Informações do treinador' })).toHaveClass('type-h3');
+    expect(screen.getByRole('heading', { level: 3, name: 'Redes sociais e contato' })).toHaveClass('type-h4');
+  });
+
+  it('shows the saved WhatsApp formatted in view mode', async () => {
+    renderWithRouter(<TrainerProfileSection />);
+
+    expect(await screen.findByText('(11) 99999-9999')).toBeInTheDocument();
+    expect(screen.queryByText('+5511999999999')).not.toBeInTheDocument();
+  });
+
+  it('labels every form field with the DS field markup', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TrainerProfileSection />);
+    await openEditForm(user);
+
+    expect(screen.getByLabelText(/^modo de atendimento$/i)).toHaveAttribute('role', 'combobox');
+    [['Instagram', '@trainer'], ['Facebook', 'trainer.fb'], ['WhatsApp', '(11) 99999-9999']].forEach(([label, value]) => {
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveValue(value);
+      expect(input).toHaveClass('input');
+      expect(input.closest('.field')).toBeInTheDocument();
+      expect(screen.getByText(label)).toHaveClass('field-label');
     });
   });
 
@@ -113,7 +126,7 @@ describe('TrainerProfileSection', () => {
     renderWithRouter(<TrainerProfileSection />);
 
     await waitFor(() => {
-      expect(screen.getByText('Informações do Treinador')).toBeInTheDocument();
+      expect(screen.getByText('Informações do treinador')).toBeInTheDocument();
     });
 
     expect(screen.queryByText('Perfil do Treinador')).not.toBeInTheDocument();
@@ -136,7 +149,7 @@ describe('TrainerProfileSection', () => {
     renderWithRouter(<TrainerProfileSection />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /^editar$/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^editar$/i })).toHaveClass('btn', 'btn--secondary');
     });
   });
 
@@ -244,23 +257,22 @@ describe('TrainerProfileSection', () => {
     });
   });
 
-  it('renders social media under "Redes Sociais e Contato" sub-section', async () => {
+  it('renders social media under "Redes sociais e contato" sub-section', async () => {
     renderWithRouter(<TrainerProfileSection />);
 
     await waitFor(() => {
-      expect(screen.getByText('Redes Sociais e Contato')).toBeInTheDocument();
+      expect(screen.getByText('Redes sociais e contato')).toBeInTheDocument();
     });
 
     expect(screen.getByText('@trainer')).toBeInTheDocument();
     expect(screen.getByText('trainer.fb')).toBeInTheDocument();
   });
 
-  it('shows check icon when all social fields are filled', async () => {
+  it('shows the "Completo" DS tag when all social fields are filled', async () => {
     renderWithRouter(<TrainerProfileSection />);
 
-    await waitFor(() => {
-      expect(screen.getByLabelText('Seção completa')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Completo')).toHaveClass('badge', 'badge--tag', 'badge--success');
+    expect(screen.queryByLabelText('Seção completa')).not.toBeInTheDocument();
   });
 
   it('shows "Incompleto" when social fields are partially empty', async () => {
@@ -274,7 +286,7 @@ describe('TrainerProfileSection', () => {
     renderWithRouter(<TrainerProfileSection />);
 
     await waitFor(() => {
-      expect(screen.getByText('Incompleto')).toBeInTheDocument();
+      expect(screen.getByText('Incompleto')).toHaveClass('badge', 'badge--tag', 'badge--warning');
     });
   });
 

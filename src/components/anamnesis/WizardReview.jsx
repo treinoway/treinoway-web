@@ -21,7 +21,7 @@ const ReviewItem = ({ item, onEdit }) => {
       </div>
       <button
         type="button"
-        className="btn-secondary btn-sm"
+        className="btn btn--secondary"
         onClick={() => onEdit(item.stepIndex)}
         aria-label={`${hasPending ? 'Corrigir' : 'Editar'} ${item.title}`}
       >

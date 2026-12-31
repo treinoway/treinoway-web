@@ -11,8 +11,8 @@ describe('DayGoalTiles', () => {
     render(<DayGoalTiles totals={nutrients(400, 25, 80, 4, 30)} goals={GOALS} />);
     expect(screen.getAllByRole('progressbar')).toHaveLength(5);
     expect(screen.getByText('mínimo de 25 g')).toBeInTheDocument();
-    expect(screen.getByText(/ABAIXO\s+−15,0\s+g/)).toBeInTheDocument();
-    expect(screen.getAllByText('NA META')).toHaveLength(4);
+    expect(screen.getByText(/Abaixo\s+−15,0\s+g/)).toBeInTheDocument();
+    expect(screen.getAllByText('Na meta')).toHaveLength(4);
   });
 
   it('shows the share of the energy goal, g/kg for protein and the VET share for carbs and fat', () => {

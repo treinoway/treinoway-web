@@ -88,7 +88,7 @@ const TrainerProfile = () => {
         <div className="card-header">
           <h2 className="card-title">Informações do Treinador</h2>
           {!editing && (
-            <button onClick={() => setEditing(true)} className="btn-primary">
+            <button onClick={() => setEditing(true)} className="btn btn--primary">
               Editar
             </button>
           )}
@@ -142,10 +142,10 @@ const TrainerProfile = () => {
             </div>
 
             <div className="btn-group">
-              <button type="submit" disabled={loading} className="btn-primary">
+              <button type="submit" disabled={loading} className="btn btn--primary">
                 {loading ? 'Salvando...' : 'Salvar'}
               </button>
-              <button type="button" onClick={() => setEditing(false)} className="btn-secondary">
+              <button type="button" onClick={() => setEditing(false)} className="btn btn--secondary">
                 Cancelar
               </button>
             </div>

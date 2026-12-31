@@ -4,7 +4,7 @@ import { formatFlexible, formatInteger } from '../../utils/nutritionFormat';
 // One KPI tile: eyebrow label, big value and a supporting line.
 const KpiTile = ({ label, value, support, brand = false }) => (
   <div className="nutri-kpi">
-    <span className="nutri-eyebrow">{label}</span>
+    <span className="nutri-eyebrow type-overline">{label}</span>
     <span className={`nutri-kpi__value${brand ? ' nutri-kpi__value--brand' : ''}`}>{value}</span>
     {support && <span className="nutri-kpi__support">{support}</span>}
   </div>

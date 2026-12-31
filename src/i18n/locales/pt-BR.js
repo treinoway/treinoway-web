@@ -2008,8 +2008,8 @@ const ptBR = {
   },
 
   controlTower: {
-    title: "Tua semana em foco",
-    loadingAria: "Carregando tua semana em foco",
+    title: "Sua semana em foco",
+    loadingAria: "Carregando sua semana em foco",
     updatedPrefix: "atualizado {timestamp}",
     retryButton: "Atualizar",
     retryFallback: "Não foi possível atualizar.",
@@ -2506,7 +2506,7 @@ const ptBR = {
     },
   },
   trainerNav: {
-    consistencyRanking: "Ranking de Constância",
+    consistencyRanking: "Ranking de constância",
     challenges: "Campeonatos",
   },
   adminNav: {

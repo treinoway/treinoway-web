@@ -104,7 +104,7 @@ const ActivitiesCard = ({ activities, weightKg, trainerName, onChange }) => {
   return (
     <section className="activities-card" aria-label="Atividades por MET">
       <div className="activities-card__header">
-        <p className="activities-card__title">Atividades físicas · METs</p>
+        <p className="activities-card__title type-overline">Atividades físicas · METs</p>
         {hasTrainingActivity && (
           <span className="prescription-badge">{trainerName ? `Do treino do ${trainerName} no TeuFit` : 'Do treino no TeuFit'}</span>
         )}

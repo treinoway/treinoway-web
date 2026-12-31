@@ -1,6 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRoute } from '../../test/test-utils';
+import { renderWithRoute, screen, waitFor, within } from '../../test/test-utils';
 import WorkoutSession from './WorkoutSession';
 import api from '../../api/axios';
 
@@ -112,6 +111,56 @@ describe('WorkoutSession', () => {
     });
   });
 
+  it('shows the title in the DS page header, outside the card, with the status Badge', async () => {
+    api.get.mockResolvedValue({ data: mockSession });
+
+    renderSession();
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Peito e Tríceps' });
+    const header = title.closest('.ds-page-header');
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.card')).toBeNull();
+    expect(header).not.toBeNull();
+    expect(within(header).getByText('Em andamento')).toHaveClass('badge', 'badge--status', 'badge--brand');
+  });
+
+  it('shows the duration of a finished session as a label over value pair', async () => {
+    api.get.mockResolvedValue({ data: mockCompletedSession });
+
+    renderSession();
+
+    const label = (await screen.findAllByRole('term')).find((term) => term.textContent === 'Duração');
+    expect(label.nextElementSibling).toHaveTextContent('60min');
+  });
+
+  it('tags only the completed exercise with a "Concluído" success Badge beside its name', async () => {
+    api.get.mockResolvedValue({ data: mockSession });
+
+    renderSession();
+
+    const tag = await screen.findByText('Concluído');
+    expect(tag).toHaveClass('badge', 'badge--tag', 'badge--success');
+    const nameRow = tag.parentElement;
+    expect(nameRow).toHaveTextContent('Crucifixo');
+    expect(nameRow).not.toHaveTextContent('Série 1');
+    expect(nameRow).not.toHaveTextContent('Supino Reto');
+  });
+
+  it('adds the "Concluído" tag when an exercise is completed and drops it when undone', async () => {
+    const user = userEvent.setup();
+    const pendingLog = mockExerciseLogs[0];
+    api.get.mockResolvedValue({ data: { ...mockSession, exerciseLogs: [pendingLog] } });
+    api.patch.mockResolvedValueOnce({ data: { ...pendingLog, status: 'completed' } });
+    api.patch.mockResolvedValueOnce({ data: pendingLog });
+
+    renderSession();
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar exercício como concluído' }));
+    expect(await screen.findByText('Concluído')).toHaveClass('badge--success');
+    await user.click(screen.getByRole('button', { name: 'Desfazer status do exercício' }));
+    await waitFor(() => expect(screen.queryByText('Concluído')).not.toBeInTheDocument());
+  });
+
   it('renders exercise names from exercise logs', async () => {
     api.get.mockResolvedValue({ data: mockSession });
 
@@ -129,7 +178,7 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getByText('Finalizar Treino')).toBeInTheDocument();
+      expect(screen.getByText('Finalizar treino')).toBeInTheDocument();
       expect(screen.getByText('Abandonar')).toBeInTheDocument();
     });
   });
@@ -140,7 +189,7 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.queryByText('Finalizar Treino')).not.toBeInTheDocument();
+      expect(screen.queryByText('Finalizar treino')).not.toBeInTheDocument();
     });
   });
 
@@ -162,10 +211,10 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getByText('Finalizar Treino')).toBeInTheDocument();
+      expect(screen.getByText('Finalizar treino')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText('Finalizar Treino'));
+    await user.click(screen.getByText('Finalizar treino'));
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
@@ -207,28 +256,28 @@ describe('WorkoutSession', () => {
     });
   });
 
-  it('shows Adicionar Série button for exercises in an active session', async () => {
+  it('shows Adicionar série button for exercises in an active session', async () => {
     api.get.mockResolvedValue({ data: mockSession });
 
     renderSession();
 
     await waitFor(() => {
-      const addButtons = screen.getAllByText('Adicionar Série');
+      const addButtons = screen.getAllByText('Adicionar série');
       expect(addButtons.length).toBeGreaterThan(0);
     });
   });
 
-  it('shows set log form when Adicionar Série is clicked', async () => {
+  it('shows set log form when Adicionar série is clicked', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({ data: mockSession });
 
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getAllByText('Adicionar Série')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Adicionar série')[0]).toBeInTheDocument();
     });
 
-    await user.click(screen.getAllByText('Adicionar Série')[0]);
+    await user.click(screen.getAllByText('Adicionar série')[0]);
 
     await waitFor(() => {
       expect(screen.getAllByLabelText(/Série \*/i)[0]).toBeInTheDocument();

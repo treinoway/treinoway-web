@@ -20,7 +20,7 @@ BoardText.propTypes = {
 const ReadOnlyBoard = () => (
   <div className="canvas-empty-board">
     <BoardText
-      eyebrow="SOMENTE LEITURA"
+      eyebrow="Somente leitura"
       title="Esta anamnese geral não pode ser editada"
       description="Use “Copiar para minha coleção” para criar uma versão editável."
     />
@@ -30,7 +30,7 @@ const ReadOnlyBoard = () => (
 const NoSectionBoard = ({ sectionTitle, saving, onTitleChange, onSubmit }) => (
   <div className="canvas-empty-board">
     <BoardText
-      eyebrow="PASSO 1 DE 3"
+      eyebrow="Passo 1 de 3"
       title="Crie sua primeira seção"
       description="Seções organizam perguntas por tema — histórico, treino, lesões."
     />
@@ -56,7 +56,7 @@ const NoSectionBoard = ({ sectionTitle, saving, onTitleChange, onSubmit }) => (
 const NoQuestionBoard = ({ section, onAddQuestion }) => (
   <div className="canvas-empty-board">
     <BoardText
-      eyebrow={section ? section.title.toUpperCase() : ''}
+      eyebrow={section ? section.title : ''}
       title="Adicione a primeira pergunta"
       description="Escolha um tipo à direita ou use um preset abaixo."
     />

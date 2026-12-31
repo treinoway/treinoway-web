@@ -21,16 +21,15 @@ const AccountDeletion = () => {
               <UserX size={32} strokeWidth={2} />
             </div>
             <div className="legal-hero-text">
-              <p className="legal-eyebrow">Exclusão de Conta</p>
-              <h1 className="legal-title">Exclusão de conta na TeuFit</h1>
-              <p className="legal-last-updated">Última atualização: 24 de setembro de 2026</p>
+              <h1 className="legal-title type-h1">Exclusão de conta na TeuFit</h1>
+              <p className="legal-last-updated type-body">Última atualização: 24 de setembro de 2026</p>
             </div>
           </div>
 
           <div className="legal-body">
 
             <section className="legal-section">
-              <h2 className="legal-section-title">1. Sobre este aplicativo</h2>
+              <h2 className="legal-section-title type-h2">1. Sobre este aplicativo</h2>
               <p>
                 Esta página permite solicitar a exclusão da sua conta e dos dados pessoais
                 associados ao aplicativo <strong>TeuFit</strong> (identificador de pacote{' '}
@@ -40,7 +39,7 @@ const AccountDeletion = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">2. Como solicitar a exclusão</h2>
+              <h2 className="legal-section-title type-h2">2. Como solicitar a exclusão</h2>
               <p>
                 Você pode solicitar a exclusão da sua conta TeuFit por qualquer um dos caminhos
                 abaixo, de forma gratuita.
@@ -48,16 +47,16 @@ const AccountDeletion = () => {
 
               <div className="legal-action-grid">
                 <div className="legal-action-card">
-                  <h3 className="legal-action-card-title">Pelo aplicativo</h3>
+                  <h3 className="legal-action-card-title type-h4">Pelo aplicativo</h3>
                   <p>
                     Acesse <strong>Perfil → Segurança → Excluir conta</strong> dentro do
                     aplicativo TeuFit. A exclusão é processada imediatamente após a confirmação.
                   </p>
                 </div>
 
-                <div className="legal-action-card legal-action-card--primary">
-                  <p className="legal-action-card-eyebrow">Sem acesso ao aplicativo</p>
-                  <h3 className="legal-action-card-title">Por e-mail</h3>
+                <div className="legal-action-card">
+                  <p className="legal-action-card-eyebrow type-overline">Sem acesso ao aplicativo</p>
+                  <h3 className="legal-action-card-title type-h4">Por e-mail</h3>
                   <p>
                     Envie uma mensagem para{' '}
                     <a
@@ -74,7 +73,7 @@ const AccountDeletion = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">3. Dados excluídos</h2>
+              <h2 className="legal-section-title type-h2">3. Dados excluídos</h2>
               <p>Ao confirmar a exclusão da sua conta, removemos:</p>
               <ul className="legal-list">
                 <li>
@@ -88,7 +87,7 @@ const AccountDeletion = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">4. Retenção de dados após a exclusão</h2>
+              <h2 className="legal-section-title type-h2">4. Retenção de dados após a exclusão</h2>
               <p>
                 Os dados listados na Seção 3 são eliminados ou anonimizados em até{' '}
                 <strong>90 dias</strong> a partir da confirmação da exclusão. Duas exceções se
@@ -111,7 +110,7 @@ const AccountDeletion = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">5. Importante</h2>
+              <h2 className="legal-section-title type-h2">5. Importante</h2>
               <p>
                 A exclusão de conta é <strong>irreversível</strong>. Caso deseje retomar o uso da
                 plataforma após a exclusão, será necessário criar uma nova conta.

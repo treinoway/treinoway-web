@@ -34,8 +34,8 @@ describe('anamnesisEditor utils', () => {
   });
 
   it('builds the type eyebrow with the required marker', () => {
-    expect(buildTypeEyebrow({ type: 'numeric', required: false })).toBe('NUMÉRICO');
-    expect(buildTypeEyebrow({ type: 'numeric', required: true })).toBe('NUMÉRICO · OBRIGATÓRIA');
+    expect(buildTypeEyebrow({ type: 'numeric', required: false })).toBe('Numérico');
+    expect(buildTypeEyebrow({ type: 'numeric', required: true })).toBe('Numérico · Obrigatória');
   });
 
   it('detects only the student-links conflict', () => {

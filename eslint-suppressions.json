@@ -750,7 +750,7 @@
   },
   "src/components/TrainerProfileSection.jsx": {
     "local/function-header-comment": {
-      "count": 3
+      "count": 1
     }
   },
   "src/components/TrainingMetaRow.jsx": {
@@ -776,11 +776,6 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 1
-    }
-  },
-  "src/components/WelcomeHero.jsx": {
-    "local/function-header-comment": {
       "count": 1
     }
   },
@@ -885,11 +880,6 @@
     }
   },
   "src/components/anamnesis/AssignWorkspace.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
-  "src/components/anamnesis/PresenceGate.jsx": {
     "local/function-header-comment": {
       "count": 2
     }
@@ -1825,7 +1815,7 @@
       "count": 3
     },
     "local/no-comments-in-function": {
-      "count": 13
+      "count": 11
     }
   },
   "src/pages/ForgotPassword.jsx": {
@@ -1872,7 +1862,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 32
+      "count": 29
     }
   },
   "src/pages/Signup.test.jsx": {
@@ -2220,11 +2210,6 @@
       "count": 9
     }
   },
-  "src/pages/trainer/StudentPoints.jsx": {
-    "local/function-header-comment": {
-      "count": 1
-    }
-  },
   "src/pages/trainer/StudentProtocols.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -2240,7 +2225,7 @@
   },
   "src/pages/trainer/Students.jsx": {
     "local/function-header-comment": {
-      "count": 8
+      "count": 7
     },
     "local/no-comments-in-function": {
       "count": 5

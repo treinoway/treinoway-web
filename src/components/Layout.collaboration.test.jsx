@@ -182,19 +182,19 @@ describe('Layout — collaborations', () => {
       renderLayout('/trainer/anamneses');
 
       const nav = within(sidebar());
-      expect(nav.getByRole('link', { name: 'Meus Alunos' })).toBeInTheDocument();
+      expect(nav.getByRole('link', { name: 'Meus alunos' })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: 'Anamneses' })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: /Financeiro/ })).toBeInTheDocument();
-      ['Campeonatos', 'iArnold', 'Rotinas', 'Treinos únicos', 'Exercícios', 'Técnicas avançadas', 'Colaboradores', 'Assinatura', 'Meus Pacientes']
+      ['Campeonatos', 'iArnold', 'Rotinas', 'Treinos únicos', 'Exercícios', 'Técnicas avançadas', 'Colaboradores', 'Assinatura', 'Meus pacientes']
         .forEach((name) => expect(nav.queryByRole('link', { name })).not.toBeInTheDocument());
     });
 
-    it('drops "Meus Alunos" from the mobile bottom navigation when students is none', () => {
+    it('drops "Meus alunos" from the mobile bottom navigation when students is none', () => {
       mockUseCollaboration.mockReturnValue(actingAs(makeCollaboration({ permissions: makePermissions({ finance: 'view' }) })));
       renderLayout('/financeiro');
 
       const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
-      expect(within(bottomNav).queryByRole('link', { name: 'Meus Alunos' })).not.toBeInTheDocument();
+      expect(within(bottomNav).queryByRole('link', { name: 'Meus alunos' })).not.toBeInTheDocument();
       expect(within(bottomNav).queryByRole('button', { name: 'Biblioteca' })).not.toBeInTheDocument();
     });
 
@@ -207,27 +207,27 @@ describe('Layout — collaborations', () => {
       expect(nav.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/colaboradores');
     });
 
-    it('hides "Ranking de Constância" while acting without challenges access', () => {
+    it('hides "Ranking de constância" while acting without challenges access', () => {
       mockUseCollaboration.mockReturnValue(actingAs(ANA));
       renderLayout('/trainer/students');
 
-      expect(within(sidebar()).queryByRole('link', { name: 'Ranking de Constância' })).not.toBeInTheDocument();
+      expect(within(sidebar()).queryByRole('link', { name: 'Ranking de constância' })).not.toBeInTheDocument();
     });
 
-    it('shows "Ranking de Constância" while acting with challenges: view', () => {
+    it('shows "Ranking de constância" while acting with challenges: view', () => {
       mockUseCollaboration.mockReturnValue(actingAs(makeCollaboration({ permissions: makePermissions({ challenges: 'view' }) })));
       renderLayout('/trainer/challenges');
 
       const nav = within(sidebar());
-      expect(nav.getByRole('link', { name: 'Ranking de Constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
+      expect(nav.getByRole('link', { name: 'Ranking de constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
       expect(nav.getByRole('link', { name: 'Campeonatos' })).toBeInTheDocument();
     });
 
-    it('shows "Ranking de Constância" to a non-admin trainer on the own profile', () => {
+    it('shows "Ranking de constância" to a non-admin trainer on the own profile', () => {
       mockUseCollaboration.mockReturnValue(notActing());
       renderLayout('/');
 
-      expect(within(sidebar()).getByRole('link', { name: 'Ranking de Constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
+      expect(within(sidebar()).getByRole('link', { name: 'Ranking de constância' })).toHaveAttribute('href', '/trainer/consistency-ranking');
     });
   });
 });

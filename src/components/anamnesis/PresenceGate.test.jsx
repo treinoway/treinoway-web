@@ -19,6 +19,14 @@ describe('PresenceGate', () => {
     expect(screen.getByText(/Maria precisa confirmar as respostas pelo app/)).toBeInTheDocument();
   });
 
+  it('puts the title in the DS page header, as H1, outside the card', () => {
+    renderGate();
+    const title = screen.getByRole('heading', { level: 1, name: 'Preencher com o aluno' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).not.toBeNull();
+    expect(title.closest('.card')).toBeNull();
+  });
+
   it('keeps "Começar" disabled until the checkbox is ticked and never starts before', async () => {
     const { user, onStart } = renderGate();
     const start = screen.getByRole('button', { name: 'Começar' });

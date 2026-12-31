@@ -5,6 +5,7 @@ import Dashboard from './Dashboard';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api from '../api/axios';
+import { cascadedStyle, viewportOf } from '../test/responsive/cascade';
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
@@ -102,6 +103,20 @@ const findPhoneBanner = async () => {
 // The banner's call-to-action that leads to the profile.
 const getBannerAction = (banner) => within(banner).getByText(/telefone|perfil/i, { selector: 'button, a' });
 
+// Vertical gaps the stylesheet leaves after the banner: its own or a wrapper's bottom margin, or the gap of a stack around it.
+const gapsAfter = (banner, viewport) => {
+  const gaps = [];
+  for (let node = banner; node && node !== document.body; node = node.parentElement) {
+    gaps.push(cascadedStyle(node, viewport)['margin-bottom']);
+    if (node.nextElementSibling) {
+      const parentStyle = cascadedStyle(node.parentElement, viewport);
+      gaps.push(parentStyle['row-gap'] ?? parentStyle.gap);
+      break;
+    }
+  }
+  return gaps;
+};
+
 // Reads a value as an epoch timestamp (number, numeric string or ISO date), or null.
 const toTimestamp = (value) => {
   if (typeof value === 'number') return value;
@@ -159,6 +174,23 @@ describe('Dashboard — banner asking a trainer for the phone (criterion 11)', (
     expect(banner).toHaveClass('ds-banner');
     expect(getBannerAction(banner)).toHaveClass('btn--secondary');
     expect(within(banner).getByRole('button', { name: 'Fechar aviso' })).toBeInTheDocument();
+  });
+
+  it.each([375, 1280])('leaves --spacing-xl between the banner and the next block at %ipx', async (width) => {
+    setupUser();
+    renderDashboard();
+
+    expect(gapsAfter(await findPhoneBanner(), viewportOf(width))).toContain('var(--spacing-xl)');
+  });
+
+  it('drops the action to its own line below the text on a phone and keeps it inline from 768px', async () => {
+    setupUser();
+    renderDashboard();
+
+    const actions = getBannerAction(await findPhoneBanner()).closest('.ds-banner__actions');
+    expect(actions).toBeInTheDocument();
+    expect(cascadedStyle(actions, viewportOf(375))).toMatchObject({ order: '1', 'flex-basis': '100%' });
+    expect(cascadedStyle(actions, viewportOf(768))).toMatchObject({ order: '0', 'flex-basis': 'auto' });
   });
 
   it('takes the trainer to the profile from the banner action', async () => {

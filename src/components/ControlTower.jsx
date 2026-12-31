@@ -1,8 +1,7 @@
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { Radar, Wallet, Activity, CircleCheck, Users } from 'lucide-react';
+import { Radar, Wallet, Activity, CircleCheck, Users, TrendingDown, TrendingUp } from 'lucide-react';
 import ControlTile from './ControlTile';
-import StatDisplay from './StatDisplay';
 import { formatCurrencyBRL, formatCurrencyCompactBRL } from '../utils/currencyFormat';
 import formatRelativeTime from '../utils/relativeTime';
 import { t } from '../i18n';
@@ -22,7 +21,7 @@ const isFinanceStale = (generatedAt) => {
 // Accepts either a number or a numeric string (the real contract sends
 // adherenceMonthPct as a string, e.g. "78.50") — Number() coerces both.
 const formatAdherencePct = (pct) =>
-  Number(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  `${Number(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 const formatAdherenceDeltaPp = (deltaPp) => {
   if (deltaPp === null || deltaPp === undefined) return null;
@@ -42,8 +41,8 @@ const formatPrCount = (count) => (count === 1 ? t('controlTower.pulse.weekPr.cou
 
 const ControlBand = ({ icon: Icon, label, className, children }) => (
   <div className={`control-band${className ? ` ${className}` : ''}`} aria-live="polite">
-    <div className="control-band-overline">
-      <Icon size={14} strokeWidth={2} aria-hidden="true" />
+    <div className="control-band-overline type-overline">
+      <Icon size={16} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </div>
     <div className="control-band-tiles">{children}</div>
@@ -59,8 +58,8 @@ ControlBand.propTypes = {
 
 const ControlBandCalm = ({ icon: Icon, label, message }) => (
   <div className="control-band" aria-live="polite">
-    <div className="control-band-overline">
-      <Icon size={14} strokeWidth={2} aria-hidden="true" />
+    <div className="control-band-overline type-overline">
+      <Icon size={16} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </div>
     <div className="control-band-calm">
@@ -172,9 +171,7 @@ const FinanceiroBand = ({ finance, generatedAt, onRetry }) => {
         label={t('controlTower.finance.monthReceived')}
         value={formatCurrencyCompactBRL(finance.monthReceived)}
         severity="neutral"
-        size="protagonist"
         dimmed={stale}
-        className="control-tile--finance-hero"
         to={FINANCE_PATH}
         ariaLabel={(t('controlTower.finance.monthReceivedAriaLabel') || '').replace('{amount}', formatCurrencyBRL(finance.monthReceived))}
       />
@@ -213,6 +210,24 @@ FinanceiroBand.propTypes = {
 
 /* ─── Pulso band ────────────────────────────────────────────────────────── */
 
+const DELTA_ICON = { up: TrendingUp, down: TrendingDown };
+
+// Month-over-month change of the adherence: the sign and the arrow carry the direction, never the colour.
+const AdherenceDelta = ({ text, direction }) => {
+  const Icon = DELTA_ICON[direction];
+  return (
+    <span className="control-tile-delta">
+      {Icon && <Icon size={16} strokeWidth={2} aria-hidden="true" />}
+      <span>{text}</span>
+    </span>
+  );
+};
+
+AdherenceDelta.propTypes = {
+  text: PropTypes.string.isRequired,
+  direction: PropTypes.oneOf(['up', 'down', 'neutral']).isRequired,
+};
+
 const PulsoBand = ({ engagement }) => {
   const hasInactive = engagement.inactiveStudentsCount > 0;
   const delta = formatAdherenceDeltaPp(engagement.adherenceDeltaPp);
@@ -229,16 +244,12 @@ const PulsoBand = ({ engagement }) => {
         to={hasInactive ? '/trainer/students' : undefined}
         ariaLabel={(t('controlTower.pulse.inactiveStudents.ariaLabel') || '').replace('{count}', String(engagement.inactiveStudentsCount))}
       />
-      <ControlTile severity="neutral">
-        <StatDisplay
-          className="control-tile-adherence"
-          value={formatAdherencePct(engagement.adherenceMonthPct)}
-          unit="%"
-          label={t('controlTower.pulse.adherenceMonth')}
-          trend={delta?.text}
-          trendDirection={delta?.direction}
-        />
-      </ControlTile>
+      <ControlTile
+        label={t('controlTower.pulse.adherenceMonth')}
+        value={formatAdherencePct(engagement.adherenceMonthPct)}
+        subcue={delta && <AdherenceDelta {...delta} />}
+        severity="neutral"
+      />
       {prCount > 0 ? (
         <ControlTile
           label={t('controlTower.pulse.weekPr.label')}
@@ -270,8 +281,8 @@ PulsoBand.propTypes = {
 
 const ControlBandSkeleton = ({ icon: Icon, label, tiles }) => (
   <div className="control-band">
-    <div className="control-band-overline">
-      <Icon size={14} strokeWidth={2} aria-hidden="true" />
+    <div className="control-band-overline type-overline">
+      <Icon size={16} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </div>
     <div className="control-band-tiles">
@@ -316,9 +327,9 @@ ControlTowerRetry.propTypes = {
 const ControlTowerWelcome = () => (
   <div className="control-tower-welcome">
     <Users size={32} strokeWidth={2} className="control-tower-welcome-icon" aria-hidden="true" />
-    <h3 className="control-tower-welcome-title">{t('controlTower.welcome.title')}</h3>
-    <p className="control-tower-welcome-description">{t('controlTower.welcome.description')}</p>
-    <Link to="/trainer/students" className="btn-primary">
+    <h3 className="type-h3">{t('controlTower.welcome.title')}</h3>
+    <p className="control-tower-welcome-description type-body">{t('controlTower.welcome.description')}</p>
+    <Link to="/trainer/students" className="btn btn--primary">
       {t('controlTower.welcome.cta')}
     </Link>
   </div>
@@ -327,7 +338,7 @@ const ControlTowerWelcome = () => (
 /* ─── ControlTower ──────────────────────────────────────────────────────── */
 
 /**
- * "Tua semana em foco" — the trainer Home attention panel. A single card
+ * "Sua semana em foco" — the trainer Home attention panel. A single card
  * surface with three bands (Radar / Financeiro / Pulso) fed by one data
  * source (useTrainerDashboard / GET /trainer/dashboard). Each band renders
  * its pendências as a responsive tile-card grid; attention-by-exception
@@ -349,8 +360,8 @@ const ControlTower = ({ data, loading, error, rosterEmpty, onRetry }) => {
   return (
     <section className="control-tower" aria-label={title}>
       <div className="control-tower-header">
-        <h2 className="control-tower-title">{title}</h2>
-        {updatedText && <span className="control-tower-timestamp">{updatedText}</span>}
+        <h2 className="control-tower-title type-h2">{title}</h2>
+        {updatedText && <span className="control-tower-timestamp type-caption">{updatedText}</span>}
       </div>
 
       {showWelcome && <ControlTowerWelcome />}

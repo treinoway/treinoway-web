@@ -30,7 +30,7 @@ const TEMPLATE_CARDS = [
     description: 'Competição rápida para manter o ritmo',
     icon: Zap,
     badge: 'Rápido',
-    badgeClass: 'badge-blue',
+    badgeClass: 'badge--brand',
     durationDays: 7,
     defaultName: 'Sprint Semanal',
   },
@@ -40,7 +40,7 @@ const TEMPLATE_CARDS = [
     description: 'Duas semanas focadas em consistência',
     icon: Target,
     badge: 'Popular',
-    badgeClass: 'badge-green',
+    badgeClass: 'badge--success',
     durationDays: 14,
     defaultName: 'Desafio 14 Dias',
   },
@@ -50,7 +50,7 @@ const TEMPLATE_CARDS = [
     description: 'Um mês completo com ranking acumulado',
     icon: Trophy,
     badge: 'Consistência',
-    badgeClass: 'badge-gray',
+    badgeClass: 'badge--neutral',
     durationDays: 30,
     defaultName: 'Campeonato do Mês',
   },
@@ -63,9 +63,9 @@ const SCORING_RULES = [
 ];
 
 const MOCK_RANKING = [
-  { position: '1º', name: 'Aluno A', points: 120, color: '#D4A017' },
-  { position: '2º', name: 'Aluno B', points: 95, color: '#8E8E93' },
-  { position: '3º', name: 'Aluno C', points: 80, color: '#CD7F32' },
+  { position: '1º', name: 'Aluno A', points: 120, color: 'var(--ranking-medal-gold-text)' },
+  { position: '2º', name: 'Aluno B', points: 95, color: 'var(--ranking-medal-silver-text)' },
+  { position: '3º', name: 'Aluno C', points: 80, color: 'var(--ranking-medal-bronze-text)' },
 ];
 
 const todayIso = () => {
@@ -221,7 +221,7 @@ const QuickCreateChallengeSheet = ({ onClose, onCreated }) => {
                   <div className="challenge-template-card__title">{card.title}</div>
                   <div className="challenge-template-card__desc">{card.description}</div>
                 </div>
-                <span className={`badge ${card.badgeClass} challenge-template-card__badge`}>
+                <span className={`badge badge--tag ${card.badgeClass} challenge-template-card__badge`}>
                   {card.badge}
                 </span>
               </button>
@@ -349,7 +349,7 @@ const QuickCreateChallengeSheet = ({ onClose, onCreated }) => {
 
           <button
             type="button"
-            className="btn-primary btn-primary-full"
+            className="btn btn--primary btn--block"
             onClick={handleCreate}
             disabled={creating}
           >

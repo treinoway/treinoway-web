@@ -5,7 +5,7 @@ const SEPARATOR = (
   <span className="wizard-breadcrumb-sep" aria-hidden="true">›</span>
 );
 
-// Breadcrumb: Meus Pacientes › paciente › Plano alimentar [› Prescrição]; links appear when patientId is known.
+// Breadcrumb: Meus pacientes › paciente › Plano alimentar [› Prescrição]; links appear when patientId is known.
 const PlanBreadcrumb = ({ patientName, patientId, inPrescription = false }) => {
   const planPath = patientId ? `/nutritionist/patients/${patientId}/plan` : null;
   const planCrumb = inPrescription && planPath
@@ -14,7 +14,7 @@ const PlanBreadcrumb = ({ patientName, patientId, inPrescription = false }) => {
 
   return (
     <nav className="wizard-breadcrumb wizard-breadcrumb--page" aria-label="Você está em">
-      <Link to="/nutritionist/patients" className="wizard-breadcrumb-ancestor">Meus Pacientes</Link>
+      <Link to="/nutritionist/patients" className="wizard-breadcrumb-ancestor">Meus pacientes</Link>
       {SEPARATOR}
       {planPath
         ? <Link to={planPath} className="wizard-breadcrumb-ancestor">{patientName}</Link>

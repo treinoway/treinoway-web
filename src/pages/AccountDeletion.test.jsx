@@ -2,6 +2,13 @@ import { screen, renderWithRouter } from '../test/test-utils';
 import AccountDeletion from './AccountDeletion';
 
 describe('AccountDeletion', () => {
+  it('opens with the title, with no eyebrow repeating it', () => {
+    renderWithRouter(<AccountDeletion />);
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Exclusão de conta na TeuFit' });
+    expect(title.previousElementSibling).toBeNull();
+  });
+
   it('renders the page heading', () => {
     renderWithRouter(<AccountDeletion />);
 

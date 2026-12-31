@@ -30,7 +30,7 @@ import { isBillingEnabled } from '../utils/platformPlan';
 import { t, tCount, tf } from '../i18n';
 
 const NUTRITIONIST_LINKS = [
-  { path: '/nutritionist/patients', label: 'Meus Pacientes', Icon: Users },
+  { path: '/nutritionist/patients', label: 'Meus pacientes', Icon: Users },
   { path: '/nutritionist/foods', label: 'Meus alimentos', Icon: Salad },
 ];
 
@@ -100,7 +100,7 @@ const financeAriaLabel = (overdueCount) => (overdueCount > 0
 const buildProfileMenuEntries = ({ access, isAdmin, counts, isActive }) => {
   const badgeFor = (count) => (count > 0 ? countBadgeText(count) : undefined);
   return [
-    { path: '/profile', label: 'Meu Perfil', Icon: User },
+    { path: '/profile', label: 'Meu perfil', Icon: User },
     access.showBilling && { path: BILLING_PATH, label: t('billing.navLabel'), Icon: CreditCard },
     access.showCollaborators && { path: COLLABORATORS_PATH, label: t('collaboration.nav.label'), Icon: UsersRound },
     access.showTutorials && { path: '/trainer/tutorials', label: t('tutorials.navLabel'), Icon: CirclePlay },
@@ -110,6 +110,15 @@ const buildProfileMenuEntries = ({ access, isAdmin, counts, isActive }) => {
     access.showNutritionist && NUTRITIONIST_LINKS.find((link) => link.path === '/nutritionist/foods'),
   ].filter(Boolean).map((entry) => ({ ...entry, active: isActive(entry.path) }));
 };
+
+// Divider and overline title that open a sidebar section.
+const SidebarSection = ({ label }) => (
+  <div className="sidebar-section">
+    <span className="sidebar-section-label type-overline">{label}</span>
+  </div>
+);
+
+SidebarSection.propTypes = { label: PropTypes.string.isRequired };
 
 // Sidebar entry of the student feedback inbox with the unread count (bg + text pair, and a dot while collapsed)
 const StudentFeedbackNavLink = ({ active, unreadCount }) => {
@@ -240,7 +249,7 @@ const Layout = ({ children, noPadding = false }) => {
 
   const navLinks = [
     access.showPainel && { path: '/', label: 'Painel', Icon: Home },
-    { path: '/profile', label: 'Meu Perfil', Icon: User },
+    { path: '/profile', label: 'Meu perfil', Icon: User },
     access.showCollaborators && { path: COLLABORATORS_PATH, label: t('collaboration.nav.label'), Icon: UsersRound },
   ].filter(Boolean);
   const hasLibrary = bibliotecaChildren.length > 0;
@@ -256,7 +265,7 @@ const Layout = ({ children, noPadding = false }) => {
         <img
           src="/img/teufit-f-blue.png"
           alt="TeuFit"
-          className="top-app-bar-logo top-app-bar-logo--inverse"
+          className="top-app-bar-logo"
         />
         <span className="top-app-bar-user">{user?.firstName}</span>
       </div>
@@ -296,7 +305,7 @@ const Layout = ({ children, noPadding = false }) => {
               aria-label={link.label}
             >
               <span className="sidebar-link-icon" aria-hidden="true">
-                <link.Icon size={20} strokeWidth={1.6} />
+                <link.Icon size={20} strokeWidth={2} />
               </span>
               <span className="sidebar-link-label">{link.label}</span>
             </Link>
@@ -304,7 +313,7 @@ const Layout = ({ children, noPadding = false }) => {
 
           {isAdmin && (
             <>
-              <div className="sidebar-section-label">{t('adminNav.title')}</div>
+              <SidebarSection label={t('adminNav.title')} />
               <ManagerNavLink active={isActive('/manager')} pendingCount={pendingInvites + newFeedbacks} />
             </>
           )}
@@ -312,18 +321,18 @@ const Layout = ({ children, noPadding = false }) => {
           {/* Trainer section */}
           {access.showTrainerSection && (
             <>
-              <div className="sidebar-section-label">Treinador</div>
+              <SidebarSection label="Treinador" />
 
               {/* Alunos — direct link (no dropdown needed) */}
               {access.showStudents && <Link
                 to="/trainer/students"
                 className={`sidebar-link ${isActive('/trainer/students') ? 'sidebar-link--active' : ''}`}
-                aria-label="Meus Alunos"
+                aria-label="Meus alunos"
               >
                 <span className="sidebar-link-icon" aria-hidden="true">
-                  <Users size={20} strokeWidth={1.6} />
+                  <Users size={20} strokeWidth={2} />
                 </span>
-                <span className="sidebar-link-label">Meus Alunos</span>
+                <span className="sidebar-link-label">Meus alunos</span>
               </Link>}
 
               {access.showConsistencyRanking && <Link
@@ -332,7 +341,7 @@ const Layout = ({ children, noPadding = false }) => {
                 aria-label={t('trainerNav.consistencyRanking')}
               >
                 <span className="sidebar-link-icon" aria-hidden="true">
-                  <Trophy size={20} strokeWidth={1.6} />
+                  <Trophy size={20} strokeWidth={2} />
                 </span>
                 <span className="sidebar-link-label">{t('trainerNav.consistencyRanking')}</span>
               </Link>}
@@ -343,7 +352,7 @@ const Layout = ({ children, noPadding = false }) => {
                 aria-label={t('trainerNav.challenges')}
               >
                 <span className="sidebar-link-icon" aria-hidden="true">
-                  <Medal size={20} strokeWidth={1.6} />
+                  <Medal size={20} strokeWidth={2} />
                 </span>
                 <span className="sidebar-link-label">{t('trainerNav.challenges')}</span>
               </Link>}
@@ -360,7 +369,7 @@ const Layout = ({ children, noPadding = false }) => {
                   aria-label="iArnold"
                 >
                   <span className="sidebar-link-icon" aria-hidden="true">
-                    <Sparkles size={20} strokeWidth={1.6} />
+                    <Sparkles size={20} strokeWidth={2} />
                   </span>
                   <>
                     <span className="sidebar-link-label">iArnold</span>
@@ -386,11 +395,11 @@ const Layout = ({ children, noPadding = false }) => {
                 aria-expanded={bibliotecaOpen}
               >
                 <span className="sidebar-link-icon" aria-hidden="true">
-                  <BookOpen size={20} strokeWidth={1.6} />
+                  <BookOpen size={20} strokeWidth={2} />
                 </span>
                 <span className="sidebar-link-label">Biblioteca</span>
                 <span className={`sidebar-dropdown-chevron ${bibliotecaOpen ? 'sidebar-dropdown-chevron--open' : ''}`}>
-                  <ChevronDown size={14} strokeWidth={1.6} />
+                  <ChevronDown size={14} strokeWidth={2} />
                 </span>
               </button>}
 
@@ -404,7 +413,7 @@ const Layout = ({ children, noPadding = false }) => {
                       aria-label={child.label}
                     >
                       <span className="sidebar-link-icon" aria-hidden="true">
-                        <child.Icon size={16} strokeWidth={1.6} />
+                        <child.Icon size={16} strokeWidth={2} />
                       </span>
                       <span className="sidebar-link-label">{child.label}</span>
                     </Link>
@@ -418,7 +427,7 @@ const Layout = ({ children, noPadding = false }) => {
                 aria-label={t('tutorials.navLabel')}
               >
                 <span className="sidebar-link-icon" aria-hidden="true">
-                  <CirclePlay size={20} strokeWidth={1.6} />
+                  <CirclePlay size={20} strokeWidth={2} />
                 </span>
                 <span className="sidebar-link-label">{t('tutorials.navLabel')}</span>
               </Link>}
@@ -441,7 +450,7 @@ const Layout = ({ children, noPadding = false }) => {
 
           {access.showNutritionist && (
             <>
-              <div className="sidebar-section-label">Nutricionista</div>
+              <SidebarSection label="Nutricionista" />
               {!isTrainer && financeLink}
               {NUTRITIONIST_LINKS.map(({ path, label, Icon }) => (
                 <Link
@@ -451,7 +460,7 @@ const Layout = ({ children, noPadding = false }) => {
                   aria-label={label}
                 >
                   <span className="sidebar-link-icon" aria-hidden="true">
-                    <Icon size={20} strokeWidth={1.6} />
+                    <Icon size={20} strokeWidth={2} />
                   </span>
                   <span className="sidebar-link-label">{label}</span>
                 </Link>
@@ -480,7 +489,7 @@ const Layout = ({ children, noPadding = false }) => {
             <ProfileSwitcher collaborations={collaborations} activeId={activeCollaborationId} onChoose={handleSwitchProfile} />
           )}
           <button onClick={handleLogout} className="btn-logout" aria-label="Sair da conta">
-            <LogOut size={18} strokeWidth={1.6} />
+            <LogOut size={18} strokeWidth={2} />
             <span>Sair</span>
           </button>
         </div>
@@ -522,7 +531,7 @@ const Layout = ({ children, noPadding = false }) => {
           <Link
             to="/trainer/students"
             className={`bottom-nav-item ${isActive('/trainer/students') ? 'bottom-nav-item--active' : ''}`}
-            aria-label="Meus Alunos"
+            aria-label="Meus alunos"
           >
             <span className="bottom-nav-item-icon" aria-hidden="true">
               <Users size={22} strokeWidth={2} />

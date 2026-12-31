@@ -1,6 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRoute } from '../../test/test-utils';
+import { renderWithRoute, screen, waitFor, within } from '../../test/test-utils';
 import MyProtocolDetail from './MyProtocolDetail';
 import api from '../../api/axios';
 
@@ -138,9 +137,51 @@ describe('MyProtocolDetail', () => {
     renderMyProtocolDetail();
 
     await waitFor(() => {
-      expect(screen.getByText('Minha Rotina de Treino')).toBeInTheDocument();
+      expect(screen.getByText('Minha rotina de treino')).toBeInTheDocument();
       expect(screen.getByText('Trainer Silva')).toBeInTheDocument();
     });
+  });
+
+  it('shows the title in the DS page header, outside the card, with the status Badge', async () => {
+    setupApiMocks();
+
+    renderMyProtocolDetail();
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Minha rotina de treino' });
+    const header = title.closest('.ds-page-header');
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.card')).toBeNull();
+    expect(header).not.toBeNull();
+    expect(within(header).getByText('Ativo')).toHaveClass('badge', 'badge--status', 'badge--success');
+  });
+
+  it('lists the routine data as label over value pairs, in sentence case', async () => {
+    setupApiMocks({ protocol: { ...mockProtocolData, type: 'strength' } });
+
+    renderMyProtocolDetail();
+
+    const labels = await screen.findAllByRole('term');
+    expect(labels.map((label) => label.textContent)).toEqual(['Treinador', 'Data de início', 'Data de término', 'Total de treinos', 'Tipo']);
+    await waitFor(() => expect(screen.getAllByRole('definition').slice(0, 4).map((value) => value.textContent.trim()))
+      .toEqual(['Trainer Silva', '01/01/2024', '31/03/2024', '2']));
+  });
+
+  it('shows the total of trainings even when it is zero', async () => {
+    setupApiMocks({ trainings: [] });
+
+    renderMyProtocolDetail();
+
+    const label = (await screen.findAllByRole('term')).find((term) => term.textContent === 'Total de treinos');
+    expect(label.nextElementSibling).toHaveTextContent(/^0$/);
+  });
+
+  it('titles each training with H3 type and never shows its order', async () => {
+    setupApiMocks({ trainings: [{ ...mockTrainings[0], order: 0 }, mockTrainings[1]] });
+
+    renderMyProtocolDetail();
+
+    expect(await screen.findByRole('heading', { level: 3, name: 'Treino A' })).toHaveClass('type-h3');
+    expect(screen.queryByText(/ordem/i)).not.toBeInTheDocument();
   });
 
   it('renders expiration date without showing Invalid Date', async () => {
@@ -395,7 +436,7 @@ describe('MyProtocolDetail', () => {
 
     renderMyProtocolDetail();
 
-    await waitFor(() => screen.getByText('Minha Rotina de Treino'));
+    await waitFor(() => screen.getByText('Minha rotina de treino'));
 
     expect(screen.getByRole('button', { name: /voltar para minhas rotinas/i })).toBeInTheDocument();
   });

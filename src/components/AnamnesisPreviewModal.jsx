@@ -20,7 +20,7 @@ const PreviewFreeText = () => (
  */
 const PreviewDichotomous = ({ questionId, value, onChange }) => (
   <div style={{ display: 'flex', gap: 'var(--spacing-lg)' }}>
-    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--brand-ink)' }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--text-primary)' }}>
       <input
         type="radio"
         name={`preview-dich-${questionId}`}
@@ -30,7 +30,7 @@ const PreviewDichotomous = ({ questionId, value, onChange }) => (
       />
       Sim
     </label>
-    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--brand-ink)' }}>
+    <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--text-primary)' }}>
       <input
         type="radio"
         name={`preview-dich-${questionId}`}
@@ -52,7 +52,7 @@ PreviewDichotomous.propTypes = {
 const PreviewSingleChoice = ({ questionId, options, value, onChange }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
     {(options ?? []).map((opt) => (
-      <label key={opt.id ?? opt.text} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--brand-ink)' }}>
+      <label key={opt.id ?? opt.text} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--text-primary)' }}>
         <input
           type="radio"
           name={`preview-single-${questionId}`}
@@ -64,7 +64,7 @@ const PreviewSingleChoice = ({ questionId, options, value, onChange }) => (
       </label>
     ))}
     {(!options || options.length === 0) && (
-      <p style={{ fontSize: 12, color: 'var(--brand-steel)' }}>Sem opções cadastradas</p>
+      <p style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)' }}>Sem opções cadastradas</p>
     )}
   </div>
 );
@@ -84,7 +84,7 @@ const PreviewMultipleChoice = ({ options, value, onChange }) => {
         const optValue = opt.id ?? opt.text;
         const isChecked = selected.includes(optValue);
         return (
-          <label key={optValue} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--brand-ink)' }}>
+          <label key={optValue} style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', cursor: 'pointer', color: 'var(--text-primary)' }}>
             <input
               type="checkbox"
               value={optValue}
@@ -99,7 +99,7 @@ const PreviewMultipleChoice = ({ options, value, onChange }) => {
         );
       })}
       {(!options || options.length === 0) && (
-        <p style={{ fontSize: 12, color: 'var(--brand-steel)' }}>Sem opções cadastradas</p>
+        <p style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)' }}>Sem opções cadastradas</p>
       )}
     </div>
   );
@@ -121,7 +121,7 @@ const PreviewNumeric = ({ config }) => (
       style={{ maxWidth: 120 }}
     />
     {config?.unit && (
-      <span className="eyebrow" style={{ color: 'var(--brand-steel)' }}>{config.unit}</span>
+      <span className="eyebrow" style={{ color: 'var(--text-secondary)' }}>{config.unit}</span>
     )}
   </div>
 );
@@ -130,16 +130,16 @@ const PreviewMatrix = ({ config }) => {
   const rows    = config?.rows    ?? [];
   const columns = config?.columns ?? [];
   if (!rows.length && !columns.length) {
-    return <p style={{ fontSize: 12, color: 'var(--brand-steel)' }}>Configuração de matriz não definida</p>;
+    return <p style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)' }}>Configuração de matriz não definida</p>;
   }
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 'var(--font-size-12)' }}>
         <thead>
           <tr>
-            <th style={{ padding: 'var(--spacing-xs)', background: 'var(--brand-mist)', border: '1px solid var(--brand-divider)', textAlign: 'left' }} />
+            <th style={{ padding: 'var(--spacing-xs)', background: 'var(--background-surface-elevated)', border: '1px solid var(--border-default)', textAlign: 'left' }} />
             {columns.map((col, i) => (
-              <th key={i} style={{ padding: 'var(--spacing-xs)', background: 'var(--brand-mist)', border: '1px solid var(--brand-divider)', color: 'var(--brand-steel)', fontWeight: 600 }}>
+              <th key={i} style={{ padding: 'var(--spacing-xs)', background: 'var(--background-surface-elevated)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {col}
               </th>
             ))}
@@ -148,9 +148,9 @@ const PreviewMatrix = ({ config }) => {
         <tbody>
           {rows.map((row, ri) => (
             <tr key={ri}>
-              <td style={{ padding: 'var(--spacing-xs)', border: '1px solid var(--brand-divider)', color: 'var(--brand-ink)', fontWeight: 500 }}>{row}</td>
+              <td style={{ padding: 'var(--spacing-xs)', border: '1px solid var(--border-default)', color: 'var(--text-primary)', fontWeight: 600 }}>{row}</td>
               {columns.map((_, ci) => (
-                <td key={ci} style={{ padding: 'var(--spacing-xs)', border: '1px solid var(--brand-divider)', textAlign: 'center' }}>
+                <td key={ci} style={{ padding: 'var(--spacing-xs)', border: '1px solid var(--border-default)', textAlign: 'center' }}>
                   <input type="radio" disabled />
                 </td>
               ))}
@@ -254,7 +254,7 @@ const AnamnesisPreviewModal = ({ anamnesis, open, onClose }) => {
         <div className="preview-modal-header">
           <div>
             <p className="eyebrow" style={{ marginBottom: 2 }}>Pré-visualização</p>
-            <h2 style={{ fontFamily: 'var(--font-family-display)', fontSize: 16, fontWeight: 700, color: 'var(--brand-ink)', margin: 0 }}>
+            <h2 style={{ fontSize: 'var(--font-size-16)', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
               {anamnesis.title}
             </h2>
           </div>
@@ -269,12 +269,12 @@ const AnamnesisPreviewModal = ({ anamnesis, open, onClose }) => {
         </div>
 
         <div className="preview-modal-body">
-          <p style={{ fontSize: 12, color: 'var(--brand-steel)', marginBottom: 'var(--spacing-xl)' }}>
+          <p style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)', marginBottom: 'var(--spacing-xl)' }}>
             Visualização de como o aluno verá esta anamnese. Experimente responder para ver perguntas condicionais aparecerem.
           </p>
 
           {sortedSections.length === 0 && (
-            <p style={{ color: 'var(--brand-steel)', fontSize: 14 }}>Esta anamnese não possui seções.</p>
+            <p style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-size-14)' }}>Esta anamnese não possui seções.</p>
           )}
 
           {sortedSections.map((section) => {
@@ -286,7 +286,7 @@ const AnamnesisPreviewModal = ({ anamnesis, open, onClose }) => {
                 <h3 className="preview-section-title">{section.title}</h3>
 
                 {sortedQuestions.length === 0 && (
-                  <p style={{ fontSize: 12, color: 'var(--brand-steel)' }}>Seção sem perguntas visíveis.</p>
+                  <p style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)' }}>Seção sem perguntas visíveis.</p>
                 )}
 
                 {sortedQuestions.map((question) => {

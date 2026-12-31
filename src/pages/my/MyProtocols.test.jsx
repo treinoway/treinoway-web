@@ -49,8 +49,17 @@ describe('MyProtocols', () => {
     renderWithRouter(<MyProtocols />);
 
     await waitFor(() => {
-      expect(screen.getByText('Minhas Rotinas')).toBeInTheDocument();
+      expect(screen.getByText('Minhas rotinas')).toBeInTheDocument();
     });
+  });
+
+  it('uses the DS page header with the title in type-h1', async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderWithRouter(<MyProtocols />);
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Minhas rotinas' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).toBeInTheDocument();
   });
 
   it('shows empty state when user has no protocols', async () => {

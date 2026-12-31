@@ -5,7 +5,7 @@ import { CircleAlert, Plus, Wallet } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useCollaboration } from '../../contexts/CollaborationContext';
 import { t, tf } from '../../i18n';
-import Segmented from '../../components/ds/Segmented';
+import Tabs from '../../components/ds/Tabs';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import MonthSelector from '../../components/MonthSelector';
 import FinanceMetrics from '../../components/finance/FinanceMetrics';
@@ -54,9 +54,9 @@ const readUrlState = (searchParams, maxMonth) => {
 
 const FinanceTabs = ({ activeTab, onChange }) => (
   <div className="finance-tabs">
-    <Segmented
+    <Tabs
       ariaLabel={t('finance.tabsAria')}
-      items={TABS.map((tab) => ({
+      tabs={TABS.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey),
         domId: `finance-tab-${tab.id}`,

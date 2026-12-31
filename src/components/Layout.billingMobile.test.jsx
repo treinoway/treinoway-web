@@ -90,7 +90,7 @@ describe('Layout billing on mobile', () => {
       expect(within(bottomNav()).queryByRole('link', { name: 'Assinatura' })).not.toBeInTheDocument();
     });
 
-    it('lists "Assinatura", linking to /assinatura, right after "Meu Perfil" while billing is on', async () => {
+    it('lists "Assinatura", linking to /assinatura, right after "Meu perfil" while billing is on', async () => {
       const user = userEvent.setup();
       signIn({ platformPlan: makePlan() });
       renderLayout();
@@ -99,7 +99,7 @@ describe('Layout billing on mobile', () => {
 
       expect(profileButton()).toHaveAttribute('aria-expanded', 'true');
       const links = within(menu).getAllByRole('link');
-      expect(links[0]).toHaveAccessibleName('Meu Perfil');
+      expect(links[0]).toHaveAccessibleName('Meu perfil');
       expect(links[1]).toHaveAccessibleName('Assinatura');
       expect(links[1]).toHaveAttribute('href', '/assinatura');
     });
@@ -127,14 +127,14 @@ describe('Layout billing on mobile', () => {
       expect(within(menu).getByRole('link', { name: 'Assinatura' })).toHaveAttribute('href', '/assinatura');
     });
 
-    it('leaves it out while billing is off, keeping "Meu Perfil"', async () => {
+    it('leaves it out while billing is off, keeping "Meu perfil"', async () => {
       const user = userEvent.setup();
       signIn({ platformPlan: makePlan({ billingEnabled: false }) });
       renderLayout();
 
       const menu = await openProfileMenu(user);
 
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
       expect(within(menu).queryByRole('link', { name: 'Assinatura' })).not.toBeInTheDocument();
     });
 
@@ -146,18 +146,18 @@ describe('Layout billing on mobile', () => {
 
       const menu = await openProfileMenu(user);
 
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).toBeInTheDocument();
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).toBeInTheDocument();
       expect(within(menu).queryByRole('link', { name: 'Assinatura' })).not.toBeInTheDocument();
     });
 
-    it('gives a nutritionist-only user the "Perfil" sheet with "Meu Perfil" and no "Assinatura"', async () => {
+    it('gives a nutritionist-only user the "Perfil" sheet with "Meu perfil" and no "Assinatura"', async () => {
       const user = userEvent.setup();
       signIn({ roles: ['NUTRITIONIST'], platformPlan: undefined });
       renderLayout('/nutritionist/patients');
 
       const menu = await openProfileMenu(user);
 
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
       expect(within(menu).queryByRole('link', { name: 'Assinatura' })).not.toBeInTheDocument();
     });
   });
@@ -173,11 +173,11 @@ describe('Layout billing on mobile', () => {
       const menu = await openProfileMenu(user);
 
       expect(within(menu).getByRole('link', { name: 'Assinatura' })).toHaveAttribute('aria-current', 'page');
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).not.toHaveAttribute('aria-current');
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).not.toHaveAttribute('aria-current');
     });
 
     // deviation: same class-only active marker on the "Perfil" button as above.
-    it('marks only "Meu Perfil" as the current page on /profile', async () => {
+    it('marks only "Meu perfil" as the current page on /profile', async () => {
       const user = userEvent.setup();
       signIn({ platformPlan: makePlan() });
       renderLayout('/profile');
@@ -185,7 +185,7 @@ describe('Layout billing on mobile', () => {
       expect(profileButton()).toHaveClass('bottom-nav-item--active');
       const menu = await openProfileMenu(user);
 
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('aria-current', 'page');
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('aria-current', 'page');
       expect(within(menu).getByRole('link', { name: 'Assinatura' })).not.toHaveAttribute('aria-current');
     });
 
@@ -199,7 +199,7 @@ describe('Layout billing on mobile', () => {
       const menu = await openProfileMenu(user);
 
       expect(within(menu).getByRole('link', { name: 'Assinatura' })).not.toHaveAttribute('aria-current');
-      expect(within(menu).getByRole('link', { name: 'Meu Perfil' })).not.toHaveAttribute('aria-current');
+      expect(within(menu).getByRole('link', { name: 'Meu perfil' })).not.toHaveAttribute('aria-current');
     });
 
     // deviation: same class-only active marker on the "Perfil" button as above.

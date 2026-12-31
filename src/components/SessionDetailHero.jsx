@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import Badge from './ds/Badge';
+import { TRAINING_CATEGORY_LABEL } from '../constants/trainingCategories';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -161,7 +162,7 @@ const SessionDetailHero = ({ session }) => {
 
       <div className="session-hero__meta">
         {training.category && (
-          <Badge tone="neutral" variant="tag">{training.category}</Badge>
+          <Badge tone="neutral" variant="tag">{TRAINING_CATEGORY_LABEL[training.category] ?? training.category}</Badge>
         )}
         {exerciseCount > 0 && <span className="type-body session-hero__meta-text">{metaLabel}</span>}
       </div>

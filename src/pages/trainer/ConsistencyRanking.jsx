@@ -41,7 +41,7 @@ const PageHeader = ({ canPause, onPauseTeam, onConfigure }) => (
   <header className="ds-page-header">
     <div className="consistency-page__heading">
       <span className="type-overline">Alunos</span>
-      <h1 className="ds-page-header__title type-h1">Ranking de Constância</h1>
+      <h1 className="ds-page-header__title type-h1">Ranking de constância</h1>
       <p className="type-body consistency-page__subtitle">Quem está cumprindo o combinado, semana a semana. Treino extra não pontua.</p>
     </div>
     <div className="ds-page-header__actions">

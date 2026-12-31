@@ -30,7 +30,7 @@ class ErrorBoundary extends Component {
           <h1>Algo deu errado</h1>
           <p>Ocorreu um erro inesperado. Tente recarregar a página.</p>
           <button
-            className="btn-primary"
+            className="btn btn--primary"
             onClick={() => window.location.reload()}
           >
             Recarregar

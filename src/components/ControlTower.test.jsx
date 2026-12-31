@@ -1,6 +1,5 @@
 import userEvent from '@testing-library/user-event';
-import { screen } from '../test/test-utils';
-import { renderWithRouter } from '../test/test-utils';
+import { renderWithRouter, screen, within } from '../test/test-utils';
 import ControlTower from './ControlTower';
 
 const buildData = (overrides = {}) => ({
@@ -13,9 +12,9 @@ const buildData = (overrides = {}) => ({
 });
 
 describe('ControlTower', () => {
-  it('always shows the "Tua semana em foco" heading', () => {
+  it('always shows the "Sua semana em foco" heading', () => {
     renderWithRouter(<ControlTower data={null} loading error={false} onRetry={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
   });
 
   describe('Cold-start skeleton', () => {
@@ -24,6 +23,11 @@ describe('ControlTower', () => {
       expect(container.querySelectorAll('.control-tile-skeleton')).toHaveLength(10);
       expect(screen.queryByText(/^atualizado/)).not.toBeInTheDocument();
     });
+  });
+
+  it('names the loading panel in the "você" voice', () => {
+    renderWithRouter(<ControlTower data={null} loading error={false} onRetry={vi.fn()} />);
+    expect(screen.getByLabelText('Carregando sua semana em foco')).toHaveAttribute('aria-busy', 'true');
   });
 
   describe('Retry (fetch failed, no cache)', () => {
@@ -180,10 +184,10 @@ describe('ControlTower', () => {
       expect(screen.queryByRole('link', { name: /alunos inativos/i })).not.toBeInTheDocument();
     });
 
-    it('shows Adesão do mês formatted with a pt-BR comma decimal and a green "+X pp" delta', () => {
+    it('shows Adesão do mês formatted with a pt-BR comma decimal and a signed "+X pp" delta', () => {
       renderWithRouter(<ControlTower data={buildData()} loading={false} error={false} onRetry={vi.fn()} />);
 
-      expect(screen.getByText('78,5')).toBeInTheDocument();
+      expect(screen.getByText('78,5%')).toBeInTheDocument();
       expect(screen.getByText('+3,2 pp')).toBeInTheDocument();
     });
 
@@ -213,6 +217,15 @@ describe('ControlTower', () => {
       renderWithRouter(<ControlTower data={data} loading={false} error={false} onRetry={vi.fn()} />);
 
       expect(screen.getByText('0 pp')).toBeInTheDocument();
+    });
+
+    it('orders the adherence tile like the others: label, value, then the delta as support', () => {
+      renderWithRouter(<ControlTower data={buildData()} loading={false} error={false} onRetry={vi.fn()} />);
+
+      const adherence = screen.getByText('Adesão do mês').closest('.control-tile');
+      const inactive = screen.getByText('Alunos inativos 7d+').closest('.control-tile');
+      expect(adherence.textContent.replace(/\s+/g, '')).toBe('Adesãodomês78,5%+3,2pp');
+      expect(screen.getByText('Adesão do mês').className).toBe(within(inactive).getByText('Alunos inativos 7d+').className);
     });
 
     it('renders no delta at all when adherenceDeltaPp is null', () => {
@@ -253,9 +266,11 @@ describe('ControlTower', () => {
     it('replaces the tiles with a welcome message and a CTA to link the first student', () => {
       renderWithRouter(<ControlTower data={buildData()} loading={false} error={false} rosterEmpty onRetry={vi.fn()} />);
 
-      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
       expect(screen.getByText('Seu painel ganha vida com o primeiro aluno')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Convidar primeiro aluno' })).toHaveAttribute('href', '/trainer/students');
+      const cta = screen.getByRole('link', { name: 'Convidar primeiro aluno' });
+      expect(cta).toHaveAttribute('href', '/trainer/students');
+      expect(cta).toHaveClass('btn', 'btn--primary');
       expect(screen.queryByText('Planos expirados')).not.toBeInTheDocument();
     });
 

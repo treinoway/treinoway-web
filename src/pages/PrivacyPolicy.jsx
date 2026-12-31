@@ -21,16 +21,16 @@ const PrivacyPolicy = () => {
               <Shield size={32} strokeWidth={2} />
             </div>
             <div className="legal-hero-text">
-              <p className="legal-eyebrow">Política de Privacidade</p>
-              <h1 className="legal-title">Privacidade e proteção de dados</h1>
-              <p className="legal-last-updated">Última atualização: 30 de dezembro de 2026</p>
+              <p className="legal-eyebrow type-overline">Política de Privacidade</p>
+              <h1 className="legal-title type-h1">Privacidade e proteção de dados</h1>
+              <p className="legal-last-updated type-body">Última atualização: 30 de dezembro de 2026</p>
             </div>
           </div>
 
           <div className="legal-body">
 
             <section className="legal-section">
-              <h2 className="legal-section-title">1. Introdução — quem somos</h2>
+              <h2 className="legal-section-title type-h2">1. Introdução — quem somos</h2>
               <p>
                 A <strong>TeuFit</strong> é uma plataforma de acompanhamento de treino online que conecta
                 personal trainers e seus alunos. Por meio de nossos aplicativos e serviços web, o personal
@@ -50,13 +50,13 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">2. Dados que coletamos</h2>
+              <h2 className="legal-section-title type-h2">2. Dados que coletamos</h2>
               <p>
                 Coletamos dados pessoais necessários para a prestação do serviço de acompanhamento de
                 treino. As categorias são:
               </p>
 
-              <h3 className="legal-subsection-title">2.1 Dados de cadastro</h3>
+              <h3 className="legal-subsection-title type-h4">2.1 Dados de cadastro</h3>
               <ul className="legal-list">
                 <li>Nome completo;</li>
                 <li>Endereço de e-mail;</li>
@@ -78,7 +78,7 @@ const PrivacyPolicy = () => {
                 <li>Informações de autenticação (senha criptografada via provedor de identidade).</li>
               </ul>
 
-              <h3 className="legal-subsection-title">2.2 Dados pessoais sensíveis — anamnese e saúde</h3>
+              <h3 className="legal-subsection-title type-h4">2.2 Dados pessoais sensíveis — anamnese e saúde</h3>
               <p>
                 A TeuFit coleta informações de saúde e físicas por meio do formulário de anamnese,
                 preenchido pelo aluno a pedido do personal trainer. Esses dados são classificados como
@@ -99,7 +99,7 @@ const PrivacyPolicy = () => {
                 contratado pelo aluno com o seu personal trainer.
               </p>
 
-              <h3 className="legal-subsection-title">2.3 Dados de treino e execução</h3>
+              <h3 className="legal-subsection-title type-h4">2.3 Dados de treino e execução</h3>
               <ul className="legal-list">
                 <li>Registros de séries, repetições e carga de cada exercício executado;</li>
                 <li>Sessões de treino (data, duração, treino realizado);</li>
@@ -107,14 +107,14 @@ const PrivacyPolicy = () => {
                 <li>Histórico de progressão em exercícios específicos.</li>
               </ul>
 
-              <h3 className="legal-subsection-title">2.4 Fotos de progresso</h3>
+              <h3 className="legal-subsection-title type-h4">2.4 Fotos de progresso</h3>
               <p>
                 Caso o aluno ou o personal trainer opte por registrar fotos de progresso corporal, essas
                 imagens são tratadas como dados pessoais sensíveis, armazenadas de forma segura e
                 acessíveis apenas ao próprio aluno e ao seu personal trainer responsável.
               </p>
 
-              <h3 className="legal-subsection-title">2.5 Dados de uso e navegação</h3>
+              <h3 className="legal-subsection-title type-h4">2.5 Dados de uso e navegação</h3>
               <ul className="legal-list">
                 <li>Endereço IP e identificadores de dispositivo;</li>
                 <li>Informações de sessão e autenticação;</li>
@@ -125,7 +125,7 @@ const PrivacyPolicy = () => {
                 </li>
               </ul>
 
-              <h3 className="legal-subsection-title">2.6 Dados de assinatura e pagamento (personal trainer)</h3>
+              <h3 className="legal-subsection-title type-h4">2.6 Dados de assinatura e pagamento (personal trainer)</h3>
               <p>
                 Plano contratado, ciclo, datas, valores e status de pagamento. O cartão é informado
                 diretamente à Stripe. A TeuFit só tem acesso à bandeira, aos quatro últimos dígitos e à
@@ -134,7 +134,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">3. Como e por que usamos seus dados (finalidade)</h2>
+              <h2 className="legal-section-title type-h2">3. Como e por que usamos seus dados (finalidade)</h2>
               <p>Utilizamos os dados pessoais coletados exclusivamente para as seguintes finalidades:</p>
               <ul className="legal-list">
                 <li>
@@ -176,7 +176,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">4. Base legal para o tratamento</h2>
+              <h2 className="legal-section-title type-h2">4. Base legal para o tratamento</h2>
               <p>O tratamento de dados na TeuFit é fundamentado nas seguintes hipóteses legais da LGPD:</p>
               <ul className="legal-list">
                 <li>
@@ -201,7 +201,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">5. Compartilhamento de dados</h2>
+              <h2 className="legal-section-title type-h2">5. Compartilhamento de dados</h2>
               <p>A TeuFit compartilha dados pessoais apenas nas seguintes situações:</p>
               <ul className="legal-list">
                 <li>
@@ -251,7 +251,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">6. Armazenamento e segurança</h2>
+              <h2 className="legal-section-title type-h2">6. Armazenamento e segurança</h2>
               <p>
                 Os dados pessoais são armazenados em servidores seguros, com controle de acesso,
                 criptografia em trânsito (TLS) e em repouso. Adotamos medidas técnicas e organizacionais
@@ -270,7 +270,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">7. Direitos do titular (LGPD, art. 18)</h2>
+              <h2 className="legal-section-title type-h2">7. Direitos do titular (LGPD, art. 18)</h2>
               <p>
                 Você, como titular dos dados, tem os seguintes direitos garantidos pela LGPD, que podem
                 ser exercidos a qualquer momento mediante solicitação ao nosso encarregado (DPO):
@@ -327,7 +327,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">8. Retenção de dados</h2>
+              <h2 className="legal-section-title type-h2">8. Retenção de dados</h2>
               <p>
                 Os dados pessoais são mantidos pelo tempo necessário para a prestação do serviço e para
                 o cumprimento de obrigações legais:
@@ -351,7 +351,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">9. Exclusão de conta e de dados pessoais</h2>
+              <h2 className="legal-section-title type-h2">9. Exclusão de conta e de dados pessoais</h2>
               <p>
                 Você pode solicitar a exclusão da sua conta e de todos os dados pessoais associados a
                 qualquer momento, de forma gratuita, por qualquer dos canais abaixo:
@@ -405,7 +405,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">10. Menores de idade</h2>
+              <h2 className="legal-section-title type-h2">10. Menores de idade</h2>
               <p>
                 O cadastro na plataforma TeuFit exige idade mínima de <strong>18 anos</strong> para
                 personal trainers, por serem eles quem contrata a Assinatura da Plataforma e presta
@@ -431,13 +431,13 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">11. Cookies, analytics e tecnologias de rastreamento</h2>
+              <h2 className="legal-section-title type-h2">11. Cookies, analytics e tecnologias de rastreamento</h2>
               <p>
                 Esta seção aplica-se tanto à <strong>versão web</strong> quanto ao{' '}
                 <strong>aplicativo móvel</strong> da TeuFit.
               </p>
 
-              <h3 className="legal-subsection-title">11.1 Cookies e armazenamento local (versão web)</h3>
+              <h3 className="legal-subsection-title type-h4">11.1 Cookies e armazenamento local (versão web)</h3>
               <p>
                 A versão web da TeuFit utiliza tecnologias padrão de armazenamento local (cookies e
                 localStorage) para as seguintes finalidades:
@@ -453,7 +453,7 @@ const PrivacyPolicy = () => {
                 </li>
               </ul>
 
-              <h3 className="legal-subsection-title">
+              <h3 className="legal-subsection-title type-h4">
                 11.2 Analytics e diagnóstico de falhas (aplicativo móvel)
               </h3>
               <p>
@@ -481,7 +481,7 @@ const PrivacyPolicy = () => {
                 previsto na Seção 7 desta política pelos canais indicados na Seção 13.
               </p>
 
-              <h3 className="legal-subsection-title">
+              <h3 className="legal-subsection-title type-h4">
                 11.3 Medição de visitas e de campanhas (versão web)
               </h3>
               <p>
@@ -516,7 +516,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">12. Alterações nesta política</h2>
+              <h2 className="legal-section-title type-h2">12. Alterações nesta política</h2>
               <p>
                 Esta Política de Privacidade pode ser atualizada periodicamente para refletir mudanças
                 no serviço, na legislação ou nas nossas práticas de proteção de dados. A data da última
@@ -530,7 +530,7 @@ const PrivacyPolicy = () => {
             </section>
 
             <section className="legal-section">
-              <h2 className="legal-section-title">13. Contato e encarregado pelo tratamento de dados (DPO)</h2>
+              <h2 className="legal-section-title type-h2">13. Contato e encarregado pelo tratamento de dados (DPO)</h2>
               <p>
                 Para exercer seus direitos como titular, esclarecer dúvidas sobre esta política ou
                 reportar qualquer preocupação relacionada ao tratamento de dados pessoais, entre em

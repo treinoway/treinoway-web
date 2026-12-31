@@ -20,7 +20,9 @@ Review every UI change in the current task against all sections below. Fix viola
 
 **Brand:** TeuFit — "menos é mais." Light, calm, acolhedor. Whitespace is the main separator; color is reserved for meaning (brand, action, status). Voice: proximidade, clareza, eficiência.
 
-**Only the tokens in this document are allowed in new or touched code.** Any other custom property still present in `src/index.css` is legacy — do not reference it; replace it with the semantic equivalent when you touch that code.
+**Only the tokens in this document are allowed in new or touched code.** The old families (`--md-*`, `--color-*`, `--brand-*`, `--stadium-*`, `--shadow-brand-*`, `--radius-brand`, `--radius-stat`, `--font-*-size`) are gone from `src/index.css`; never bring them back.
+
+**Guard:** `src/designTokens.guard.test.js` fails on any legacy or primitive variable, hex colour outside `:root`, weight other than 400/600/700, or font size outside `--font-size-*`, in `src/index.css` and in inline styles. A size exception needs `/* deviation: reason */` on the line above.
 
 ---
 
@@ -187,6 +189,8 @@ CSS: `--feedback-success`, `--feedback-success-bg`, `--feedback-success-text`, �
 | `--chart-sv-cut` | Brand-Primary/200 | Sessão parcial (preenchimento claro + borda 1px `--chart-sv-full`) |
 | `--chart-abandoned` | Neutral/400 | Sessão abandonada (contorno tracejado, sem preenchimento, + ícone `X`) |
 | `--chart-track` | Neutral/200 | Marca de linha de base em dias sem treino |
+| `--chart-fat` | Yellow/300 | Lipídio, o terceiro macronutriente (proteína usa `sv-full`, carboidrato usa `sv-cut`) |
+| `--chart-effort-1` … `--chart-effort-5` | — | Faixas de esforço do cardio, sempre com o nome da faixa ao lado |
 
 Status no gráfico de volume é codificado por **forma** (sólida / clara + borda / tracejada + ×) sobre um único matiz — nunca vermelho × verde.
 
@@ -560,7 +564,7 @@ Inline message that explains a rule or a pending step where it applies. Use `ds/
 
 ### 4.21 Charts
 
-Only `--chart-*` tokens (sv-full / sv-cut / abandoned / track). Never brand orange, never other hues. Labels Caption `--text-secondary`.
+Only `--chart-*` tokens (sv-full / sv-cut / abandoned / track, plus fat and effort-1 to 5 for their own data). Never brand orange, never other hues. Labels Caption `--text-secondary`.
 
 ### 4.22 Student app previews (ScoreScale, StarRating, PhoneFrame)
 
@@ -694,7 +698,7 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 **Tokens**
 - [ ] Only semantic tokens (§2.3–2.7) in touched CSS; zero hex/px literals; zero `--primitive-*` outside `:root` alias definitions
 - [ ] Spacing from `--spacing-*`, radius from `--radius-*` per usage table
-- [ ] No legacy custom properties introduced
+- [ ] `npx vitest run src/designTokens.guard.test.js` passes
 
 **Rules**
 - [ ] Orange only on WhatsApp CTA

@@ -60,7 +60,7 @@ export const patchTrainerDashboardFinanceCache = ({ userId, overdueCount, overdu
 };
 
 /**
- * Reads the last-known "Tua semana em foco" panel data from localStorage
+ * Reads the last-known "Sua semana em foco" panel data from localStorage
  * synchronously so the ControlTower can paint real numbers instantly, then
  * refreshes from the network in the background. Mirrors useTrainerRoster's
  * cache-first/silent-error conventions exactly.

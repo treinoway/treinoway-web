@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/test-utils';
+import { cascadedStyle, viewportOf } from '../../test/responsive/cascade';
 import MyAnamneses from './MyAnamneses';
 import { useToast } from '../../contexts/ToastContext';
 import api from '../../api/axios';
@@ -128,8 +129,28 @@ describe('MyAnamneses', () => {
     setupApiMocks({ linksData: [] });
     renderWithRouter(<MyAnamneses />);
     await waitFor(() => {
-      expect(screen.getByText('Minhas Anamneses')).toBeInTheDocument();
+      expect(screen.getByText('Minhas anamneses')).toBeInTheDocument();
     });
+  });
+
+  it('uses the DS page header with the title in type-h1', async () => {
+    setupApiMocks({ linksData: [] });
+    renderWithRouter(<MyAnamneses />);
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Minhas anamneses' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).toBeInTheDocument();
+  });
+
+  it('wraps the card actions on a phone so no button overflows the card', async () => {
+    setupApiMocks();
+    renderWithRouter(<MyAnamneses />);
+
+    const answer = (await screen.findAllByRole('button', { name: 'Responder' }))[0];
+    expect(answer).toHaveClass('btn', 'btn--primary');
+    expect(screen.getByRole('button', { name: 'Ver perguntas (1 seção)' })).toHaveClass('btn', 'btn--secondary');
+    const group = cascadedStyle(answer.parentElement, viewportOf(390));
+    expect(group['flex-wrap'] === 'wrap' || group['flex-direction'] === 'column').toBe(true);
   });
 
   it('fetches from /my/anamneses on mount', async () => {

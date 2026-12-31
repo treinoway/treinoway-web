@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, SkipForward, Plus, Trash2, ChevronDown, ChevronUp, Repeat } from 'lucide-react';
+import { Activity, ArrowLeft, CheckCircle, SkipForward, Plus, Trash2, ChevronDown, ChevronUp, Repeat } from 'lucide-react';
 import PropTypes from 'prop-types';
 import api from '../../api/axios';
 import { useToast } from '../../contexts/ToastContext';
@@ -13,8 +13,10 @@ import {
 import { formatExerciseMeta } from '../../utils/exerciseMeta';
 import SwapExerciseSheet from '../../components/SwapExerciseSheet';
 import SubstitutedLogLine from '../../components/SubstitutedLogLine';
-import DurationLabel from '../../components/DurationLabel';
+import Badge from '../../components/ds/Badge';
+import { ProfileInfoGrid } from '../../components/ProfileInfo';
 import StudentIntensityBand from '../../components/StudentIntensityBand';
+import { formatDuration as formatEstimatedDuration } from '../../utils/formatDuration';
 import { t } from '../../i18n';
 import { shouldShowGif } from '../../utils/gif';
 
@@ -40,6 +42,16 @@ function formatDuration(seconds) {
   const remaining = seconds % 60;
   if (minutes === 0) return `${remaining}s`;
   return remaining > 0 ? `${minutes}min ${remaining}s` : `${minutes}min`;
+}
+
+// Label/value items of the session card; items without a value are left out by the grid.
+function buildSessionInfoItems(session) {
+  const estimated = formatEstimatedDuration(session.training?.estimatedDurationSeconds);
+  return [
+    { label: 'Data', value: formatSessionDate(session.startedAt) },
+    { label: 'Duração', value: session.durationSeconds != null ? formatDuration(session.durationSeconds) : '' },
+    { label: 'Duração estimada', value: estimated.state === 'not_estimated' ? '' : estimated.text },
+  ];
 }
 
 const SET_LOG_INITIAL_STATE = {
@@ -176,10 +188,10 @@ function SetLogForm({ sessionId, exerciseLogId, onSaved, onCancel }) {
         </div>
       </div>
       <div className="set-log-form-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
-          {saving ? 'Salvando...' : 'Adicionar Série'}
+        <button type="submit" className="btn btn--primary" disabled={saving}>
+          {saving ? 'Salvando...' : 'Adicionar série'}
         </button>
-        <button type="button" className="btn btn-sm btn-secondary" onClick={onCancel}>
+        <button type="button" className="btn btn--secondary" onClick={onCancel}>
           Cancelar
         </button>
       </div>
@@ -223,12 +235,14 @@ function SetLogRow({ sessionId, exerciseLogId, setLog, onDeleted }) {
       <span className="set-log-number">Série {setLog.setNumber}</span>
       <span className="set-log-detail">{parts.length ? parts.join(' · ') : '—'}</span>
       <button
-        className="btn-delete-sm"
+        type="button"
+        className="icon-button"
+        title="Remover série"
         onClick={handleDelete}
         disabled={deleting}
         aria-label={`Remover série ${setLog.setNumber}`}
       >
-        <Trash2 size={14} strokeWidth={1.6} />
+        <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );
@@ -292,25 +306,27 @@ function ExerciseLogCard({ sessionId, exerciseLog, isSessionActive, onUpdated, o
   const isSkipped = status === EXERCISE_LOG_STATUS.SKIPPED;
 
   return (
-    <div className={`exercise-log-card ${isCompleted ? 'exercise-log-card--done' : ''} ${isSkipped ? 'exercise-log-card--skipped' : ''}`}>
+    <div className={`exercise-log-card${isSkipped ? ' exercise-log-card--skipped' : ''}`}>
       <div className="exercise-log-card-header">
         <div className="exercise-log-card-info">
           <button
-            className="exercise-log-card-toggle"
+            type="button"
+            className="icon-button exercise-log-card-toggle"
             onClick={() => setCollapsed((v) => !v)}
             aria-label={collapsed ? 'Expandir exercício' : 'Recolher exercício'}
           >
-            {collapsed ? <ChevronDown size={16} strokeWidth={1.6} /> : <ChevronUp size={16} strokeWidth={1.6} />}
+            {collapsed ? <ChevronDown size={20} strokeWidth={2} aria-hidden="true" /> : <ChevronUp size={20} strokeWidth={2} aria-hidden="true" />}
           </button>
           <div>
-            <p className="exercise-log-card-name">
-              {exerciseLog.exercise?.name ?? 'Exercício'}
+            <div className="exercise-log-card-name type-h4">
+              <span>{exerciseLog.exercise?.name ?? 'Exercício'}</span>
+              {isCompleted && <Badge tone="success" variant="tag">Concluído</Badge>}
               {substitutes.length > 0 && (
-                <span className="alt-count-chip" aria-label={`${substitutes.length} alternativas`}>
+                <span className="badge badge--tag badge--brand" aria-label={`${substitutes.length} alternativas`}>
                   {interpolate(t('substitute.altShort') || '{count} alt.', { count: substitutes.length })}
                 </span>
               )}
-            </p>
+            </div>
             {meta && <p className="text-sm text-muted">{meta}</p>}
             {(exerciseLog.exercise?.videoFileUrl || exerciseLog.exercise?.videoUrl) && (
               <a
@@ -341,39 +357,39 @@ function ExerciseLogCard({ sessionId, exerciseLog, isSessionActive, onUpdated, o
           <div className="exercise-log-card-actions">
             {canSwap && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 onClick={() => onSwapRequest(exerciseLog)}
                 aria-label={`Trocar ${exerciseLog.exercise?.name ?? 'exercício'}`}
               >
-                <Repeat size={14} strokeWidth={2} />
+                <Repeat size={16} strokeWidth={2} aria-hidden="true" />
                 {t('substitute.swap') || 'Trocar'}
               </button>
             )}
             {!isCompleted && (
               <button
-                className="btn btn-sm btn-primary"
+                className="btn btn--primary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.COMPLETED)}
                 aria-label="Marcar exercício como concluído"
               >
-                <CheckCircle size={14} strokeWidth={1.6} />
+                <CheckCircle size={16} strokeWidth={2} aria-hidden="true" />
                 Concluir
               </button>
             )}
             {!isSkipped && !isCompleted && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.SKIPPED)}
                 aria-label="Pular exercício"
               >
-                <SkipForward size={14} strokeWidth={1.6} />
+                <SkipForward size={16} strokeWidth={2} aria-hidden="true" />
                 Pular
               </button>
             )}
             {(isCompleted || isSkipped) && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.PENDING)}
                 aria-label="Desfazer status do exercício"
@@ -411,11 +427,11 @@ function ExerciseLogCard({ sessionId, exerciseLog, isSessionActive, onUpdated, o
 
           {isSessionActive && !showSetForm && (
             <button
-              className="btn btn-sm btn-secondary"
+              className="btn btn--secondary"
               onClick={() => setShowSetForm(true)}
             >
-              <Plus size={14} strokeWidth={1.6} />
-              Adicionar Série
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              Adicionar série
             </button>
           )}
 
@@ -607,8 +623,8 @@ const WorkoutSession = () => {
     return (
       <div className="empty-state">
         <p className="empty-state-title">Sessão não encontrada</p>
-        <button className="btn btn-primary mt-md" onClick={() => navigate('/my/workout-sessions')}>
-          Ver Histórico
+        <button className="btn btn--primary mt-md" onClick={() => navigate('/my/workout-sessions')}>
+          Ver histórico
         </button>
       </div>
     );
@@ -619,49 +635,38 @@ const WorkoutSession = () => {
   return (
     <div>
       <button onClick={() => navigate('/my/workout-sessions')} className="btn-back">
-        <ArrowLeft size={16} strokeWidth={1.6} /> Histórico de Treinos
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Histórico de treinos
       </button>
 
-      <div className="card card--mb">
-        <div className="card-header-start">
-          <div>
-            <h1 className="page-title mb-0">{session.training?.name ?? 'Treino'}</h1>
-            <p className="text-sm text-muted">{formatSessionDate(session.startedAt)}</p>
-            {session.training && (
-              <DurationLabel
-                seconds={session.training.estimatedDurationSeconds}
-                variant="inline"
-                className="session-header-duration"
-              />
-            )}
-          </div>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <Activity size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">{session.training?.name ?? 'Treino'}</h1>
+        </div>
+        <div className="ds-page-header__actions">
           <span className={getWorkoutSessionStatusBadgeClass(session.status)}>
             {getWorkoutSessionStatusLabel(session.status)}
           </span>
         </div>
+      </header>
 
-        {session.durationSeconds != null && (
-          <p className="text-sm mt-sm">
-            Duração: <strong>{formatDuration(session.durationSeconds)}</strong>
-          </p>
-        )}
+      <section className="card card--mb session-info" aria-label="Informações do treino">
+        <ProfileInfoGrid items={buildSessionInfoItems(session)} />
 
-        {session.notes && (
-          <p className="text-sm mt-sm text-muted">{session.notes}</p>
-        )}
+        {session.notes && <p className="session-info__notes type-body">{session.notes}</p>}
 
         {isSessionActive && (
-          <div className="btn-group mt-md">
+          <div className="btn-group">
             <button
-              className="btn btn-primary"
+              className="btn btn--primary"
               onClick={() => handleFinishSession(WORKOUT_SESSION_STATUS.COMPLETED)}
               disabled={finishing}
             >
-              <CheckCircle size={16} strokeWidth={1.6} />
-              Finalizar Treino
+              <CheckCircle size={16} strokeWidth={2} aria-hidden="true" />
+              Finalizar treino
             </button>
             <button
-              className="btn btn-danger"
+              className="btn btn--danger"
               onClick={() => handleFinishSession(WORKOUT_SESSION_STATUS.ABANDONED)}
               disabled={finishing}
             >
@@ -669,9 +674,9 @@ const WorkoutSession = () => {
             </button>
           </div>
         )}
-      </div>
+      </section>
 
-      <h2 className="card-title mb-md">Exercícios</h2>
+      <h2 className="student-section-title type-h2">Exercícios</h2>
 
       {exerciseLogs.length === 0 ? (
         <div className="empty-state">
