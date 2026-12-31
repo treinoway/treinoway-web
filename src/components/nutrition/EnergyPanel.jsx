@@ -33,11 +33,11 @@ const EnergyPanel = ({ panel, formulaName, factor }) => {
     <section className="energy-panel" aria-label="Cálculo do gasto energético">
       <div className="energy-panel__totals">
         <div>
-          <p className="energy-panel__label">Gasto energético total</p>
+          <p className="energy-panel__label type-overline">Gasto energético total</p>
           <p className="energy-panel__tee">{formatInteger(panel.tee)} <span>kcal</span></p>
         </div>
         <div className="energy-panel__suggestion">
-          <p className="energy-panel__label">Sugestão de meta</p>
+          <p className="energy-panel__label type-overline">Sugestão de meta</p>
           <p className="energy-panel__suggestion-value">{formatInteger(panel.suggestion)} <span>kcal</span></p>
         </div>
       </div>

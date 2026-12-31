@@ -3,7 +3,7 @@ import { ClipboardList } from 'lucide-react';
 
 const AnamnesisMessage = ({ title, text, actionLabel, onAction }) => (
   <div className="empty-state">
-    <div className="empty-state-icon empty-state-icon--accent">
+    <div className="empty-state-icon empty-state-icon--brand">
       <ClipboardList size={32} strokeWidth={2} />
     </div>
     <p className="empty-state-title">{title}</p>

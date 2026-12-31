@@ -294,7 +294,7 @@ const MyAnamneses = () => {
 
       {links.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon empty-state-icon--accent">
+          <div className="empty-state-icon empty-state-icon--brand">
             <ClipboardList size={32} strokeWidth={2} />
           </div>
           <p className="empty-state-title">Nenhuma anamnese ainda</p>

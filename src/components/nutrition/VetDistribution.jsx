@@ -13,7 +13,7 @@ const VetDistribution = ({ totals, macros }) => {
   const shares = vetShares(totals);
   return (
     <section className="vet-distribution" aria-label="Distribuição do VET">
-      <h3 className="vet-distribution__title">Distribuição do VET</h3>
+      <h3 className="vet-distribution__title type-overline">Distribuição do VET</h3>
       <div className="vet-distribution__bar" aria-hidden="true">
         {VET_MACROS.map(({ key }) => (
           <span key={key} className={`vet-distribution__segment vet-distribution__segment--${key}`} style={{ width: `${barWidth(shares[key])}%` }} />

@@ -252,11 +252,11 @@ describe('AnamnesisDetail', () => {
     expect(screen.getByRole('button', { name: /criar primeira seção/i })).toBeInTheDocument();
   });
 
-  it('no-section board shows PASSO 1 DE 3 eyebrow', async () => {
+  it('no-section board shows Passo 1 de 3 eyebrow', async () => {
     api.get.mockResolvedValue({ data: mockAnamnesisNoSections });
     renderAnamnesisDetail('anamnesis-empty');
     await waitFor(() => {
-      expect(screen.getByText('PASSO 1 DE 3')).toBeInTheDocument();
+      expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
     });
   });
 
@@ -357,11 +357,11 @@ describe('AnamnesisDetail', () => {
     expect(screen.queryByRole('button', { name: /criar/i })).not.toBeInTheDocument();
   });
 
-  it('isGeneral read-only board shows SOMENTE LEITURA eyebrow', async () => {
+  it('isGeneral read-only board shows Somente leitura eyebrow', async () => {
     api.get.mockResolvedValue({ data: mockGeneralAnamnesisNoQuestions });
     renderAnamnesisDetail('anamnesis-general-empty');
     await waitFor(() => {
-      expect(screen.getByText('SOMENTE LEITURA')).toBeInTheDocument();
+      expect(screen.getByText('Somente leitura')).toBeInTheDocument();
     });
   });
 
@@ -449,8 +449,8 @@ describe('AnamnesisDetail', () => {
     });
     await user.click(screen.getAllByRole('button', { name: /qual seu nível de dor\?/i })[0]);
     await waitFor(() => {
-      // The canvas eyebrow for a numeric question is "NUMÉRICO" (uppercase)
-      expect(screen.getByText('NUMÉRICO')).toBeInTheDocument();
+      // The canvas eyebrow for a numeric question is "Numérico" (CSS draws the overline in capitals)
+      expect(screen.getByText('Numérico', { selector: '.type-overline' })).toBeInTheDocument();
     });
   });
 
@@ -564,7 +564,7 @@ describe('AnamnesisDetail', () => {
     };
     api.get.mockResolvedValue({ data: legacyMatrix });
     renderAnamnesisDetail();
-    expect(await screen.findByText('MATRIZ (DESCONTINUADO)')).toBeInTheDocument();
+    expect(await screen.findByText('Matriz (descontinuado)')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /texto da pergunta/i })).toHaveValue('Avalie os exercícios');
     expect(screen.getByText(/Este tipo foi descontinuado/)).toBeInTheDocument();
     expect(screen.queryByText('Linhas')).not.toBeInTheDocument();
@@ -659,7 +659,7 @@ describe('AnamnesisDetail', () => {
     // Blur before switching
     textarea.blur();
     await user.click(screen.getAllByRole('button', { name: /qual seu nível de dor\?/i })[0]);
-    await waitFor(() => expect(screen.getByText('NUMÉRICO')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Numérico', { selector: '.type-overline' })).toBeInTheDocument());
     // The textarea for q2 should NOT be focused (no justCreatedQuestionId set)
     const newTextarea = screen.getByRole('textbox', { name: /texto da pergunta/i });
     expect(document.activeElement).not.toBe(newTextarea);
@@ -739,8 +739,8 @@ describe('AnamnesisDetail', () => {
       expect(screen.getByText('Adicione a primeira pergunta')).toBeInTheDocument();
     });
 
-    // The eyebrow must contain the new section title in uppercase
-    expect(screen.getByText('ATIVIDADE FÍSICA')).toBeInTheDocument();
+    // The eyebrow must contain the new section title (CSS draws the overline in capitals)
+    expect(screen.getByText('Atividade Física', { selector: '.type-overline' })).toBeInTheDocument();
 
     // The question editor card must NOT be present (selectedQuestionId was reset)
     expect(screen.queryByRole('textbox', { name: /texto da pergunta/i })).not.toBeInTheDocument();
@@ -1380,8 +1380,8 @@ describe('AnamnesisDetail', () => {
     questionRow.focus();
     await user.keyboard('{Enter}');
     await waitFor(() =>
-      // The canvas eyebrow for a numeric question is the exact uppercase string "NUMÉRICO"
-      expect(screen.getByText('NUMÉRICO')).toBeInTheDocument()
+      // The canvas eyebrow for a numeric question is the exact string "Numérico"
+      expect(screen.getByText('Numérico', { selector: '.type-overline' })).toBeInTheDocument()
     );
   });
 

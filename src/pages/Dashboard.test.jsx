@@ -158,9 +158,8 @@ describe('Dashboard', () => {
     it('renders the date eyebrow', () => {
       mockHasRole.mockReturnValue(false);
       renderWithRouter(<Dashboard />);
-      // Any uppercase "WEEKDAY, D DE MONTH" string is acceptable — exact
-      // date depends on the test run date.
-      expect(screen.getByText(/^[A-ZÇÁÉÍÓÚÂÊÔÃÕ]+, \d{1,2} DE [A-ZÇÁÉÍÓÚÂÊÔÃÕ]+$/)).toBeInTheDocument();
+      // why: any "Weekday, D de month" string is acceptable, the exact date depends on the test run date.
+      expect(screen.getByText(/^[A-Z][a-zçá]+, \d{1,2} de [a-zç]+$/)).toHaveClass('type-overline');
     });
 
     it('uses whatever time-of-day prefix getGreeting() returns (time-aware wiring)', () => {

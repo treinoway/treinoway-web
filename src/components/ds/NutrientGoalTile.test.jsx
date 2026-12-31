@@ -43,24 +43,24 @@ describe('NutrientGoalTile (DS new component)', () => {
     expect(screen.getByRole('progressbar', { name: 'Energia' })).toHaveAttribute('aria-valuenow', '0');
   });
 
-  it('status ok reads "NA META" in a brand Badge', () => {
+  it('status ok reads "Na meta" in a brand Badge', () => {
     const { container } = renderTile({ status: 'ok' });
-    const badge = screen.getByText('NA META');
+    const badge = screen.getByText('Na meta');
     expect(badge).toBeInTheDocument();
     expect(container.querySelector('.badge.badge--brand')).toContainElement(badge);
   });
 
-  it('status low reads "ABAIXO" with the signed difference in kcal', () => {
+  it('status low reads "Abaixo" with the signed difference in kcal', () => {
     const { container } = renderTile({ value: 1477, status: 'low' });
-    expect(screen.getByText(/ABAIXO\s+−73\s+kcal/)).toBeInTheDocument();
-    expect(screen.queryByText('NA META')).not.toBeInTheDocument();
+    expect(screen.getByText(/Abaixo\s+−73\s+kcal/)).toBeInTheDocument();
+    expect(screen.queryByText('Na meta')).not.toBeInTheDocument();
     expect(container.querySelector('.badge.badge--warning')).not.toBeNull();
     expect(container.querySelector('.nutrient-goal-tile__fill--off')).not.toBeNull();
   });
 
-  it('status high reads "ACIMA" with the signed difference', () => {
+  it('status high reads "Acima" with the signed difference', () => {
     const { container } = renderTile({ value: 1650, status: 'high' });
-    expect(screen.getByText(/ACIMA\s+\+100\s+kcal/)).toBeInTheDocument();
+    expect(screen.getByText(/Acima\s+\+100\s+kcal/)).toBeInTheDocument();
     expect(container.querySelector('.badge.badge--warning')).not.toBeNull();
   });
 
@@ -69,7 +69,7 @@ describe('NutrientGoalTile (DS new component)', () => {
     const tile = screen.getByRole('progressbar', { name: 'Proteína' }).closest('.nutrient-goal-tile');
     expect(within(tile).getByText('102,0')).toBeInTheDocument();
     expect(within(tile).getByText(/\/\s*118,8 g/)).toBeInTheDocument();
-    expect(within(tile).getByText(/ABAIXO\s+−16,8\s+g/)).toBeInTheDocument();
+    expect(within(tile).getByText(/Abaixo\s+−16,8\s+g/)).toBeInTheDocument();
   });
 
   it('renders the extra line when given', () => {
@@ -83,9 +83,9 @@ describe('NutrientGoalTile (DS new component)', () => {
     expect(screen.queryByText(/da meta/)).not.toBeInTheDocument();
   });
 
-  it('for a minimum goal (fiber) a value above the goal is still "NA META"', () => {
+  it('for a minimum goal (fiber) a value above the goal is still "Na meta"', () => {
     renderTile({ label: 'Fibras', value: 30, goal: 25, unit: 'g', status: 'ok', isMinimum: true, extra: 'mínimo de 25 g' });
-    expect(screen.getByText('NA META')).toBeInTheDocument();
+    expect(screen.getByText('Na meta')).toBeInTheDocument();
     expect(screen.getByText('mínimo de 25 g')).toBeInTheDocument();
   });
 });

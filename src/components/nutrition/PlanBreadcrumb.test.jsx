@@ -4,7 +4,7 @@ import PlanBreadcrumb from './PlanBreadcrumb';
 describe('PlanBreadcrumb', () => {
   it('links back to the patients list and marks the plan as the current page', () => {
     renderWithRouter(<PlanBreadcrumb patientName="Luiza Andrade" />);
-    expect(screen.getByRole('link', { name: 'Meus Pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
+    expect(screen.getByRole('link', { name: 'Meus pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
     expect(screen.getByText('Luiza Andrade')).toBeInTheDocument();
     expect(screen.getByText('Plano alimentar')).toHaveAttribute('aria-current', 'page');
   });

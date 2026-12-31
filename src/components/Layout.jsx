@@ -265,7 +265,7 @@ const Layout = ({ children, noPadding = false }) => {
         <img
           src="/img/teufit-f-blue.png"
           alt="TeuFit"
-          className="top-app-bar-logo top-app-bar-logo--inverse"
+          className="top-app-bar-logo"
         />
         <span className="top-app-bar-user">{user?.firstName}</span>
       </div>

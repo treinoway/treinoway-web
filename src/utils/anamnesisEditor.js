@@ -15,8 +15,8 @@ const LEGACY_MATRIX_LABEL = 'Matriz (descontinuado)';
 
 export const buildTypeEyebrow = (question) => {
   const isLegacyMatrix = question.type === ANAMNESIS_QUESTION_TYPE.MATRIX;
-  const typeLabel = (isLegacyMatrix ? LEGACY_MATRIX_LABEL : getQuestionTypeLabel(question.type)).toUpperCase();
-  return question.required ? `${typeLabel} · OBRIGATÓRIA` : typeLabel;
+  const typeLabel = isLegacyMatrix ? LEGACY_MATRIX_LABEL : getQuestionTypeLabel(question.type);
+  return question.required ? `${typeLabel} · Obrigatória` : typeLabel;
 };
 
 export const isStudentLinksConflict = (error) =>

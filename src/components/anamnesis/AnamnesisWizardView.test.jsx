@@ -48,6 +48,22 @@ describe('AnamnesisWizardView', () => {
     expect(screen.getByText('Conte sobre sua saúde.')).toBeInTheDocument();
   });
 
+  it('puts the title in the DS page header, as H1', () => {
+    renderView();
+    const title = screen.getByRole('heading', { level: 1, name: 'Anamnese de Saúde' });
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.ds-page-header')).not.toBeNull();
+  });
+
+  it('moves the focus to the step heading when the step changes, and keeps it out of the tab order', () => {
+    const props = { title: 'Anamnese', submitLabel: 'Salvar', submitting: false, onSubmit: vi.fn(), onExit: vi.fn() };
+    const { rerender } = render(<AnamnesisWizardView wizard={buildWizard()} {...props} />);
+    rerender(<AnamnesisWizardView wizard={buildWizard({ stepIndex: 1, isReview: true, currentSection: null })} {...props} />);
+    const heading = screen.getByRole('heading', { level: 2, name: 'Revisão' });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
+
   it('shows the stepper for a short wizard when jumping is allowed', async () => {
     const { wizard, user } = renderView({}, { allowJumpAhead: true });
     await user.click(screen.getByRole('button', { name: /Revisão/ }));

@@ -31,7 +31,7 @@ const averageAdherence = (patients) => {
 // One summary tile: eyebrow label and a big value.
 const StatTile = ({ label, value }) => (
   <div className="nutri-kpi">
-    <span className="nutri-eyebrow">{label}</span>
+    <span className="nutri-eyebrow type-overline">{label}</span>
     <span className="nutri-kpi__value">{value}</span>
   </div>
 );
@@ -149,7 +149,7 @@ const Patients = () => {
         icon={Users}
         title="Meus pacientes"
         actions={showHeaderAction && (
-          <button type="button" className="btn btn--primary nutri-caps" onClick={openModal}>
+          <button type="button" className="btn btn--primary" onClick={openModal}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             Convidar paciente
           </button>

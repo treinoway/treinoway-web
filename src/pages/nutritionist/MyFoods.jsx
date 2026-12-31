@@ -108,7 +108,7 @@ const MyFoods = () => {
         icon={Salad}
         title="Meus alimentos"
         actions={!isEmpty && (
-          <button type="button" className="btn btn--primary nutri-caps" onClick={openCreate}>
+          <button type="button" className="btn btn--primary" onClick={openCreate}>
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             Cadastrar alimento
           </button>

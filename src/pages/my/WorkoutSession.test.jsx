@@ -1,6 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRoute } from '../../test/test-utils';
+import { renderWithRoute, screen, waitFor, within } from '../../test/test-utils';
 import WorkoutSession from './WorkoutSession';
 import api from '../../api/axios';
 
@@ -110,6 +109,56 @@ describe('WorkoutSession', () => {
     await waitFor(() => {
       expect(screen.getByText('Em andamento')).toBeInTheDocument();
     });
+  });
+
+  it('shows the title in the DS page header, outside the card, with the status Badge', async () => {
+    api.get.mockResolvedValue({ data: mockSession });
+
+    renderSession();
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Peito e Tríceps' });
+    const header = title.closest('.ds-page-header');
+    expect(title).toHaveClass('type-h1');
+    expect(title.closest('.card')).toBeNull();
+    expect(header).not.toBeNull();
+    expect(within(header).getByText('Em andamento')).toHaveClass('badge', 'badge--status', 'badge--brand');
+  });
+
+  it('shows the duration of a finished session as a label over value pair', async () => {
+    api.get.mockResolvedValue({ data: mockCompletedSession });
+
+    renderSession();
+
+    const label = (await screen.findAllByRole('term')).find((term) => term.textContent === 'Duração');
+    expect(label.nextElementSibling).toHaveTextContent('60min');
+  });
+
+  it('tags only the completed exercise with a "Concluído" success Badge beside its name', async () => {
+    api.get.mockResolvedValue({ data: mockSession });
+
+    renderSession();
+
+    const tag = await screen.findByText('Concluído');
+    expect(tag).toHaveClass('badge', 'badge--tag', 'badge--success');
+    const nameRow = tag.parentElement;
+    expect(nameRow).toHaveTextContent('Crucifixo');
+    expect(nameRow).not.toHaveTextContent('Série 1');
+    expect(nameRow).not.toHaveTextContent('Supino Reto');
+  });
+
+  it('adds the "Concluído" tag when an exercise is completed and drops it when undone', async () => {
+    const user = userEvent.setup();
+    const pendingLog = mockExerciseLogs[0];
+    api.get.mockResolvedValue({ data: { ...mockSession, exerciseLogs: [pendingLog] } });
+    api.patch.mockResolvedValueOnce({ data: { ...pendingLog, status: 'completed' } });
+    api.patch.mockResolvedValueOnce({ data: pendingLog });
+
+    renderSession();
+
+    await user.click(await screen.findByRole('button', { name: 'Marcar exercício como concluído' }));
+    expect(await screen.findByText('Concluído')).toHaveClass('badge--success');
+    await user.click(screen.getByRole('button', { name: 'Desfazer status do exercício' }));
+    await waitFor(() => expect(screen.queryByText('Concluído')).not.toBeInTheDocument());
   });
 
   it('renders exercise names from exercise logs', async () => {

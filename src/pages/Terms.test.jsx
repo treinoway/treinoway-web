@@ -5,6 +5,13 @@ import Terms from './Terms';
 const normalizedText = (container) => container.textContent.replace(/\s+/g, ' ');
 
 describe('Terms', () => {
+  it('opens with the title, with no eyebrow repeating it', () => {
+    renderWithRouter(<Terms />);
+
+    const title = screen.getByRole('heading', { level: 1, name: 'Termos e Condições de Uso da TeuFit' });
+    expect(title.previousElementSibling).toBeNull();
+  });
+
   it('renders the page heading', () => {
     renderWithRouter(<Terms />);
 

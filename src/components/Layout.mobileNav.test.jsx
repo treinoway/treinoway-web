@@ -237,14 +237,15 @@ describe('Layout Biblioteca popover outside tap', () => {
 });
 
 describe('Layout mobile top bar logo', () => {
-  it('renders the existing blue F with the inverse modifier so it shows on the blue gradient', () => {
+  it('renders the blue F as it is, without the white inverse filter', () => {
     mockRoles(['TRAINER']);
     renderLayout();
 
     // deviation: the top bar has no landmark role, so it is located by its shell class like the existing Layout tests do.
     const topBar = document.querySelector('.top-app-bar');
     const logo = within(topBar).getByRole('img', { name: 'TeuFit' });
-    expect(logo).toHaveClass('top-app-bar-logo', 'top-app-bar-logo--inverse');
+    expect(logo).toHaveClass('top-app-bar-logo');
+    expect(logo).not.toHaveClass('top-app-bar-logo--inverse');
     expect(logo).toHaveAttribute('src', '/img/teufit-f-blue.png');
   });
 });

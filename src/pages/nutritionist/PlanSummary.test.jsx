@@ -168,11 +168,11 @@ describe('PlanSummary (tela A)', () => {
   });
 
   describe('header (criterion 23)', () => {
-    it('shows the breadcrumb Meus Pacientes › paciente › Plano alimentar (.wizard-breadcrumb)', async () => {
+    it('shows the breadcrumb Meus pacientes › paciente › Plano alimentar (.wizard-breadcrumb)', async () => {
       const { container } = await renderLoaded();
       const breadcrumb = container.querySelector('.wizard-breadcrumb');
       expect(breadcrumb).not.toBeNull();
-      expect(within(breadcrumb).getByRole('link', { name: 'Meus Pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
+      expect(within(breadcrumb).getByRole('link', { name: 'Meus pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
       expect(within(breadcrumb).getByText('Luiza Andrade')).toBeInTheDocument();
       expect(within(breadcrumb).getByText('Plano alimentar')).toHaveAttribute('aria-current', 'page');
     });

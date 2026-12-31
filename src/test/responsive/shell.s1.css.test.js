@@ -287,11 +287,10 @@ describe('S1 AC5: bottom nav items share the bar width', () => {
   });
 });
 
-describe('S1 AC7: the mobile top bar logo is inverted to white', () => {
-  it('gives .top-app-bar-logo--inverse a filter that renders the blue F white', () => {
-    const decls = Object.assign({}, ...baseRulesMatching(/\.top-app-bar-logo--inverse$/).map((rule) => rule.decls));
-    expect(decls.filter).toMatch(/brightness\(\s*0%?\s*\)/);
-    expect(decls.filter).toMatch(/invert\(\s*(1|100%)\s*\)/);
+describe('S1 AC7: the mobile top bar logo keeps its blue', () => {
+  it('applies no filter to the logo and drops the inverse modifier', () => {
+    expect(baseRulesMatching(/\.top-app-bar-logo--inverse/)).toEqual([]);
+    expect(declsFor('.top-app-bar-logo').filter ?? 'none').toBe('none');
   });
 });
 

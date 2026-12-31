@@ -65,7 +65,7 @@ describe('AnamnesisCanvas', () => {
 
   it('general anamnesis without a selected question shows the read-only board', () => {
     render(<AnamnesisCanvas {...buildProps([], null, null, { isGeneral: true })} />);
-    expect(screen.getByText('SOMENTE LEITURA')).toBeInTheDocument();
+    expect(screen.getByText('Somente leitura')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -73,7 +73,7 @@ describe('AnamnesisCanvas', () => {
     const user = userEvent.setup();
     const props = buildProps([], null, null);
     render(<AnamnesisCanvas {...props} />);
-    expect(screen.getByText('PASSO 1 DE 3')).toBeInTheDocument();
+    expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Título da seção' }), 'H');
     expect(props.sectionsEditor.changeSectionTitle).toHaveBeenCalledWith('H');
   });
@@ -83,7 +83,7 @@ describe('AnamnesisCanvas', () => {
     const empty = [{ id: 's1', title: 'Saúde', order: 0, questions: [] }];
     const props = buildProps(empty, 's1', null);
     render(<AnamnesisCanvas {...props} />);
-    expect(screen.getByText('SAÚDE')).toBeInTheDocument();
+    expect(screen.getByText('Saúde', { selector: '.type-overline' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sim/Não' }));
     expect(props.questions.handleAddQuestion).toHaveBeenCalledWith(
       's1',

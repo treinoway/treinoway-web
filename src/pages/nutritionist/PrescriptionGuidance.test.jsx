@@ -93,7 +93,7 @@ describe('PrescriptionGuidance (tela D)', () => {
 
     it('shows the breadcrumb, the eyebrow and the subtitle', async () => {
       await renderLoaded();
-      expect(screen.getByRole('link', { name: 'Meus Pacientes' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Meus pacientes' })).toBeInTheDocument();
       expect(screen.getByText('Prescrição · Luiza Andrade · 66 kg')).toBeInTheDocument();
       expect(screen.getByText(/Cada bloco mostra onde aparece/)).toBeInTheDocument();
     });

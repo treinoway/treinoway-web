@@ -17,7 +17,7 @@ const assessmentDay = (assessedAt) => formatDateOnly(assessedAt).slice(0, 5);
 // "DADOS DA FICHA": chips with the patient sheet, the assessment date and the "Editar ficha" action.
 const SheetCard = ({ sheet, complete, onEdit }) => (
   <section className="sheet-card" aria-label="Dados da ficha">
-    <p className="prescription-eyebrow">Dados da ficha</p>
+    <p className="prescription-eyebrow type-overline">Dados da ficha</p>
     <div className="sheet-card__facts">
       {sheetFacts(sheet).map((fact) => <span key={fact} className="sheet-card__fact">{fact}</span>)}
     </div>

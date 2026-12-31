@@ -4,7 +4,7 @@ import { formatByUnit, formatSigned } from '../../utils/nutritionFormat';
 
 const PERCENT = 100;
 const STATUS_TONE = { ok: 'brand', low: 'warning', high: 'warning' };
-const STATUS_WORD = { low: 'ABAIXO', high: 'ACIMA' };
+const STATUS_WORD = { low: 'Abaixo', high: 'Acima' };
 
 // Progress of the value against the goal as a 0-100 integer.
 const toProgress = (value, goal) => {
@@ -12,9 +12,9 @@ const toProgress = (value, goal) => {
   return Math.min(PERCENT, Math.max(0, Math.round((value / goal) * PERCENT)));
 };
 
-// Badge text: "NA META" or "ABAIXO −73 kcal" / "ACIMA +100 kcal".
+// Badge text: "Na meta" or "Abaixo −73 kcal" / "Acima +100 kcal".
 const statusText = (status, diff, unit) =>
-  (status === 'ok' ? 'NA META' : `${STATUS_WORD[status]} ${formatSigned(diff, unit)} ${unit}`);
+  (status === 'ok' ? 'Na meta' : `${STATUS_WORD[status]} ${formatSigned(diff, unit)} ${unit}`);
 
 /** Value against a goal with a progress bar, an on/below/above target Badge and an optional extra line. */
 const NutrientGoalTile = ({ label, value, goal, unit, status: reportedStatus, isMinimum = false, extra }) => {

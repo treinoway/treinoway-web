@@ -884,11 +884,6 @@
       "count": 2
     }
   },
-  "src/components/anamnesis/PresenceGate.jsx": {
-    "local/function-header-comment": {
-      "count": 2
-    }
-  },
   "src/components/anamnesis/PresenceGate.test.jsx": {
     "local/function-header-comment": {
       "count": 1
@@ -1820,7 +1815,7 @@
       "count": 3
     },
     "local/no-comments-in-function": {
-      "count": 13
+      "count": 11
     }
   },
   "src/pages/ForgotPassword.jsx": {
@@ -2213,11 +2208,6 @@
     },
     "local/no-comments-in-function": {
       "count": 9
-    }
-  },
-  "src/pages/trainer/StudentPoints.jsx": {
-    "local/function-header-comment": {
-      "count": 1
     }
   },
   "src/pages/trainer/StudentProtocols.jsx": {

@@ -68,7 +68,7 @@ const StepQuestions = ({ questions, answers, errors, onChange }) => {
 const WizardStep = ({ wizard, headingRef, reviewHint }) => (
   <section className="card anamnesis-wizard-step" aria-labelledby="anamnesis-step-heading">
     <div className="anamnesis-wizard-step-header">
-      <h2 id="anamnesis-step-heading" ref={headingRef} tabIndex={-1} className="anamnesis-wizard-heading">
+      <h2 id="anamnesis-step-heading" ref={headingRef} tabIndex={-1} className="anamnesis-wizard-heading type-h3">
         {wizard.steps[wizard.stepIndex].title}
       </h2>
       {wizard.currentSection?.description && (
@@ -138,10 +138,12 @@ const AnamnesisWizardView = ({
 
   return (
     <div className="anamnesis-wizard">
-      <div className="page-header-title-row">
-        <ClipboardList size={24} strokeWidth={2} className="page-header-title-icon" />
-        <h1 className="page-title">{title}</h1>
-      </div>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <ClipboardList size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">{title}</h1>
+        </div>
+      </header>
       {headerExtra}
       {banner}
       {wizard.steps.length >= stepperMinSteps && (

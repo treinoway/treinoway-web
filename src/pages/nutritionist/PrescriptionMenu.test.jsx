@@ -203,22 +203,22 @@ describe('PrescriptionMenu (tela C)', () => {
       expect(container.querySelectorAll('.nutrient-goal-tile')).toHaveLength(5);
     });
 
-    it('marks energy, carbs and fat as "NA META" and protein/fiber as below target', async () => {
+    it('marks energy, carbs and fat as "Na meta" and protein/fiber as below target', async () => {
       await renderLoaded();
-      expect(within(tile('Energia')).getByText('NA META')).toBeInTheDocument();
+      expect(within(tile('Energia')).getByText('Na meta')).toBeInTheDocument();
       expect(within(tile('Energia')).getByText(/\/\s*400 kcal/)).toBeInTheDocument();
-      expect(within(tile('Carboidrato')).getByText('NA META')).toBeInTheDocument();
-      expect(within(tile('Lipídio')).getByText('NA META')).toBeInTheDocument();
-      expect(within(tile('Proteína')).getByText(/ABAIXO\s+−15,0\s+g/)).toBeInTheDocument();
-      expect(within(tile('Fibras')).getByText(/ABAIXO\s+−17,0\s+g/)).toBeInTheDocument();
+      expect(within(tile('Carboidrato')).getByText('Na meta')).toBeInTheDocument();
+      expect(within(tile('Lipídio')).getByText('Na meta')).toBeInTheDocument();
+      expect(within(tile('Proteína')).getByText(/Abaixo\s+−15,0\s+g/)).toBeInTheDocument();
+      expect(within(tile('Fibras')).getByText(/Abaixo\s+−17,0\s+g/)).toBeInTheDocument();
     });
 
-    it('treats fiber as a minimum: reaching it reads "NA META"', async () => {
+    it('treats fiber as a minimum: reaching it reads "Na meta"', async () => {
       const plan = buildPlan();
       plan.goals.fiberMinG = 8;
       mockApi({ plan });
       await renderLoaded();
-      expect(within(tile('Fibras')).getByText('NA META')).toBeInTheDocument();
+      expect(within(tile('Fibras')).getByText('Na meta')).toBeInTheDocument();
     });
 
     it('adds the context line of each tile: share of the goal, g/kg and VET share', async () => {
@@ -236,7 +236,7 @@ describe('PrescriptionMenu (tela C)', () => {
 
       await user.click(within(breakfast()).getByRole('tab', { name: 'Opção 2' }));
 
-      expect(within(tile('Energia')).getByText('NA META')).toBeInTheDocument();
+      expect(within(tile('Energia')).getByText('Na meta')).toBeInTheDocument();
       expect(within(tile('Energia')).getByText('400')).toBeInTheDocument();
     });
   });
@@ -311,8 +311,8 @@ describe('PrescriptionMenu (tela C)', () => {
       expect(within(lunch()).getByText('1 item · 60% das kcal do dia')).toBeInTheDocument();
       expect(within(screen.getByRole('row', { name: /Total do dia/ })).getByText('500')).toBeInTheDocument();
       expect(within(screen.getByRole('row', { name: /Diferença/ })).getByText('+100')).toBeInTheDocument();
-      expect(within(tile('Energia')).getByText(/ACIMA\s+\+100\s+kcal/)).toBeInTheDocument();
-      expect(within(tile('Proteína')).getByText(/ABAIXO\s+−5,0\s+g/)).toBeInTheDocument();
+      expect(within(tile('Energia')).getByText(/Acima\s+\+100\s+kcal/)).toBeInTheDocument();
+      expect(within(tile('Proteína')).getByText(/Abaixo\s+−5,0\s+g/)).toBeInTheDocument();
     });
 
     it('treats an empty quantity as 0 without sending NaN', async () => {

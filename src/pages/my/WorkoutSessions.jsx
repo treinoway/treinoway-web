@@ -103,7 +103,7 @@ const WorkoutSessions = () => {
         </div>
       ) : sessions.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon empty-state-icon--accent">
+          <div className="empty-state-icon empty-state-icon--brand">
             <Dumbbell size={32} strokeWidth={2} aria-hidden="true" />
           </div>
           <p className="empty-state-title">Nenhuma sessão encontrada</p>

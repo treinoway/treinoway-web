@@ -28,7 +28,7 @@ const PublishControl = ({ plan, publishing, onPublish }) => {
     );
   }
   return (
-    <button type="button" className="btn btn--primary nutri-hero__action" onClick={onPublish} disabled={publishing}>
+    <button type="button" className="btn btn--primary" onClick={onPublish} disabled={publishing}>
       {publishing ? 'Publicando…' : 'Publicar plano'}
     </button>
   );
@@ -51,7 +51,7 @@ const PlanHero = ({ patient, plan, statusLines = [], publishing, onSaveDraft, on
           <div className="nutri-hero__identity">
             <Avatar name={name} src={patient.avatarUrl ?? undefined} size="lg" />
             <div className="nutri-hero__text">
-              <p className="nutri-eyebrow">Paciente · Plano alimentar</p>
+              <p className="nutri-eyebrow type-overline">Paciente · Plano alimentar</p>
               <h1 className="nutri-hero__name">{name}</h1>
               <p className="nutri-hero__facts">{describePatient(patient)}</p>
             </div>
@@ -63,9 +63,9 @@ const PlanHero = ({ patient, plan, statusLines = [], publishing, onSaveDraft, on
               </p>
             )}
             {showDiscard && (
-              <button type="button" className="btn btn--ghost nutri-hero__action" onClick={onDiscard} disabled={publishing}>Descartar alterações</button>
+              <button type="button" className="btn btn--ghost" onClick={onDiscard} disabled={publishing}>Descartar alterações</button>
             )}
-            <button type="button" className="btn btn--secondary nutri-hero__action" onClick={onSaveDraft} disabled={publishing}>Salvar rascunho</button>
+            <button type="button" className="btn btn--secondary" onClick={onSaveDraft} disabled={publishing}>Salvar rascunho</button>
             <PublishControl plan={plan} publishing={publishing} onPublish={onPublish} />
           </div>
         </div>
