@@ -192,6 +192,47 @@ describe('Profile save without changes (criterion 40)', () => {
     });
   });
 
+  describe('birth date', () => {
+    it('shows the saved date in the field its label is tied to', () => {
+      renderProfile('/profile?edit=1');
+
+      expect(screen.getByLabelText('Data de nascimento')).toHaveValue('15/05/1990');
+    });
+
+    it('focuses the field when its label is clicked', async () => {
+      const user = userEvent.setup();
+      renderProfile('/profile?edit=1');
+
+      await user.click(screen.getByText('Data de nascimento'));
+
+      expect(screen.getByRole('textbox', { name: 'Data de nascimento' })).toHaveFocus();
+    });
+
+    it('does not send birthDate when another field changed and the date was not touched', async () => {
+      const user = userEvent.setup();
+      api.patch.mockResolvedValue({ data: { ...savedUser, firstName: 'Bia' } });
+      renderProfile('/profile?edit=1');
+
+      expect(screen.getByLabelText('Data de nascimento')).toHaveValue('15/05/1990');
+      await user.clear(screen.getByLabelText('Nome'));
+      await user.type(screen.getByLabelText('Nome'), 'Bia');
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/me/profile', { firstName: 'Bia' }));
+    });
+
+    it('sends the corrected date as YYYY-MM-DD', async () => {
+      const user = userEvent.setup();
+      api.patch.mockResolvedValue({ data: { ...savedUser, birthDate: '1991-05-15' } });
+      renderProfile('/profile?edit=1');
+
+      await user.type(screen.getByLabelText('Data de nascimento'), '{Backspace}1');
+      await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+      await waitFor(() => expect(api.patch).toHaveBeenCalledWith('/me/profile', { birthDate: '1991-05-15' }));
+    });
+  });
+
   describe('fields changed (unchanged behaviour)', () => {
     it('still sends PATCH /me/profile with only the changed field and shows the success toast', async () => {
       const user = userEvent.setup();

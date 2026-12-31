@@ -267,6 +267,9 @@ a {
   color: inherit;
 }
 
+/* HDR photos (gain map) would glow while the browser dims the rest of the page */
+img { dynamic-range-limit: standard; }
+
 /* ============================================
    Auth Pages (Login / Signup)
    ============================================ */
@@ -2842,12 +2845,14 @@ button.auth-forgot-link:disabled {
   color: var(--text-secondary);
 }
 
-/* Fixed columns, so a band with two tiles keeps the same tile width as a band with three */
+/* Two columns, then a single row of equal columns from 1024px, so the tiles always fill the band */
 .control-band-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-sm);
 }
+
+.control-band-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* Currency values are long: one column on phones so they never break mid-number */
 .control-band--finance .control-band-tiles {
@@ -2865,8 +2870,12 @@ button.auth-forgot-link:disabled {
 @media (min-width: 1024px) {
   .control-band-tiles,
   .control-band--finance .control-band-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
+
+  .control-band-tiles > :last-child:nth-child(odd) { grid-column: auto; }
 }
 
 .control-band-calm {

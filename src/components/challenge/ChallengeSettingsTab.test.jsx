@@ -433,6 +433,7 @@ describe('ChallengeSettingsTab', () => {
     expect(screen.getByLabelText('Data de início')).toHaveValue('05/01/2099');
     expect(screen.getByLabelText('Data de início')).toBeDisabled();
     expect(screen.getByLabelText('Data de término')).toBeEnabled();
+    expect(screen.getByLabelText('Data de término')).toHaveValue('04/02/2099');
     expect(screen.queryByLabelText('Segunda de início')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Pilares e pesos' })).not.toBeInTheDocument();
 
