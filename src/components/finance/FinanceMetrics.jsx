@@ -1,7 +1,9 @@
 import PropTypes from 'prop-types';
 import Kpi from '../ds/Kpi';
+import FinanceShareBar from './FinanceShareBar';
 import { t, tCount, tf } from '../../i18n';
 import useFinanceCopy from '../../hooks/useFinanceCopy';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { formatDelinquencyRate, formatMoneyBRL } from '../../utils/subscriptionHelpers';
 
 const buildDelinquency = (kpis, ft) => {
@@ -16,9 +18,11 @@ const buildDelinquency = (kpis, ft) => {
  * Financeiro KPIs: "Recebido no mês" and "A receber" follow the selected month;
  * "Em atraso hoje" and "Inadimplência hoje" are always as of today, labelled so
  * and explained in the footnote (grace days from the API). Values are API
- * strings — formatted for display only, never summed here.
+ * strings — formatted for display only, never summed here. The next look adds the
+ * proportional bar, only in the current month: overdue is as of today and does not add up with a past one.
  */
-const FinanceMetrics = ({ kpis, monthLabel, graceDays }) => {
+const FinanceMetrics = ({ kpis, monthLabel, graceDays, isCurrentMonth = false }) => {
+  const { isNext } = useUiVersion();
   const { ft, ftCount } = useFinanceCopy();
   const delinquency = buildDelinquency(kpis, ft);
   const liveSummary = tf('finance.kpi.liveSummary', {
@@ -55,6 +59,7 @@ const FinanceMetrics = ({ kpis, monthLabel, graceDays }) => {
           tone={Number(kpis.delinquencyRate) > 0 ? 'error' : undefined}
         />
       </div>
+      {isNext && isCurrentMonth && <FinanceShareBar kpis={kpis} />}
       <p className="finance-metrics__footnote type-caption">{tf('finance.kpi.footnote', { days: graceDays })}</p>
     </section>
   );
@@ -74,6 +79,7 @@ FinanceMetrics.propTypes = {
   }).isRequired,
   monthLabel: PropTypes.string.isRequired,
   graceDays: PropTypes.number.isRequired,
+  isCurrentMonth: PropTypes.bool,
 };
 
 export default FinanceMetrics;

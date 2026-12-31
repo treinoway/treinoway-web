@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { useUiVersion } from '../contexts/UiVersionContext';
 import { t, translateError } from '../i18n';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, Users } from 'lucide-react';
+import { Plus, UserPlus, Users } from 'lucide-react';
 import api from '../api/axios';
 import NoStudentsModal from '../components/NoStudentsModal';
 import Banner from '../components/ds/Banner';
 import ProfessionChoiceCard from '../components/ProfessionChoiceCard';
-import { OnboardingChecklistView } from '../components/OnboardingChecklistCard';
+import { OnboardingChecklistNext, OnboardingChecklistView } from '../components/OnboardingChecklistCard';
 import WelcomeHero from '../components/WelcomeHero';
 import DashboardBanners from '../components/banners/DashboardBanners';
 import ControlTower from '../components/ControlTower';
+import ControlTowerNext from '../components/ControlTowerNext';
 import ActionGrid from '../components/ActionGrid';
 import ActionCard from '../components/ActionCard';
 import CollaborationInviteCallouts from '../components/collaborators/CollaborationInviteCallouts';
@@ -51,6 +53,7 @@ PhoneReminderBanner.propTypes = {
 const Dashboard = () => {
   const { user, hasRole, refreshUser, updateTokens } = useAuth();
   const { showToast } = useToast();
+  const { isNext } = useUiVersion();
   const navigate = useNavigate();
   const showTrainerCards = hasRole('TRAINER');
   const isNutritionist = hasRole('NUTRITIONIST');
@@ -146,15 +149,23 @@ const Dashboard = () => {
   if (showTrainerCards) {
     heroCta = rosterEmpty
       ? { label: 'Vincular primeiro aluno', to: '/trainer/students' }
-      : { label: 'Criar rotina', onClick: handleCreateRoutine, loading: checkingStudents };
+      : { label: 'Criar rotina', onClick: handleCreateRoutine, loading: checkingStudents, icon: isNext ? Plus : undefined };
   }
 
+  const controlTowerProps = {
+    data: controlTower.data,
+    loading: controlTower.loading,
+    error: controlTower.error,
+    rosterEmpty,
+    onRetry: controlTower.refetch,
+  };
+
   return (
-    <div>
+    <div className={isNext ? 'dashboard-next' : undefined}>
       <WelcomeHero
         name={user?.firstName}
         dateLabel={dateLabel}
-        subtitle="Pronto para o trabalho de hoje?"
+        subtitle={isNext ? null : 'Pronto para o trabalho de hoje?'}
         cta={heroCta}
         greeting={greeting}
       />
@@ -177,16 +188,15 @@ const Dashboard = () => {
 
       {showProfessionChoice && <ProfessionChoiceCard />}
 
-      {showTrainerCards && <OnboardingChecklistView checklist={onboardingChecklist} placement="top" />}
+      {showTrainerCards && !isNext && (
+        <>
+          <OnboardingChecklistView checklist={onboardingChecklist} placement="top" />
+          <ControlTower {...controlTowerProps} />
+        </>
+      )}
 
-      {showTrainerCards && (
-        <ControlTower
-          data={controlTower.data}
-          loading={controlTower.loading}
-          error={controlTower.error}
-          rosterEmpty={rosterEmpty}
-          onRetry={controlTower.refetch}
-        />
+      {showTrainerCards && isNext && (
+        <ControlTowerNext {...controlTowerProps} aside={<OnboardingChecklistNext checklist={onboardingChecklist} />} />
       )}
 
       {showTrainerCards && <OnboardingChecklistView checklist={onboardingChecklist} placement="bottom" />}

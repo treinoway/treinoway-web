@@ -724,3 +724,34 @@ Templates: Confirm `Excluir [X]? Esta ação não pode ser desfeita.` · Empty `
 
 **Code**
 - [ ] No inline fixed styles; `npm run lint` clean; tests updated (`npm run test:run`)
+
+---
+
+## 11. UI next (behind the switch)
+
+The new look is off by default. `UiVersionButton` ("Testar nova interface" / "Voltar à interface antiga") sets `data-ui="next"` on `<html>`; with classic the attribute does not exist. Until the switch is retired, sections 1 to 10 describe classic, and next changes only what is below.
+
+**Rules**
+- **Ground:** the page is white (`--background-default` → `--background-surface`). A page-level card has `1px solid var(--border-default)` and no shadow; a card inside an outlined card has no line.
+- **Contrast tone:** a gray on white (hover, skeleton, photo placeholder) is `--action-support-default` or `--background-surface-elevated`, never `--background-default`.
+- **Radius:** `--radius-md` is 10px (buttons, IconButton, inputs, nav items). Other radii are unchanged.
+- **Support button** (`btn--secondary`, `btn--neutral`): bg `--action-support-default`, hover `--action-support-hover`, text `--text-primary`, no visible border; pressed adds a `--border-strong` line; disabled keeps the gray with `--text-disabled`. On a tinted surface (Banner) or directly on a light gray box (`--background-surface-elevated`) it is white. Floating over content (`.iarnold-fab`, `.scroll-pill__btn`) it is white with a `--border-strong` line.
+- **Shell:** sidebar `--background-surface-elevated` without lines; active item white with `--text-brand` 600; hover `--action-support-hover`. Bottom nav white with a thin top line.
+- **Blue** only on buttons, links, the active item and meters. **Orange** only on the WhatsApp CTA. Any other colour only when the user has to act.
+
+**Shared patterns** (already styled under `/* next: shared */`; do not repeat them per screen)
+- **Page header:** `.ds-page-header` as in classic; the leading icon is hidden and the title stands alone.
+- **Tables:** no outer card, quiet header, thin row lines, text aligned with the page edge.
+- **Toolbar:** no box; search and filters are gray without a line (`--action-support-default`). Segmented: gray track, chosen option white. Tabs: dark label, blue only in the underline.
+- **Sentence case:** no uppercase label, table header or badge. A new uppercase class goes in the list of that block.
+- **Numbers:** small secondary label above, large 700 value. An active or done status is plain secondary text; a badge is only for what needs action.
+- **StrokeMeter** (`ds/StrokeMeter.jsx`): the only progress meter of next, slanted strokes, one per planned item. `value`, `total` (100 for a percentage), `max` (default 20), `size` `sm` for rows and `md` for summaries. Pass `label` when the number is not written beside it; without it the meter is decorative.
+
+**Scoping CSS**
+- Every rule goes in the "UI next" section at the end of `src/index.css`, and every selector starts with `:root[data-ui="next"]` (double quotes). Never edit a classic rule for next.
+- Semantic tokens only. `--action-support-*` is used only in that section.
+- The prefix adds (0,2,0) of specificity: check that modifiers (`--selected`, `:disabled`, `:hover`) still win, and restate them in the section when they do not.
+- A new page-level card class goes in both lists of the section (outline, and nested without a line).
+- The section is split by markers: `shared`, `painel`, `alunos`, `aluno`, `rotina`, `financeiro`, `iarnold`, `resto` (`/* next: <name> */`). A rule goes under its screen's marker; one that serves several screens goes in `shared`, and pages without a marker of their own in `resto`.
+- `:hover` stands alone in its selector, never inside `:is()`. Never `:not(:focus-visible, .x)`: chain `:not(.x):not(:focus-visible)`.
+- Behaviour, data and permissions stay the same in both looks. Prefer CSS. When the markup must differ, write a `...Next` component beside the classic one (`ControlTowerNext.jsx`) and choose it with `useUiVersion().isNext` at the smallest place; shared logic goes to a hook or `src/utils/`, never copied.

@@ -2,6 +2,7 @@ import { t, tf } from '../i18n';
 import {
   PAYMENT_STATUS,
   SUBSCRIPTION_STATUS,
+  formatCyclePeriod,
   formatPaidAtDate,
   formatShortDate,
 } from './subscriptionHelpers';
@@ -26,6 +27,16 @@ export const buildDateText = (payment, today) => {
         ? tf('finance.row.dueFuture', { date: dueShort })
         : tf('finance.row.duePast', { date: dueShort });
   }
+};
+
+// Title and accessible labels of a charge named after its cycle and due date.
+export const buildCycleLabels = (payment, today) => {
+  const dueShort = formatShortDate(payment.dueDate, today);
+  return {
+    title: formatCyclePeriod(payment.cycleStartDate, payment.cycleEndDate),
+    markPaidAria: tf('finance.row.markPaidAriaHistory', { date: dueShort }),
+    menuAria: tf('finance.row.menuAriaHistory', { date: dueShort }),
+  };
 };
 
 // Plan name of a charge, flagged when the debt comes from a cancelled plan.

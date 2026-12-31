@@ -2,6 +2,9 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import { Plus } from 'lucide-react';
+import { useUiVersion } from '../../contexts/UiVersionContext';
+import { t } from '../../i18n';
+import IdentityFieldContent from './IdentityFieldContent';
 import useDismissablePopover from '../../hooks/useDismissablePopover';
 import useAnchoredPopoverPosition, { placeBelowStartClamped } from '../../hooks/useAnchoredPopoverPosition';
 
@@ -19,6 +22,7 @@ const truncate = (text) =>
  * never affects layout; its left edge is clamped to stay inside the viewport.
  */
 const DescriptionChipEditor = ({ value, onSave }) => {
+  const { isNext } = useUiVersion();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const triggerRef = useRef(null);
@@ -120,12 +124,14 @@ const DescriptionChipEditor = ({ value, onSave }) => {
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        {isFilled ? (
+        {isNext && <IdentityFieldContent label="Descrição" value={value} emptyText={t('routineIdentity.add')} />}
+        {!isNext && isFilled && (
           <>
             <span className="identity-chip-label">Desc.:</span>
             <span className="identity-chip-value">{truncate(value)}</span>
           </>
-        ) : (
+        )}
+        {!isNext && !isFilled && (
           <>
             <Plus size={12} strokeWidth={2} aria-hidden="true" />
             Descrição

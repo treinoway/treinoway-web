@@ -1,41 +1,16 @@
 import PropTypes from 'prop-types';
-import { Link } from 'react-router-dom';
-import { Radar, Wallet, Activity, CircleCheck, Users, TrendingDown, TrendingUp } from 'lucide-react';
+import { Radar, Wallet, Activity, CircleCheck, Users } from 'lucide-react';
 import ControlTile from './ControlTile';
+import AdherenceDelta from './controlTower/AdherenceDelta';
+import ControlTowerRetry from './controlTower/ControlTowerRetry';
+import ControlTowerWelcome from './controlTower/ControlTowerWelcome';
+import {
+  CONTROL_TOWER_VIEWS, FINANCE_OVERDUE_PATH, FINANCE_PATH, formatAdherenceDeltaPp, formatAdherencePct, formatPrCount,
+  getControlTowerView, getRetryMessage, isFinanceStale, overdueSubcue,
+} from '../utils/controlTower';
 import { formatCurrencyBRL, formatCurrencyCompactBRL } from '../utils/currencyFormat';
 import formatRelativeTime from '../utils/relativeTime';
 import { t } from '../i18n';
-
-// Financeiro numbers older than this are shown dimmed, with the "Em atraso"
-// link suppressed in favor of a "toque para atualizar" cue — roster/count
-// tiles age gently and are unaffected by this threshold.
-const FINANCE_FRESHNESS_MS = 15 * 60 * 1000;
-
-const isFinanceStale = (generatedAt) => {
-  if (!generatedAt) return false;
-  const generatedMs = new Date(generatedAt).getTime();
-  if (Number.isNaN(generatedMs)) return false;
-  return Date.now() - generatedMs > FINANCE_FRESHNESS_MS;
-};
-
-// Accepts either a number or a numeric string (the real contract sends
-// adherenceMonthPct as a string, e.g. "78.50") — Number() coerces both.
-const formatAdherencePct = (pct) =>
-  `${Number(pct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-
-const formatAdherenceDeltaPp = (deltaPp) => {
-  if (deltaPp === null || deltaPp === undefined) return null;
-  const numeric = Number(deltaPp);
-  if (!Number.isFinite(numeric)) return null;
-  const rounded = Math.round(numeric * 10) / 10;
-  if (rounded === 0) return { text: '0 pp', direction: 'neutral' };
-  const abs = Math.abs(rounded).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return rounded > 0
-    ? { text: `+${abs} pp`, direction: 'up' }
-    : { text: `−${abs} pp`, direction: 'down' };
-};
-
-const formatPrCount = (count) => (count === 1 ? t('controlTower.pulse.weekPr.countOne') : (t('controlTower.pulse.weekPr.countOther') || '').replace('{count}', String(count)));
 
 /* ─── Band shell ────────────────────────────────────────────────────────── */
 
@@ -152,15 +127,6 @@ RadarBand.propTypes = {
 
 /* ─── Financeiro band ───────────────────────────────────────────────────── */
 
-// The band is the mobile entry point to Financeiro (no bottom-nav slot), so
-// "Recebido no mês" always links there; the overdue tile opens pre-filtered.
-const FINANCE_PATH = '/trainer/financeiro';
-const FINANCE_OVERDUE_PATH = '/trainer/financeiro?status=overdue';
-
-const overdueSubcue = (stale, amount) => (stale
-  ? t('controlTower.finance.overdue.subcueStale')
-  : (t('controlTower.finance.overdue.subcueAmount') || '').replace('{amount}', formatCurrencyBRL(amount)));
-
 const FinanceiroBand = ({ finance, generatedAt, onRetry }) => {
   const stale = isFinanceStale(generatedAt);
   const hasOverdue = finance.overdueCount > 0;
@@ -209,24 +175,6 @@ FinanceiroBand.propTypes = {
 };
 
 /* ─── Pulso band ────────────────────────────────────────────────────────── */
-
-const DELTA_ICON = { up: TrendingUp, down: TrendingDown };
-
-// Month-over-month change of the adherence: the sign and the arrow carry the direction, never the colour.
-const AdherenceDelta = ({ text, direction }) => {
-  const Icon = DELTA_ICON[direction];
-  return (
-    <span className="control-tile-delta">
-      {Icon && <Icon size={16} strokeWidth={2} aria-hidden="true" />}
-      <span>{text}</span>
-    </span>
-  );
-};
-
-AdherenceDelta.propTypes = {
-  text: PropTypes.string.isRequired,
-  direction: PropTypes.oneOf(['up', 'down', 'neutral']).isRequired,
-};
 
 const PulsoBand = ({ engagement }) => {
   const hasInactive = engagement.inactiveStudentsCount > 0;
@@ -277,7 +225,7 @@ PulsoBand.propTypes = {
   }).isRequired,
 };
 
-/* ─── Skeleton & retry states ───────────────────────────────────────────── */
+/* ─── Skeleton ───────────────────────────────────────────── */
 
 const ControlBandSkeleton = ({ icon: Icon, label, tiles }) => (
   <div className="control-band">
@@ -307,34 +255,6 @@ const ControlTowerSkeleton = () => (
   </div>
 );
 
-const ControlTowerRetry = ({ message, onRetry }) => (
-  <div className="control-tower-retry-row">
-    <span className="text-sm text-steel">{message}</span>
-    <button type="button" className="control-tower-retry" onClick={onRetry}>
-      {t('controlTower.retryButton')}
-    </button>
-  </div>
-);
-
-ControlTowerRetry.propTypes = {
-  message: PropTypes.string.isRequired,
-  onRetry: PropTypes.func.isRequired,
-};
-
-/* ─── New-trainer welcome ───────────────────────────────────────────────── */
-
-// Welcome state shown instead of the bands while the trainer has no students.
-const ControlTowerWelcome = () => (
-  <div className="control-tower-welcome">
-    <Users size={32} strokeWidth={2} className="control-tower-welcome-icon" aria-hidden="true" />
-    <h3 className="type-h3">{t('controlTower.welcome.title')}</h3>
-    <p className="control-tower-welcome-description type-body">{t('controlTower.welcome.description')}</p>
-    <Link to="/trainer/students" className="btn btn--primary">
-      {t('controlTower.welcome.cta')}
-    </Link>
-  </div>
-);
-
 /* ─── ControlTower ──────────────────────────────────────────────────────── */
 
 /**
@@ -346,16 +266,12 @@ const ControlTowerWelcome = () => (
  * their count is zero, so the panel visibly shrinks when the week is calm.
  */
 const ControlTower = ({ data, loading, error, rosterEmpty, onRetry }) => {
-  const isCacheMiss = data === null;
-  const showSkeleton = isCacheMiss && loading;
-  const showRetry = isCacheMiss && !loading && error;
-  const showData = !isCacheMiss;
-  const showWelcome = !!rosterEmpty && !showRetry;
+  const view = getControlTowerView({ data, loading, error, rosterEmpty });
+  const showData = view === CONTROL_TOWER_VIEWS.DATA;
   const timestamp = showData ? formatRelativeTime(data.generatedAt) : null;
 
   const title = t('controlTower.title');
-  const updatedText = timestamp && !showWelcome ? (t('controlTower.updatedPrefix') || '').replace('{timestamp}', timestamp) : null;
-  const retryMessage = typeof error === 'string' && error ? error : t('controlTower.retryFallback');
+  const updatedText = timestamp ? (t('controlTower.updatedPrefix') || '').replace('{timestamp}', timestamp) : null;
 
   return (
     <section className="control-tower" aria-label={title}>
@@ -364,11 +280,11 @@ const ControlTower = ({ data, loading, error, rosterEmpty, onRetry }) => {
         {updatedText && <span className="control-tower-timestamp type-caption">{updatedText}</span>}
       </div>
 
-      {showWelcome && <ControlTowerWelcome />}
-      {!showWelcome && showSkeleton && <ControlTowerSkeleton />}
-      {showRetry && <ControlTowerRetry message={retryMessage} onRetry={onRetry} />}
+      {view === CONTROL_TOWER_VIEWS.WELCOME && <ControlTowerWelcome />}
+      {view === CONTROL_TOWER_VIEWS.SKELETON && <ControlTowerSkeleton />}
+      {view === CONTROL_TOWER_VIEWS.RETRY && <ControlTowerRetry message={getRetryMessage(error)} onRetry={onRetry} />}
 
-      {!showWelcome && showData && (
+      {showData && (
         <>
           <RadarBand plans={data.plans} routines={data.routines} />
           <FinanceiroBand finance={data.finance} generatedAt={data.generatedAt} onRetry={onRetry} />

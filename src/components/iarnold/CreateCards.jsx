@@ -1,26 +1,7 @@
 import PropTypes from 'prop-types';
-import { ClipboardList, Dumbbell, ListPlus, SlidersHorizontal, TrendingUp, UserPlus } from 'lucide-react';
 import Badge from '../ds/Badge';
+import { STARTER_GROUPS } from '../../constants/iarnoldStarters';
 import { t } from '../../i18n';
-
-const GROUPS = [
-  {
-    key: 'create',
-    cards: [
-      { key: 'routine', Icon: ClipboardList },
-      { key: 'workout', Icon: Dumbbell },
-      { key: 'exercise', Icon: ListPlus },
-    ],
-  },
-  {
-    key: 'track',
-    cards: [
-      { key: 'apply', Icon: UserPlus },
-      { key: 'adjust', Icon: SlidersHorizontal },
-      { key: 'analyze', Icon: TrendingUp },
-    ],
-  },
-];
 
 // One starter card: the title is the button that fills the composer with the card prompt.
 const CreateCard = ({ groupKey, cardKey, Icon, onSelect }) => {
@@ -75,7 +56,7 @@ CreateGroup.propTypes = {
 // Starter cards of the empty chat, in two sections; selecting one hands its prompt to onSelect.
 const CreateCards = ({ onSelect }) => (
   <div className="ai-create">
-    {GROUPS.map((group) => (
+    {STARTER_GROUPS.map((group) => (
       <CreateGroup key={group.key} group={group} onSelect={onSelect} />
     ))}
   </div>

@@ -16,6 +16,7 @@ import FinanceSidebarLink from './FinanceSidebarLink';
 import ProfileMenuSheet from './ProfileMenuSheet';
 import BillingBanner from './billing/BillingBanner';
 import TierBadge from './admin/TierBadge';
+import UiVersionButton from './UiVersionButton';
 import useAiAccess from '../hooks/useAiAccess';
 import useEmailVerificationPrompt from '../hooks/useEmailVerificationPrompt';
 import useFinanceOverdueCount from '../hooks/useFinanceOverdueCount';
@@ -488,6 +489,7 @@ const Layout = ({ children, noPadding = false }) => {
           {collaborations.length > 0 && (
             <ProfileSwitcher collaborations={collaborations} activeId={activeCollaborationId} onChoose={handleSwitchProfile} />
           )}
+          <UiVersionButton variant="sidebar" />
           <button onClick={handleLogout} className="btn-logout" aria-label="Sair da conta">
             <LogOut size={18} strokeWidth={2} />
             <span>Sair</span>

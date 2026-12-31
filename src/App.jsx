@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from '
 import PropTypes from 'prop-types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AiChatProvider } from './contexts/AiChatContext';
+import { UiVersionProvider } from './contexts/UiVersionContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ResendCooldownProvider } from './contexts/ResendCooldownContext';
 import { CollaborationProvider, useCollaboration } from './contexts/CollaborationContext';
@@ -147,6 +148,7 @@ function App() {
       <ToastProvider>
         <ResendCooldownProvider>
         <ErrorBoundary>
+          <UiVersionProvider>
           <AuthProvider>
             <CollaborationProvider>
             <AiChatProvider>
@@ -850,6 +852,7 @@ function App() {
             </AiChatProvider>
             </CollaborationProvider>
           </AuthProvider>
+          </UiVersionProvider>
         </ErrorBoundary>
         </ResendCooldownProvider>
       </ToastProvider>

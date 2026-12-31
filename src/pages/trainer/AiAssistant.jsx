@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { History, Plus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAiChat } from '../../contexts/AiChatContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { t } from '../../i18n';
 import { EMAIL_VERIFICATION_REQUIRED_CODE } from '../../constants/emailVerification';
 import { BILLING_PATH } from '../../constants/platformPlan';
@@ -11,14 +11,35 @@ import { findPlaceholders, hasPlaceholders } from '../../utils/promptPlaceholder
 import useTrainerBriefing from '../../hooks/useTrainerBriefing';
 import useStickToBottom from '../../hooks/useStickToBottom';
 import useConversationHistory from '../../hooks/useConversationHistory';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import Banner from '../../components/ds/Banner';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import ScrollToLatestPill from '../../components/ScrollToLatestPill';
+import ChatHeader from '../../components/iarnold/ChatHeader';
+import ChatHeaderNext from '../../components/iarnold/ChatHeaderNext';
 import BriefingStrip from '../../components/iarnold/BriefingStrip';
+import BriefingStripNext from '../../components/iarnold/BriefingStripNext';
 import CreateCards from '../../components/iarnold/CreateCards';
+import CreateCardsNext from '../../components/iarnold/CreateCardsNext';
 import ChatMessageList from '../../components/iarnold/ChatMessageList';
 import ChatComposer from '../../components/iarnold/ChatComposer';
+import ChatComposerNext from '../../components/iarnold/ChatComposerNext';
 import ConversationHistoryModal from '../../components/iarnold/ConversationHistoryModal';
+
+const CLASSIC_PARTS = { Header: ChatHeader, Briefing: BriefingStrip, Starters: CreateCards, Composer: ChatComposer };
+const NEXT_PARTS = { Header: ChatHeaderNext, Briefing: BriefingStripNext, Starters: CreateCardsNext, Composer: ChatComposerNext };
+
+// Parts and arrangement of the page for the chosen look; in next the start puts the composer above the starters from 768px.
+const useChatLook = ({ hasMessages }) => {
+  const { isNext } = useUiVersion();
+  const isWide = useMediaQuery('(min-width: 768px)');
+  if (!isNext) return { ...CLASSIC_PARTS, className: 'ai-chat', startersLast: false };
+  return {
+    ...NEXT_PARTS,
+    className: `ai-chat ai-chat--${hasMessages ? 'talk' : 'start'}`,
+    startersLast: isWide,
+  };
+};
 
 // Builds the one or two letters shown in the trainer's avatar.
 const getUserInitials = (user) => {
@@ -153,6 +174,8 @@ const AiAssistant = () => {
   }, [input]);
 
   const hasMessages = messages.length > 0;
+  const { Header, Briefing, Starters, Composer, className, startersLast } = useChatLook({ hasMessages });
+  const starters = hasMessages ? null : <Starters onSelect={handlePromptSelect} />;
   // why: this refusal is explained by the e-mail confirmation modal, so only the retry stays here, with no error text
   const isSilentRetry = errorCode === EMAIL_VERIFICATION_REQUIRED_CODE && !errorMessage;
   const showError = !loading && !isSilentRetry && Boolean(errorMessage || errorRetry);
@@ -168,25 +191,10 @@ const AiAssistant = () => {
   ) : null;
 
   return (
-    <div className="ai-chat">
+    <div className={className}>
       <p className="visually-hidden" role="status">{announcement}</p>
 
-      <header className="ds-page-header">
-        <div className="ds-page-header__heading">
-          <Sparkles size={24} strokeWidth={2} aria-hidden="true" />
-          <h1 className="ds-page-header__title type-h1">{t('iArnold.chat.title')}</h1>
-        </div>
-        <div className="ds-page-header__actions">
-          <button type="button" className="btn btn--secondary" onClick={history.open}>
-            <History size={16} strokeWidth={2} aria-hidden="true" />
-            {t('iArnold.chat.history')}
-          </button>
-          <button type="button" className="btn btn--primary" onClick={handleNewConversation}>
-            <Plus size={16} strokeWidth={2} aria-hidden="true" />
-            {t('iArnold.chat.newConversation')}
-          </button>
-        </div>
-      </header>
+      <Header onOpenHistory={history.open} onNewConversation={handleNewConversation} />
 
       {hasMessages ? (
         <>
@@ -194,11 +202,9 @@ const AiAssistant = () => {
           <div ref={bottomRef} />
         </>
       ) : (
-        <>
-          <BriefingStrip briefing={briefing} loading={briefingLoading} error={briefingError} />
-          <CreateCards onSelect={handlePromptSelect} />
-        </>
+        <Briefing briefing={briefing} loading={briefingLoading} error={briefingError} />
       )}
+      {!startersLast && starters}
 
       {showSilentRetry && <div className="ai-chat__error">{retryButton}</div>}
 
@@ -208,7 +214,7 @@ const AiAssistant = () => {
         </div>
       )}
 
-      <ChatComposer
+      <Composer
         value={input}
         onValueChange={setInput}
         onSubmit={handleSend}
@@ -217,7 +223,8 @@ const AiAssistant = () => {
         activeStudents={briefing?.activeStudents}
       >
         <ScrollToLatestPill visible={pillVisible} onClick={jumpToLatest} />
-      </ChatComposer>
+      </Composer>
+      {startersLast && starters}
 
       {history.isOpen && (
         <ConversationHistoryModal

@@ -42,20 +42,35 @@ VolumeBody.propTypes = {
   onRetry: PropTypes.func.isRequired,
 };
 
-/** Volume per session day in the selected period, from GET dashboard/daily-activity. */
-const StudentVolumeCard = ({ vizData, periodLabel, loading, error, onRetry }) => {
-  const title = vizData.type === 'heatmap' ? td('volume.heatmapTitle') : td('volume.title');
-
+// Card title: classic says the period after it, UI next leaves that to the period button beside it.
+const VolumeTitle = ({ isHeatmap, periodLabel, action }) => {
+  if (action) {
+    return (
+      <header className="cockpit-card__header">
+        <h3 id="student-volume-heading" className="cockpit-card__title type-h3">
+          {isHeatmap ? td('volume.heatmapTitle') : td('volume.titleNext')}
+        </h3>
+        {action}
+      </header>
+    );
+  }
   return (
-    <section className="section-card cockpit-card volume-card" aria-labelledby="student-volume-heading">
-      <h3 id="student-volume-heading" className="cockpit-card__subtitle type-body">
-        {title}
-        {periodLabel && <span className="cockpit-card__subtitle-suffix"> · {periodLabel.toLowerCase()}</span>}
-      </h3>
-      <VolumeBody vizData={vizData} loading={loading} error={error} onRetry={onRetry} />
-    </section>
+    <h3 id="student-volume-heading" className="cockpit-card__subtitle type-body">
+      {isHeatmap ? td('volume.heatmapTitle') : td('volume.title')}
+      {periodLabel && <span className="cockpit-card__subtitle-suffix"> · {periodLabel.toLowerCase()}</span>}
+    </h3>
   );
 };
+
+VolumeTitle.propTypes = { isHeatmap: PropTypes.bool.isRequired, periodLabel: PropTypes.string, action: PropTypes.node };
+
+/** Volume per session day in the selected period, from GET dashboard/daily-activity; `action` (period button) sits in its header. */
+const StudentVolumeCard = ({ vizData, periodLabel, loading, error, onRetry, action }) => (
+  <section className="section-card cockpit-card volume-card" aria-labelledby="student-volume-heading">
+    <VolumeTitle isHeatmap={vizData.type === 'heatmap'} periodLabel={periodLabel} action={action} />
+    <VolumeBody vizData={vizData} loading={loading} error={error} onRetry={onRetry} />
+  </section>
+);
 
 StudentVolumeCard.propTypes = {
   vizData: PropTypes.shape({
@@ -69,6 +84,7 @@ StudentVolumeCard.propTypes = {
   loading: PropTypes.bool,
   error: PropTypes.any,
   onRetry: PropTypes.func.isRequired,
+  action: PropTypes.node,
 };
 
 export default StudentVolumeCard;

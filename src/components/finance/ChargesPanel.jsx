@@ -3,10 +3,17 @@ import { Search, SearchX } from 'lucide-react';
 import Segmented from '../ds/Segmented';
 import EmptyBlock from '../ds/EmptyBlock';
 import ChargesTable from './ChargesTable';
-import { t } from '../../i18n';
+import { t, tCount } from '../../i18n';
 import useFinanceCopy from '../../hooks/useFinanceCopy';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { CHARGE_FILTER } from '../../constants/finance';
-import { countChargesByFilter, filterChargesByStudent, groupChargesByStatus } from '../../utils/financeCharges';
+import {
+  countChargesByFilter,
+  filterChargesByStudent,
+  groupChargesByStatus,
+  sumChargeCents,
+} from '../../utils/financeCharges';
+import { formatCentsBRL } from '../../utils/subscriptionHelpers';
 
 const FILTERS = [
   { id: CHARGE_FILTER.ALL, label: t('finance.filter.all') },
@@ -28,11 +35,10 @@ const Notice = ({ text }) => <p className="finance-notice type-body">{text}</p>;
 
 Notice.propTypes = { text: PropTypes.string.isRequired };
 
-// Search field (audience-aware copy) and the status filter with row counts.
-const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, counts }) => {
+// Search field with the audience-aware copy.
+const ChargesSearch = ({ value, onChange }) => {
   const { ft } = useFinanceCopy();
   return (
-  <div className="finance-toolbar section-card section-card--compact" role="search">
     <div className="input--search-wrap">
       <Search size={16} strokeWidth={2} aria-hidden="true" />
       <input
@@ -40,18 +46,31 @@ const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, c
         className="input input--search input--on-elevated"
         placeholder={ft('finance.search.placeholder')}
         aria-label={ft('finance.search.aria')}
-        value={searchValue}
-        onChange={(e) => onSearchChange(e.target.value)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
       />
     </div>
-    <Segmented
-      ariaLabel={t('finance.filter.aria')}
-      items={FILTERS.map((item) => ({ ...item, count: counts[item.id] }))}
-      value={filter}
-      onChange={onFilterChange}
-      wrap
-    />
-  </div>
+  );
+};
+
+ChargesSearch.propTypes = { value: PropTypes.string.isRequired, onChange: PropTypes.func.isRequired };
+
+// Search field and the status filter with row counts; the next look puts the filter first.
+const ChargesToolbar = ({ searchValue, onSearchChange, filter, onFilterChange, counts }) => {
+  const { isNext } = useUiVersion();
+  const search = <ChargesSearch value={searchValue} onChange={onSearchChange} />;
+  return (
+    <div className="finance-toolbar section-card section-card--compact" role="search">
+      {!isNext && search}
+      <Segmented
+        ariaLabel={t('finance.filter.aria')}
+        items={FILTERS.map((item) => ({ ...item, count: counts[item.id] }))}
+        value={filter}
+        onChange={onFilterChange}
+        wrap
+      />
+      {isNext && search}
+    </div>
   );
 };
 
@@ -63,13 +82,28 @@ ChargesToolbar.propTypes = {
   counts: PropTypes.object.isRequired,
 };
 
-// One status section: title with its count and the charges table.
+// Heading of a status section: title with its count, or in the next look the title and "2 cobranças · R$ 300,00".
+const ChargeSectionHeading = ({ status, rows }) => {
+  const { isNext } = useUiVersion();
+  const titleProps = { id: `charges-section-${status}`, className: 'finance-section__title type-body-lg-strong' };
+  const title = t(`finance.section.${status}`);
+  if (!isNext) return <h2 {...titleProps}>{title}<span className="finance-section__count"> · {rows.length}</span></h2>;
+  return (
+    <div className="finance-section__heading-next">
+      <h2 {...titleProps}>{title}</h2>
+      <span className="finance-section__total-next">
+        {`${tCount('finance.count.charge', rows.length)} · ${formatCentsBRL(sumChargeCents(rows))}`}
+      </span>
+    </div>
+  );
+};
+
+ChargeSectionHeading.propTypes = { status: PropTypes.string.isRequired, rows: PropTypes.array.isRequired };
+
+// One status section: its heading and the charges table.
 const ChargeSection = ({ status, rows, rowProps }) => (
   <section className="finance-section" aria-labelledby={`charges-section-${status}`}>
-    <h2 id={`charges-section-${status}`} className="finance-section__title type-body-lg-strong">
-      {t(`finance.section.${status}`)}
-      <span className="finance-section__count"> · {rows.length}</span>
-    </h2>
+    <ChargeSectionHeading status={status} rows={rows} />
     <ChargesTable payments={rows} mutatingId={rowProps.mutatingId} readOnly={rowProps.readOnly} handlers={rowProps.handlers} />
   </section>
 );

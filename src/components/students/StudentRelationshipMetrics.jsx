@@ -1,7 +1,9 @@
 import PropTypes from 'prop-types';
 import MetricCard from '../ds/MetricCard';
+import StrokeMeter from '../ds/StrokeMeter';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { formatAdherence, formatLastWorkout } from '../../utils/studentRow';
-import { formatAdherenceDelta, getRenewalInfo, td } from '../../utils/studentCockpit';
+import { formatAdherenceDelta, formatDayMonthName, getRenewalInfo, td } from '../../utils/studentCockpit';
 import { formatDateTimeForDisplay } from '../../utils/dateFormat';
 
 const MetricSkeleton = () => <div className="row-skeleton metric-skeleton" aria-hidden="true" />;
@@ -14,15 +16,29 @@ const buildAdherenceSupport = (summary) => {
   return [counts, delta].filter(Boolean).join(' · ') || undefined;
 };
 
+// Month adherence; UI next adds one stroke per planned workout beside the figure.
 const AdherenceMetric = ({ summary }) => {
+  const { isNext } = useUiVersion();
   const value = formatAdherence(summary?.adherence);
   if (!value) {
     return <MetricCard label={td('metrics.adherence')} value="–" support={td('metrics.adherenceEmpty')} />;
   }
-  return <MetricCard label={td('metrics.adherence')} value={value} support={buildAdherenceSupport(summary)} />;
+  const meter = isNext && <StrokeMeter value={summary.adherenceCompleted} total={summary.adherenceExpected} />;
+  return <MetricCard label={td('metrics.adherence')} value={value} meter={meter} support={buildAdherenceSupport(summary)} />;
 };
 
 AdherenceMetric.propTypes = { summary: PropTypes.object };
+
+// Label, value and support of the renewal figure: classic counts the days, UI next shows the due date and explains it below.
+const buildRenewalTexts = (renewal, planName, isNext) => {
+  const joinWithPlan = (text) => [text, planName].filter(Boolean).join(' · ');
+  if (!isNext) return { label: renewal.label, value: renewal.value, support: joinWithPlan(renewal.date) };
+  return {
+    label: td('metrics.dueDate'),
+    value: formatDayMonthName(renewal.date),
+    support: joinWithPlan(`${renewal.label} ${renewal.value.toLowerCase()}`),
+  };
+};
 
 /**
  * Read-only renewal figure. Replace/cancel/history live in the "Assinatura" block
@@ -30,6 +46,7 @@ AdherenceMetric.propTypes = { summary: PropTypes.object };
  * "Atribuir plano" shortcut, when `onAssignPlan` is given.
  */
 const RenewalMetric = ({ subscription, nextPayment, planName, onAssignPlan }) => {
+  const { isNext } = useUiVersion();
   if (!subscription) {
     const assignAction = onAssignPlan && (
       <button type="button" className="btn btn--ghost metric-card-action" onClick={onAssignPlan}>
@@ -46,12 +63,9 @@ const RenewalMetric = ({ subscription, nextPayment, planName, onAssignPlan }) =>
       <MetricCard label={td('metrics.plan')} value={planName || td('metrics.activePlan')} support={td('metrics.noCycle')} />
     );
   }
-  const support = [renewal.date, planName].filter(Boolean).join(' · ');
   return (
     <MetricCard
-      label={renewal.label}
-      value={renewal.value}
-      support={support}
+      {...buildRenewalTexts(renewal, planName, isNext)}
       tone={renewal.overdue ? 'error' : 'neutral'}
     />
   );

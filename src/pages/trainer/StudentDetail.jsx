@@ -6,6 +6,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAiChat } from '../../contexts/AiChatContext';
 import { useCollaboration } from '../../contexts/CollaborationContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
 import { getStudentFeedbackHistory } from '../../api/studentFeedback';
@@ -23,6 +24,8 @@ import StudentLatestNoteCard from '../../components/students/StudentLatestNoteCa
 import RecentSessionsPanel from '../../components/RecentSessionsPanel';
 import ProgressionPanel from '../../components/ProgressionPanel';
 import PeriodPickerSheet from '../../components/PeriodPickerSheet';
+import StudentSectionsClassic from '../../components/students/StudentSectionsClassic';
+import StudentSectionsNext from '../../components/students/StudentSectionsNext';
 import IArnoldFAB from '../../components/IArnoldFAB';
 import StudentSubscriptionSection from '../../components/finance/StudentSubscriptionSection';
 import useStudentDashboard from '../../hooks/useStudentDashboard';
@@ -30,6 +33,7 @@ import useStudentSubscriptionManager from '../../hooks/useStudentSubscriptionMan
 import { SERVICE_TYPE } from '../../constants/finance';
 import useLinkedStudent from '../../hooks/useLinkedStudent';
 import useLoadResource from '../../hooks/useLoadResource';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import usePeriodPersistence from '../../hooks/usePeriodPersistence';
 import { DASHBOARD_PERIOD_PRESETS, getPeriodPresetLabel } from '../../constants/dashboardPeriod';
 import { pickViz } from '../../constants/dashboardViz';
@@ -41,6 +45,7 @@ import { ANAMNESIS_FILL_TOAST_DURATION_MS, getAnamnesisFillPath } from '../../co
 import { studentFeedbackHistoryPath } from '../../constants/studentFeedback';
 
 const COMPLETION_WARN_THRESHOLD = 0.5;
+const TABLET_QUERY = '(min-width: 768px)';
 const LINK_FORM_ID = 'link-anamnesis-form';
 
 const computePeriodDays = (period) => {
@@ -217,6 +222,10 @@ const StudentDetail = () => {
   // why: the card only decorates itself with the history, so a failed load stays silent and the card keeps its static text
   const { data: feedbackHistory } = useLoadResource(() => getStudentFeedbackHistory(id), id, { enabled: showStudentFeedback });
 
+  const { isNext } = useUiVersion();
+  const isTabletUp = useMediaQuery(TABLET_QUERY);
+  const showsAskInHeader = isNext && isTabletUp;
+
   const [period, setPeriod] = usePeriodPersistence(user?.id);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showLinkForm, setShowLinkForm] = useState(false);
@@ -309,11 +318,83 @@ const StudentDetail = () => {
 
   if (dashboard.studentNotFound || studentNotLinked) return <StudentNotFound onBack={handleBack} />;
 
+  const periodButton = <PeriodButton label={periodLabel} onClick={() => setPickerOpen(true)} />;
+  const sections = {
+    subscription: canViewFinance && <StudentSubscriptionSection manager={subscription} onViewHistory={handleViewSubscriptionHistory} readOnly={!canEditFinance} />,
+    routines: (
+      <StudentRoutinesCard
+        protocols={sortedProtocols}
+        loading={records.protocolsLoading}
+        onOpen={(protocol) => navigate(`/trainer/protocols/${protocol.id}`)}
+        onCreate={canEditStudents ? handleCreateProtocol : undefined}
+        onViewAll={() => navigate(`/trainer/students/${id}/protocols`)}
+      />
+    ),
+    anamneses: canViewAnamneses && (
+      <StudentAnamnesesCard
+        anamneses={records.anamneses}
+        loading={records.anamnesesLoading}
+        onViewAll={() => navigate(`/trainer/students/${id}/anamneses`)}
+        onLink={canEditAnamneses ? handleOpenLinkForm : undefined}
+        onFill={canEditAnamneses ? (link) => navigate(getAnamnesisFillPath(id, link.anamnesis.id)) : undefined}
+        onViewResponses={(link) => navigate(`/trainer/students/${id}/anamneses/${link.anamnesis.id}/response`)}
+      />
+    ),
+    feedback: showStudentFeedback && <StudentFeedbackCard onViewAll={() => navigate(studentFeedbackHistoryPath(id))} history={feedbackHistory} />,
+    nutrition: showNutrition && <StudentNutritionCard studentId={id} studentEmail={student?.email ?? undefined} />,
+    volume: (
+      <StudentVolumeCard
+        vizData={vizData}
+        periodLabel={periodLabel}
+        loading={dashboard.dailyActivity.loading && !dailyActivityRaw}
+        error={dashboard.dailyActivity.error}
+        action={isNext ? periodButton : undefined}
+        onRetry={() => dashboard.retryBlock('dailyActivity')}
+      />
+    ),
+    note: (
+      <StudentLatestNoteCard
+        session={latestNoteSession}
+        studentName={studentName ?? undefined}
+        loading={recentSessionsPending}
+      />
+    ),
+    sessions: (
+      <RecentSessionsPanel
+        sessions={recentSessions}
+        loading={dashboard.recentSessions.loading}
+        error={dashboard.recentSessions.error}
+        onViewAll={() => navigate(`/trainer/students/${id}/sessions?${buildPeriodQuery(period)}`)}
+        onRetry={() => dashboard.retryBlock('recentSessions')}
+        onOpen={(session) => navigate(`/trainer/students/${id}/sessions/${session.id}`)}
+      />
+    ),
+    progression: (
+      <ProgressionPanel
+        entries={progressionEntries}
+        loading={dashboard.progression.loading}
+        error={dashboard.progression.error}
+        onRetry={() => dashboard.retryBlock('progression')}
+        onOpenEntry={(entry) => navigate(`/trainer/students/${id}/exercises/${entry.exerciseId}/progression?${buildPeriodQuery(period)}`)}
+      />
+    ),
+  };
+  const askIArnoldButton = (
+    <IArnoldFAB
+      emphasized={!showsAskInHeader && completionRate !== null && completionRate < COMPLETION_WARN_THRESHOLD}
+      label={td('askIArnold')}
+      onClick={handleAskIArnold}
+      disabled={iArnoldSubmitting}
+      floating={!showsAskInHeader}
+    />
+  );
+  const SectionsLayout = isNext ? StudentSectionsNext : StudentSectionsClassic;
+
   return (
     <div className="student-detail">
       <button type="button" className="btn btn--ghost student-detail__back" onClick={handleBack} aria-label={td('backAria')}>
         <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" />
-        {td('back')}
+        {td(isNext ? 'backNext' : 'back')}
       </button>
 
       <StudentCockpitHero
@@ -321,6 +402,7 @@ const StudentDetail = () => {
         routineName={activeProtocol?.name}
         planName={activePlanName}
         trainerName={trainerName ?? undefined}
+        action={showsAskInHeader ? askIArnoldButton : undefined}
         loading={overviewLoading}
       />
 
@@ -335,83 +417,9 @@ const StudentDetail = () => {
         onAssignPlan={canEditFinance ? subscription.openAssign : undefined}
       />
 
-      {canViewFinance && (
-        <StudentSubscriptionSection manager={subscription} onViewHistory={handleViewSubscriptionHistory} readOnly={!canEditFinance} />
-      )}
+      <SectionsLayout sections={sections} periodButton={periodButton} />
 
-      <section className="student-detail__section" aria-labelledby="student-diagnosis-heading">
-        <h2 id="student-diagnosis-heading" className="student-detail__section-title type-body-lg-strong">
-          {td('sections.diagnosis')}
-        </h2>
-        <div className="student-detail__grid">
-          <StudentRoutinesCard
-            protocols={sortedProtocols}
-            loading={records.protocolsLoading}
-            onOpen={(protocol) => navigate(`/trainer/protocols/${protocol.id}`)}
-            onCreate={canEditStudents ? handleCreateProtocol : undefined}
-            onViewAll={() => navigate(`/trainer/students/${id}/protocols`)}
-          />
-          {canViewAnamneses && (
-            <StudentAnamnesesCard
-              anamneses={records.anamneses}
-              loading={records.anamnesesLoading}
-              onViewAll={() => navigate(`/trainer/students/${id}/anamneses`)}
-              onLink={canEditAnamneses ? handleOpenLinkForm : undefined}
-              onFill={canEditAnamneses ? (link) => navigate(getAnamnesisFillPath(id, link.anamnesis.id)) : undefined}
-              onViewResponses={(link) => navigate(`/trainer/students/${id}/anamneses/${link.anamnesis.id}/response`)}
-            />
-          )}
-          {showStudentFeedback && <StudentFeedbackCard onViewAll={() => navigate(studentFeedbackHistoryPath(id))} history={feedbackHistory} />}
-          {showNutrition && <StudentNutritionCard studentId={id} studentEmail={student?.email ?? undefined} />}
-        </div>
-      </section>
-
-      <section className="student-detail__section" aria-labelledby="student-training-heading">
-        <div className="student-detail__section-header">
-          <h2 id="student-training-heading" className="student-detail__section-title type-body-lg-strong">
-            {td('sections.training')}
-          </h2>
-          <PeriodButton label={periodLabel} onClick={() => setPickerOpen(true)} />
-        </div>
-        <div className="student-detail__grid student-detail__grid--chart">
-          <StudentVolumeCard
-            vizData={vizData}
-            periodLabel={periodLabel}
-            loading={dashboard.dailyActivity.loading && !dailyActivityRaw}
-            error={dashboard.dailyActivity.error}
-            onRetry={() => dashboard.retryBlock('dailyActivity')}
-          />
-          <StudentLatestNoteCard
-            session={latestNoteSession}
-            studentName={studentName ?? undefined}
-            loading={recentSessionsPending}
-          />
-        </div>
-        <div className="student-detail__grid">
-          <RecentSessionsPanel
-            sessions={recentSessions}
-            loading={dashboard.recentSessions.loading}
-            error={dashboard.recentSessions.error}
-            onViewAll={() => navigate(`/trainer/students/${id}/sessions?${buildPeriodQuery(period)}`)}
-            onRetry={() => dashboard.retryBlock('recentSessions')}
-            onOpen={(session) => navigate(`/trainer/students/${id}/sessions/${session.id}`)}
-          />
-          <ProgressionPanel
-            entries={progressionEntries}
-            loading={dashboard.progression.loading}
-            error={dashboard.progression.error}
-            onRetry={() => dashboard.retryBlock('progression')}
-            onOpenEntry={(entry) => navigate(`/trainer/students/${id}/exercises/${entry.exerciseId}/progression?${buildPeriodQuery(period)}`)}
-          />
-        </div>
-      </section>
-
-      <IArnoldFAB
-        emphasized={completionRate !== null && completionRate < COMPLETION_WARN_THRESHOLD}
-        label={td('askIArnold')}
-        onClick={handleAskIArnold}
-        disabled={iArnoldSubmitting}
-      />
+      {!showsAskInHeader && askIArnoldButton}
 
       <PeriodPickerSheet
         open={pickerOpen}

@@ -149,7 +149,7 @@
   },
   "src/components/ControlTower.jsx": {
     "local/function-header-comment": {
-      "count": 14
+      "count": 8
     }
   },
   "src/components/ControlTower.test.jsx": {
@@ -1154,7 +1154,7 @@
   },
   "src/components/students/StudentAnamnesesCard.jsx": {
     "local/function-header-comment": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/students/StudentAnamnesesCard.test.jsx": {
@@ -1169,17 +1169,12 @@
   },
   "src/components/students/StudentRelationshipMetrics.jsx": {
     "local/function-header-comment": {
-      "count": 7
+      "count": 6
     }
   },
   "src/components/students/StudentRelationshipMetrics.test.jsx": {
     "local/function-header-comment": {
       "count": 1
-    }
-  },
-  "src/components/students/StudentRoutinesCard.jsx": {
-    "local/function-header-comment": {
-      "count": 3
     }
   },
   "src/components/students/StudentRoutinesCard.test.jsx": {
@@ -2225,7 +2220,7 @@
   },
   "src/pages/trainer/Students.jsx": {
     "local/function-header-comment": {
-      "count": 7
+      "count": 6
     },
     "local/no-comments-in-function": {
       "count": 5

@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { Plus, CloudUpload, ArrowRight, Search, SearchX, CircleAlert, Users } from 'lucide-react';
+import { Plus, CloudUpload, ArrowRight, ArrowUpDown, Search, SearchX, CircleAlert, Users } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { useCollaboration } from '../../contexts/CollaborationContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import { t, translateError, extractErrorInfo } from '../../i18n';
 import { isEmailVerificationRequired } from '../../lib/emailVerificationGate';
 import api from '../../api/axios';
@@ -24,6 +25,7 @@ import Segmented from '../../components/ds/Segmented';
 import Tabs from '../../components/ds/Tabs';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
+import StudentsStatusFilter from '../../components/students/StudentsStatusFilter';
 import StudentsTable from '../../components/students/StudentsTable';
 import LinkStudentModal from '../../components/students/LinkStudentModal';
 import ImportStudentsModal from '../../components/students/ImportStudentsModal';
@@ -44,6 +46,13 @@ const STATUS_FILTERS = [
   { id: StudentStatus.PENDING, label: 'Pendentes' },
   { id: StudentStatus.OVERDUE, label: 'Atenção' },
 ];
+
+const STATUS_SUPPORT = {
+  all: 'alunos vinculados',
+  [StudentStatus.ACTIVE]: 'sem pendências',
+  [StudentStatus.PENDING]: 'vencendo em breve',
+  [StudentStatus.OVERDUE]: 'planos vencidos',
+};
 
 const PAGE_TABS = [
   { id: STUDENTS_TAB, labelKey: 'studentInvites.tabStudents' },
@@ -95,10 +104,10 @@ const toneAboveZero = (count, tone) => (count > 0 ? tone : undefined);
 const StudentsMetrics = ({ counts }) => (
   <section className="section-card students-metrics-card" aria-label="Resumo de alunos">
     <div className="students-metrics">
-      <Kpi label="Total" value={counts.all} support="alunos vinculados" />
-      <Kpi label="Ativos" value={counts.ativo} support="sem pendências" />
-      <Kpi label="Pendentes" value={counts.pendente} support="vencendo em breve" tone={toneAboveZero(counts.pendente, 'warning')} />
-      <Kpi label="Atenção" value={counts.vencido} support="planos vencidos" tone={toneAboveZero(counts.vencido, 'error')} />
+      <Kpi label="Total" value={counts.all} support={STATUS_SUPPORT.all} />
+      <Kpi label="Ativos" value={counts.ativo} support={STATUS_SUPPORT[StudentStatus.ACTIVE]} />
+      <Kpi label="Pendentes" value={counts.pendente} support={STATUS_SUPPORT[StudentStatus.PENDING]} tone={toneAboveZero(counts.pendente, 'warning')} />
+      <Kpi label="Atenção" value={counts.vencido} support={STATUS_SUPPORT[StudentStatus.OVERDUE]} tone={toneAboveZero(counts.vencido, 'error')} />
     </div>
   </section>
 );
@@ -114,7 +123,42 @@ StudentsMetrics.propTypes = {
 
 /* ─── Toolbar ───────────────────────────────────────────────────────────── */
 
-const StudentsToolbar = ({ search, onSearch, statusFilter, onStatusFilter, sortBy, onSortChange, counts }) => (
+// The numbers of the next look: each one is a status with its count and support text.
+const buildNumberFilters = (counts) => STATUS_FILTERS.map((filter) => ({
+  ...filter,
+  count: counts[filter.id],
+  support: STATUS_SUPPORT[filter.id],
+  alert: filter.id === StudentStatus.OVERDUE && counts[filter.id] > 0,
+}));
+
+// Order of the list as a native select.
+const SortSelect = ({ sortBy, onSortChange }) => (
+  <select
+    className="input students-bar__sort"
+    value={sortBy}
+    onChange={(e) => onSortChange(e.target.value)}
+    aria-label="Ordenar alunos"
+  >
+    <option value="name">Nome A-Z</option>
+    <option value="status">Status</option>
+  </select>
+);
+
+SortSelect.propTypes = {
+  sortBy: PropTypes.string.isRequired,
+  onSortChange: PropTypes.func.isRequired,
+};
+
+// Sort of the next look: on phones the select shrinks to a square and only this icon shows.
+const SortSelectNext = (props) => (
+  <div className="students-sort-next">
+    <ArrowUpDown size={20} strokeWidth={2} aria-hidden="true" />
+    <SortSelect {...props} />
+  </div>
+);
+
+// Search, status filter (classic only: in next the numbers filter) and sort of the list.
+const StudentsToolbar = ({ isNext, search, onSearch, statusFilter, onStatusFilter, sortBy, onSortChange, counts }) => (
   <div className="students-bar section-card section-card--compact" role="search">
     <div className="input--search-wrap">
       <Search size={16} strokeWidth={2} aria-hidden="true" />
@@ -127,26 +171,23 @@ const StudentsToolbar = ({ search, onSearch, statusFilter, onStatusFilter, sortB
         aria-label="Buscar alunos"
       />
     </div>
-    <Segmented
-      ariaLabel="Filtrar por status"
-      items={STATUS_FILTERS.map((filter) => ({ ...filter, count: counts[filter.id] }))}
-      value={statusFilter}
-      onChange={onStatusFilter}
-      wrap
-    />
-    <select
-      className="input students-bar__sort"
-      value={sortBy}
-      onChange={(e) => onSortChange(e.target.value)}
-      aria-label="Ordenar alunos"
-    >
-      <option value="name">Nome A-Z</option>
-      <option value="status">Status</option>
-    </select>
+    {!isNext && (
+      <Segmented
+        ariaLabel="Filtrar por status"
+        items={STATUS_FILTERS.map((filter) => ({ ...filter, count: counts[filter.id] }))}
+        value={statusFilter}
+        onChange={onStatusFilter}
+        wrap
+      />
+    )}
+    {isNext
+      ? <SortSelectNext sortBy={sortBy} onSortChange={onSortChange} />
+      : <SortSelect sortBy={sortBy} onSortChange={onSortChange} />}
   </div>
 );
 
 StudentsToolbar.propTypes = {
+  isNext: PropTypes.bool.isRequired,
   search: PropTypes.string.isRequired,
   onSearch: PropTypes.func.isRequired,
   statusFilter: PropTypes.string.isRequired,
@@ -263,6 +304,7 @@ StudentsBody.propTypes = {
 const Students = () => {
   const { showToast } = useToast();
   const { isAdmin } = useAuth();
+  const { isNext } = useUiVersion();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -445,6 +487,7 @@ const Students = () => {
 
   const toolbar = (
     <StudentsToolbar
+      isNext={isNext}
       search={search}
       onSearch={handleSearch}
       statusFilter={statusFilter}
@@ -454,6 +497,10 @@ const Students = () => {
       counts={counts}
     />
   );
+
+  const summary = isNext
+    ? <StudentsStatusFilter items={buildNumberFilters(counts)} value={statusFilter} onChange={handleStatusFilter} />
+    : <StudentsMetrics counts={counts} />;
 
   return (
     <div>
@@ -494,7 +541,7 @@ const Students = () => {
       )}
       {visibleTab === STUDENTS_TAB && (
         <div id={`students-tabpanel-${STUDENTS_TAB}`} role="tabpanel" aria-labelledby={`students-tab-${STUDENTS_TAB}`}>
-          {students.length > 0 && <StudentsMetrics counts={counts} />}
+          {students.length > 0 && summary}
           <StudentsBody
             students={students}
             filtered={filtered}

@@ -3,6 +3,8 @@ import { t } from '../../i18n';
 import Avatar from '../ds/Avatar';
 import Badge from '../ds/Badge';
 import { ListTableRow } from '../ds/ListTable';
+import { AdherenceNext, LastWorkoutNext, StatusNext } from './StudentRowNextCells';
+import { useUiVersion } from '../../contexts/UiVersionContext';
 import {
   formatAdherence,
   formatLastWorkout,
@@ -112,11 +114,28 @@ const buildRowMenuProps = (student, fullName, onUnlink) => {
   };
 };
 
+// Data cells of the classic look.
+const buildCells = (student, status) => ({
+  [STUDENT_COLUMN.STATUS]: <Badge tone={status.tone}>{status.label}</Badge>,
+  [STUDENT_COLUMN.ADHERENCE]: <AdherenceValue student={student} />,
+  [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutValue lastWorkoutAt={student.lastWorkoutAt} />,
+});
+
+// Data cells of the next look; the blockers move from the name to the status.
+const buildCellsNext = (student, status) => ({
+  [STUDENT_COLUMN.STATUS]: (
+    <StatusNext status={status} blockersLabel={hasBlockers(student) ? student.blockersLabel : undefined} />
+  ),
+  [STUDENT_COLUMN.ADHERENCE]: <AdherenceNext student={student} />,
+  [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutNext lastWorkoutAt={student.lastWorkoutAt} />,
+});
+
 // One student of the Meus Alunos table: identity, status, adherence, last workout and the row menu.
 const StudentRow = ({ student, onOpen, onUnlink }) => {
+  const { isNext } = useUiVersion();
   const fullName = getStudentDisplayName(student);
   const status = STATUS_BADGE[getStudentStatus(student)];
-  const tags = hasBlockers(student)
+  const tags = !isNext && hasBlockers(student)
     ? <BlockerTags blockers={student.blockers} blockersLabel={student.blockersLabel} />
     : null;
 
@@ -128,11 +147,7 @@ const StudentRow = ({ student, onOpen, onUnlink }) => {
       nameExtra={tags}
       ariaLabel={getRowAriaLabel(student, fullName)}
       onOpen={() => onOpen(student)}
-      cells={{
-        [STUDENT_COLUMN.STATUS]: <Badge tone={status.tone}>{status.label}</Badge>,
-        [STUDENT_COLUMN.ADHERENCE]: <AdherenceValue student={student} />,
-        [STUDENT_COLUMN.LAST_WORKOUT]: <LastWorkoutValue lastWorkoutAt={student.lastWorkoutAt} />,
-      }}
+      cells={isNext ? buildCellsNext(student, status) : buildCells(student, status)}
       rowMenuProps={buildRowMenuProps(student, fullName, onUnlink)}
     />
   );
