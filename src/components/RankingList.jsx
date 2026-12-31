@@ -17,7 +17,7 @@ const getInitials = (entry) => {
   return (full[0] || '?').toUpperCase();
 };
 
-const TOP_MEDAL_COLORS = ['#f0b400', '#a0a0a0', '#cd7f32'];
+const TOP_MEDAL_COLORS = ['var(--ranking-medal-gold-text)', 'var(--ranking-medal-silver-text)', 'var(--ranking-medal-bronze-text)'];
 
 const RankingRow = ({ entry, isMe, anonymous, ownStudentId, isTopThree, onRowTap }) => {
   const name = getEntryDisplayName({ entry, anonymous, ownStudentId });

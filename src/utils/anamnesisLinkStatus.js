@@ -25,17 +25,17 @@ const withDate = (hint, dateValue) => (dateValue ? `${hint} em ${formatDateTimeF
 const BUILDERS = {
   [ANAMNESIS_RESPONSE_STATUS.DRAFT]: (response) => ({
     label: DRAFT_LABEL,
-    badgeClass: 'badge-gray',
+    badgeClass: 'badge--status badge--neutral',
     detail: formatAnswerCount(response.answeredCount),
   }),
   [ANAMNESIS_RESPONSE_STATUS.AWAITING_CONFIRMATION]: (response) => ({
     label: response.statusLabel || AWAITING_FALLBACK_LABEL,
-    badgeClass: 'badge-blue',
+    badgeClass: 'badge--status badge--brand',
     detail: response.filledBy === ANAMNESIS_FILLED_BY.TRAINER ? withDate(TRAINER_FILLED_HINT, response.submittedAt) : null,
   }),
   [ANAMNESIS_RESPONSE_STATUS.SUBMITTED]: (response) => ({
     label: SUBMITTED_LABEL,
-    badgeClass: 'badge-green',
+    badgeClass: 'badge--status badge--success',
     detail: response.submittedAt ? withDate(SUBMITTED_LABEL, response.submittedAt) : null,
   }),
 };
@@ -46,10 +46,10 @@ const BUILDERS = {
  */
 export const getLinkStatusInfo = (link) => {
   const response = link?.response ?? null;
-  if (!response) return { key: 'pending', label: PENDING_LABEL, badgeClass: 'badge-yellow', detail: null };
+  if (!response) return { key: 'pending', label: PENDING_LABEL, badgeClass: 'badge--status badge--warning', detail: null };
   const build = BUILDERS[response.status];
   if (!build) {
-    return { key: response.status, label: response.statusLabel || PENDING_LABEL, badgeClass: 'badge-gray', detail: null };
+    return { key: response.status, label: response.statusLabel || PENDING_LABEL, badgeClass: 'badge--status badge--neutral', detail: null };
   }
   return { key: response.status, ...build(response) };
 };

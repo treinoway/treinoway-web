@@ -11,7 +11,7 @@ const link = (response, extra = {}) => buildAnamnesisLink({ id: 'a', title: 'A',
 
 describe('getLinkStatusInfo', () => {
   it('is pending without a response, including when the field is missing', () => {
-    expect(getLinkStatusInfo(link(null))).toMatchObject({ key: 'pending', label: 'Pendente', badgeClass: 'badge-yellow', detail: null });
+    expect(getLinkStatusInfo(link(null))).toMatchObject({ key: 'pending', label: 'Pendente', badgeClass: 'badge--status badge--warning', detail: null });
     expect(getLinkStatusInfo(buildAnamnesisLink({ id: 'a', title: 'A' })).label).toBe('Pendente');
     expect(getLinkStatusInfo(undefined).label).toBe('Pendente');
   });
@@ -20,7 +20,7 @@ describe('getLinkStatusInfo', () => {
     expect(getLinkStatusInfo(link(linkResponses.draft))).toMatchObject({
       key: 'draft',
       label: 'Em preenchimento',
-      badgeClass: 'badge-gray',
+      badgeClass: 'badge--status badge--neutral',
       detail: '4 respostas',
     });
   });
@@ -34,7 +34,7 @@ describe('getLinkStatusInfo', () => {
   it('uses the API label for awaiting confirmation and hints, with the date, when the trainer filled it', () => {
     expect(getLinkStatusInfo(link(linkResponses.awaitingByTrainer))).toMatchObject({
       label: 'Aguardando confirmação',
-      badgeClass: 'badge-blue',
+      badgeClass: 'badge--status badge--brand',
       detail: `Preenchida por você em ${localDate(linkResponses.awaitingByTrainer.submittedAt)}`,
     });
     expect(getLinkStatusInfo(link({ ...linkResponses.awaitingByTrainer, submittedAt: null })).detail).toBe('Preenchida por você');
@@ -45,7 +45,7 @@ describe('getLinkStatusInfo', () => {
 
   it('describes a submitted response with a labelled local submission date', () => {
     const info = getLinkStatusInfo(link(linkResponses.submitted));
-    expect(info).toMatchObject({ key: 'submitted', label: 'Respondida', badgeClass: 'badge-green' });
+    expect(info).toMatchObject({ key: 'submitted', label: 'Respondida', badgeClass: 'badge--status badge--success' });
     expect(info.detail).toBe(`Respondida em ${localDate(linkResponses.submitted.submittedAt)}`);
     expect(getLinkStatusInfo(link({ ...linkResponses.submitted, submittedAt: null })).detail).toBeNull();
   });
@@ -53,7 +53,7 @@ describe('getLinkStatusInfo', () => {
   it('falls back to the API label for an unknown status', () => {
     expect(getLinkStatusInfo(link({ status: 'archived', statusLabel: 'Arquivada' }))).toMatchObject({
       label: 'Arquivada',
-      badgeClass: 'badge-gray',
+      badgeClass: 'badge--status badge--neutral',
     });
   });
 });

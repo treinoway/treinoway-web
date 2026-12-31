@@ -22,7 +22,7 @@ const BrandingColorPicker = ({ label, value, onChange, optional, contrastWarning
           />
           <div
             className="branding-color-swatch-display"
-            style={{ background: value || '#000000' }}
+            style={{ background: value || 'var(--text-primary)' }}
           />
         </label>
         <span className="branding-color-hex">{value || '—'}</span>

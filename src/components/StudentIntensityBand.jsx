@@ -8,8 +8,7 @@ import IntensityBadge from './IntensityBadge';
 
 /**
  * Student-facing read-only effort band shown on cardio exercises.
- * Uses the real `.theme-stadium` class (dark bg/padding/radius/shadow come
- * from the cascade); the value reads as a performance metric via StatDisplay.
+ * The value reads as a performance metric, with the tier marked on a five-step ramp.
  *
  * Renders nothing when there is no intensity key.
  */
@@ -22,7 +21,7 @@ const StudentIntensityBand = ({ exerciseName, summary, intensity, label }) => {
   const heading = summary ? `${exerciseName} · ${summary}` : exerciseName;
 
   return (
-    <div className="theme-stadium student-intensity">
+    <div className="student-intensity">
       <div className="student-intensity-head">
         <div>
           <div className="student-intensity-eyebrow">Alvo de esforço</div>

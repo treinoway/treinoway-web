@@ -195,7 +195,7 @@ const CreateChampionship = () => {
 
       <div style={{ marginBottom: 'var(--spacing-lg)' }}>
         <h1 className="page-title">Novo campeonato</h1>
-        <p className="text-muted" style={{ fontSize: 'var(--font-body-small-size)' }}>
+        <p className="text-muted" style={{ fontSize: 'var(--font-size-14)' }}>
           Configure como quiser — pode editar tudo depois
         </p>
       </div>

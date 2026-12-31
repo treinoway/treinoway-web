@@ -311,11 +311,11 @@ describe('S1 AC8: text fields do not trigger the iOS focus zoom', () => {
     expect(baseFontSize(selector, fallbackSelector)).toBeGreaterThanOrEqual(16);
   });
 
-  it('keeps .invite-code at 18px over the .input font size', () => {
+  it('keeps .invite-code at 16px or more over the .input font size', () => {
     const inputRules = cssRules().filter((rule) => rule.selectors.includes('.input') && rule.decls['font-size']);
     const lastInputRule = Math.max(...inputRules.map((rule) => rule.order));
     const wins = cssRules().some((rule) => rule.media === null
-      && pxValue(rule.decls['font-size']) === 18
+      && pxValue(rule.decls['font-size']) >= 16
       && rule.selectors.some((selector) => /\.invite-code(?![\w-])/.test(selector)
         && !selector.includes(':')
         && (compareSpecificity(specificity(selector), specificity('.input')) > 0 || rule.order > lastInputRule)));

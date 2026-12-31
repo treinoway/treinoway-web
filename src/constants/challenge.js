@@ -14,13 +14,6 @@ export const CHALLENGE_STATUS_LABEL = {
   [CHALLENGE_STATUS.CANCELLED]: 'Cancelado',
 };
 
-export const CHALLENGE_STATUS_BADGE = {
-  [CHALLENGE_STATUS.SCHEDULED]: 'badge-gray',
-  [CHALLENGE_STATUS.ACTIVE]: 'badge-green',
-  [CHALLENGE_STATUS.COMPLETED]: 'badge-blue',
-  [CHALLENGE_STATUS.CANCELLED]: 'badge-red',
-};
-
 export const PARTICIPANT_MODE = Object.freeze({
   EXPLICIT: 'explicit',
   FILTER: 'filter',
