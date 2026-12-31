@@ -437,8 +437,9 @@ useEffect(() => {
                 </div>
 
                 <div className="field">
-                  <label className="field-label type-caption-strong">Data de nascimento</label>
+                  <label className="field-label type-caption-strong" htmlFor="profile-birth-date">Data de nascimento</label>
                   <DateInput
+                    id="profile-birth-date"
                     value={formData.birthDate}
                     onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
                     className="input"

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter, screen, within } from './test/test-utils';
-import { cssRules, declsFor } from './test/cssContract';
-import { cascadedStyle, lengthPx, mountFixture, trackCount, unmountFixtures, viewportOf } from './test/responsive/cascade';
+import { cssRules, declsFor, loadCss } from './test/cssContract';
+import { breaksLongWords, cascadedStyle, lengthPx, mountFixture, trackCount, unmountFixtures, viewportOf } from './test/responsive/cascade';
 import ControlTower from './components/ControlTower';
 import Layout from './components/Layout';
 import WelcomeHero from './components/WelcomeHero';
@@ -52,6 +52,30 @@ const stateStyle = (element, state) => cssRules().reduce((style, rule) => {
 const expectFlat = (style) => {
   expect(style['box-shadow'] ?? 'none').toBe('none');
   expect(style.transform ?? 'none').toBe('none');
+};
+
+// Columns the grid really has for its tiles: one per tile when it flows in columns, else the declared tracks.
+const columnsOf = (grid, viewport) => {
+  const style = cascadedStyle(grid, viewport);
+  const flowsInColumns = /^column/.test(style['grid-auto-flow'] ?? '') && (style['grid-template-columns'] ?? 'none') === 'none';
+  return flowsInColumns ? grid.children.length : trackCount(style['grid-template-columns']);
+};
+
+// True when the tile takes the whole row of a grid of `columns` columns, without creating extra ones.
+const spansFullRow = (tile, viewport, columns) => {
+  const span = (cascadedStyle(tile, viewport)['grid-column'] ?? 'auto').replace(/\s+/g, ' ');
+  return ['1 / -1', '1/-1', `span ${columns}`, `1 / span ${columns}`, `span ${columns} / auto`].includes(span);
+};
+
+// Asserts two columns, with only an odd last tile across both.
+const expectTwoColumnsFilled = (grid, viewport) => {
+  const tiles = [...grid.children];
+  expect(columnsOf(grid, viewport)).toBe(2);
+  tiles.forEach((tile, index) => {
+    const isOddLast = index === tiles.length - 1 && tiles.length % 2 === 1;
+    if (isOddLast) expect(spansFullRow(tile, viewport, 2)).toBe(true);
+    else expect(cascadedStyle(tile, viewport)['grid-column'] ?? 'auto').toBe('auto');
+  });
 };
 
 afterEach(unmountFixtures);
@@ -152,15 +176,61 @@ describe('dashboard panel tiles (AC4)', () => {
     });
   });
 
-  it('lays bands of two and of three tiles on the same grid, with no wider tile', () => {
-    renderPanel();
-    const grids = ['Planos expirados', 'Recebido no mês', 'Adesão do mês'].map((label) => tileOf(label).parentElement);
-    expect(grids.map((grid) => grid.children.length)).toEqual([2, 3, 3]);
-    expect(grids.map((grid) => trackCount(cascadedStyle(grid, viewportOf(1024))['grid-template-columns']))).toEqual([3, 3, 3]);
-    expect(grids.map((grid) => trackCount(cascadedStyle(grid, PHONE)['grid-template-columns']))).toEqual([2, 1, 2]);
-    grids.flatMap((grid) => [...grid.children]).forEach((tile) => {
-      expect(cascadedStyle(tile, DESKTOP)['grid-column'] ?? 'auto').toBe('auto');
+  const radarData = (count) => buildData({
+    plans: { expiredCount: 1, renewingSoonCount: count > 1 ? 1 : 0 },
+    routines: { expiredCount: count > 2 ? 1 : 0, expiringSoonCount: count > 3 ? 1 : 0 },
+  });
+
+  it.each([1, 2, 3, 4])('fills one row of equal columns from 1024px with %i tile(s)', (count) => {
+    renderPanel(radarData(count));
+    const grid = tileOf('Planos expirados').parentElement;
+    expect(grid.children).toHaveLength(count);
+    [viewportOf(1024), DESKTOP].forEach((viewport) => {
+      const style = cascadedStyle(grid, viewport);
+      expect(style.display).toBe('grid');
+      expect(columnsOf(grid, viewport)).toBe(count);
+      expect(`${style['grid-auto-columns'] ?? ''} ${style['grid-template-columns'] ?? ''}`).toMatch(/minmax\(0(px)?, 1fr\)/);
+      [...grid.children].forEach((tile) => expect(cascadedStyle(tile, viewport)['grid-column'] ?? 'auto').toBe('auto'));
     });
+  });
+
+  it.each([1, 2, 3, 4])('uses two columns below 1024px, an odd last tile across both, with %i tile(s)', (count) => {
+    renderPanel(radarData(count));
+    const grid = tileOf('Planos expirados').parentElement;
+    [PHONE, TABLET, viewportOf(1023)].forEach((viewport) => expectTwoColumnsFilled(grid, viewport));
+  });
+
+  it('keeps finance in one column on a phone, then follows the other bands', () => {
+    renderPanel();
+    const grid = tileOf('Recebido no mês').parentElement;
+    expect(grid.children).toHaveLength(3);
+    expect(columnsOf(grid, PHONE)).toBe(1);
+    [...grid.children].forEach((tile) => {
+      expect(cascadedStyle(tile, PHONE)['grid-column'] ?? 'auto').toMatch(/^(auto|1 ?\/ ?-1)$/);
+    });
+    expectTwoColumnsFilled(grid, TABLET);
+    expect(columnsOf(grid, viewportOf(1024))).toBe(3);
+  });
+
+  it('fills the finance row with its two tiles when nothing is overdue', () => {
+    renderPanel(buildData({ finance: { monthReceived: '2500.00', totalReceived: '12000.00', overdueCount: 0, overdueAmount: '0.00' } }));
+    const grid = tileOf('Recebido no mês').parentElement;
+    expect(grid.children).toHaveLength(2);
+    expect(columnsOf(grid, viewportOf(1024))).toBe(2);
+  });
+
+  it('keeps the tile gap: sm on a phone, lg from 768px', () => {
+    renderPanel();
+    const grid = tileOf('Planos expirados').parentElement;
+    expect([PHONE, TABLET, DESKTOP].map((viewport) => cascadedStyle(grid, viewport).gap)).toEqual(['var(--spacing-sm)', 'var(--spacing-lg)', 'var(--spacing-lg)']);
+  });
+
+  it('lets tiles shrink and long values break, so four tiles never overflow at 1024px', () => {
+    renderPanel(radarData(4));
+    const viewport = viewportOf(1024);
+    const tile = tileOf('Planos expirados');
+    expect(lengthPx(cascadedStyle(tile, viewport)['min-width'])).toBe(0);
+    expect(breaksLongWords(within(tile).getByText('1'), viewport)).toBe(true);
   });
 
   it('answers hover with the brand-subtle background only, and focus with the DS ring', () => {
@@ -270,5 +340,20 @@ describe('sidebar (AC6)', () => {
       sidebar.getByRole('button', { name: 'Biblioteca' }),
       sidebar.getByRole('link', { name: 'Exercícios' }),
     ].forEach((item) => expect(backgroundOf(stateStyle(item, ':hover'))).toMatch(/^var\(--background-[\w-]+\)$/));
+  });
+});
+
+describe('photos with an HDR gain map', () => {
+  it('limits every image to the standard dynamic range', () => {
+    expect(cascadedStyle(mountFixture('<img alt="">'), PHONE)['dynamic-range-limit']).toBe('standard');
+    const limits = cssRules().map((rule) => rule.decls['dynamic-range-limit']).filter(Boolean);
+    expect([...new Set(limits)]).toEqual(['standard']);
+  });
+
+  it('says why in a one-line comment next to the rule', () => {
+    const lines = loadCss().split('\n');
+    const index = lines.findIndex((line) => /dynamic-range-limit\s*:/.test(line));
+    expect(index).toBeGreaterThan(-1);
+    expect(lines.slice(Math.max(0, index - 2), index + 1).join('\n')).toMatch(/\/\*[^\n]*HDR[^\n]*\*\//i);
   });
 });

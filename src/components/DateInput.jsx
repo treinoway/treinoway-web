@@ -54,47 +54,37 @@ const formatAsUserTypes = (input) => {
   return formatted;
 };
 
+// ISO date the typed text stands for, or '' while it is incomplete or invalid
+const parseDisplayToISO = (displayDate) => {
+  const isoDate = formatDisplayToISO(displayDate);
+  if (!isoDate) return '';
+  const [year, month, day] = isoDate.split('-');
+  return isValidDate(day, month, year) ? isoDate : '';
+};
+
+// Masked dd/mm/aaaa field; its value and onChange use ISO dates, '' while the text is not a valid date
 const DateInput = ({ value, onChange, className = '', required = false, disabled = false, ...props }) => {
-  const [internalValue, setInternalValue] = useState('');
+  const [internalValue, setInternalValue] = useState(() => formatISOToDisplay(value));
   const [error, setError] = useState('');
   const [lastPropValue, setLastPropValue] = useState(value);
 
   if (value !== lastPropValue) {
     setLastPropValue(value);
-    setInternalValue(value ? formatISOToDisplay(value) : '');
-    setError('');
+    // why: the parent echoes back what was typed ('' while incomplete); only a value from outside may replace the text
+    if ((value || '') !== parseDisplayToISO(internalValue)) {
+      setInternalValue(formatISOToDisplay(value));
+      setError('');
+    }
   }
 
   const handleChange = (e) => {
-    const input = e.target.value;
-    const formatted = formatAsUserTypes(input);
+    const formatted = formatAsUserTypes(e.target.value);
+    const isoDate = parseDisplayToISO(formatted);
+    const isComplete = formatDisplayToISO(formatted) !== null;
+
     setInternalValue(formatted);
-
-    const cleaned = input.replace(/\D/g, '');
-
-    if (cleaned.length === 0) {
-      setError('');
-      onChange({ target: { value: '' } });
-      return;
-    }
-
-    if (cleaned.length === 8) {
-      const day = cleaned.substring(0, 2);
-      const month = cleaned.substring(2, 4);
-      const year = cleaned.substring(4, 8);
-
-      if (isValidDate(day, month, year)) {
-        setError('');
-        const isoDate = formatDisplayToISO(formatted);
-        onChange({ target: { value: isoDate } });
-      } else {
-        setError('Data inválida');
-        onChange({ target: { value: '' } });
-      }
-    } else {
-      setError('');
-      onChange({ target: { value: '' } });
-    }
+    setError(isComplete && !isoDate ? 'Data inválida' : '');
+    onChange({ target: { value: isoDate } });
   };
 
   return (
