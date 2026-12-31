@@ -11,7 +11,7 @@ const FinanceSidebarLink = ({ active, overdueCount, badgeText, ariaLabel }) => (
     aria-label={ariaLabel}
   >
     <span className="sidebar-link-icon" aria-hidden="true">
-      <Wallet size={20} strokeWidth={1.6} />
+      <Wallet size={20} strokeWidth={2} />
       {overdueCount > 0 && <span className="sidebar-link-dot" />}
     </span>
     <span className="sidebar-link-label">{t('finance.sidebar.label')}</span>

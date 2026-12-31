@@ -285,14 +285,14 @@ const StudentAnamneses = () => {
                   <button
                     type="submit"
                     disabled={linking || !selectedAnamnesisId}
-                    className="btn-primary"
+                    className="btn btn--primary"
                   >
                     {linking ? 'Vinculando...' : 'Vincular'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowLinkForm(false)}
-                    className="btn-secondary"
+                    className="btn btn--secondary"
                   >
                     Cancelar
                   </button>
@@ -311,14 +311,14 @@ const StudentAnamneses = () => {
               <button
                 type="button"
                 onClick={confirmDialog.onConfirm}
-                className="btn-danger"
+                className="btn btn--danger"
               >
                 Desvincular
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDialog(null)}
-                className="btn-secondary"
+                className="btn btn--secondary"
               >
                 Cancelar
               </button>

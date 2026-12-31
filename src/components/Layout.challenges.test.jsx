@@ -17,7 +17,7 @@ vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 
 const ORIGINAL_URL = window.location.href;
 const CHALLENGES_LINK = { name: 'Campeonatos' };
-const RANKING_LINK = { name: 'Ranking de Constância' };
+const RANKING_LINK = { name: 'Ranking de constância' };
 
 // Mocks an authenticated user with the given roles (hasRole is case-insensitive like the real one)
 const mockRoles = (roles) => {
@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe('Layout', () => {
-  it('CAMP-48 shows Campeonatos next to Ranking de Constância', () => {
+  it('CAMP-48 shows Campeonatos next to Ranking de constância', () => {
     mockRoles(['TRAINER']);
 
     renderWithRouter(<Layout><span>Content</span></Layout>);

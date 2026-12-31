@@ -21,6 +21,7 @@ import useStudentImport from '../../hooks/useStudentImport';
 import useStudentCapUpgrade from '../../hooks/useStudentCapUpgrade';
 import { BILLING_PATH } from '../../constants/platformPlan';
 import Segmented from '../../components/ds/Segmented';
+import Tabs from '../../components/ds/Tabs';
 import EmptyBlock from '../../components/ds/EmptyBlock';
 import ConfirmDialog from '../../components/ds/ConfirmDialog';
 import StudentsTable from '../../components/students/StudentsTable';
@@ -84,16 +85,20 @@ Kpi.propTypes = {
   label: PropTypes.string.isRequired,
   value: PropTypes.number.isRequired,
   support: PropTypes.string.isRequired,
-  tone: PropTypes.oneOf(['brand', 'warning', 'error']),
+  tone: PropTypes.oneOf(['warning', 'error']),
 };
 
+// Alert tone of a metric, only while there is something to look at.
+const toneAboveZero = (count, tone) => (count > 0 ? tone : undefined);
+
+// Roster totals by status.
 const StudentsMetrics = ({ counts }) => (
   <section className="section-card students-metrics-card" aria-label="Resumo de alunos">
     <div className="students-metrics">
-      <Kpi label="Total" value={counts.all} support={`${counts.ativo} ativos`} />
-      <Kpi label="Ativos" value={counts.ativo} support="sem pendências" tone="brand" />
-      <Kpi label="Pendentes" value={counts.pendente} support="vencendo em breve" tone="warning" />
-      <Kpi label="Atenção" value={counts.vencido} support="planos vencidos" tone="error" />
+      <Kpi label="Total" value={counts.all} support="alunos vinculados" />
+      <Kpi label="Ativos" value={counts.ativo} support="sem pendências" />
+      <Kpi label="Pendentes" value={counts.pendente} support="vencendo em breve" tone={toneAboveZero(counts.pendente, 'warning')} />
+      <Kpi label="Atenção" value={counts.vencido} support="planos vencidos" tone={toneAboveZero(counts.vencido, 'error')} />
     </div>
   </section>
 );
@@ -153,12 +158,12 @@ StudentsToolbar.propTypes = {
 
 /* ─── Page tabs ─────────────────────────────────────────────────────────── */
 
-// Page sections (Alunos | Convites, plus Importados for admins) as the DS Segmented tablist.
+// Page sections (Alunos | Convites, plus Importados for admins) as the DS underline tabs.
 const StudentsTabs = ({ tabs, activeTab, onChange }) => (
   <div className="students-tabs">
-    <Segmented
+    <Tabs
       ariaLabel={t('studentInvites.tabsAria')}
-      items={tabs.map((tab) => ({
+      tabs={tabs.map((tab) => ({
         id: tab.id,
         label: t(tab.labelKey),
         domId: `students-tab-${tab.id}`,
@@ -466,8 +471,8 @@ const Students = () => {
               </button>
             )}
             {students.length > 0 && (
-              <button type="button" className="btn btn--primary btn--lg" onClick={handleOpenLinkModal}>
-                <Plus size={20} strokeWidth={2} aria-hidden="true" />
+              <button type="button" className="btn btn--primary" onClick={handleOpenLinkModal}>
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
                 Vincular aluno
               </button>
             )}

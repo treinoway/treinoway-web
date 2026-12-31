@@ -82,7 +82,7 @@ const StudentPoints = () => {
         <h1 className="page-title" style={{ marginBottom: 0 }}>Pontos do aluno</h1>
         <button
           type="button"
-          className="btn-primary"
+          className="btn btn--primary"
           onClick={() => setShowBonusModal(true)}
         >
           <Plus size={16} strokeWidth={1.6} /> Conceder bônus
@@ -118,7 +118,7 @@ const StudentPoints = () => {
             <div className="btn-group" style={{ marginTop: 'var(--spacing-lg)' }}>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
               >Anterior</button>
@@ -127,7 +127,7 @@ const StudentPoints = () => {
               </span>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary"
                 onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
                 disabled={page === pageCount}
               >Próxima</button>
@@ -177,12 +177,12 @@ const StudentPoints = () => {
                   />
                 </div>
                 <div className="btn-group">
-                  <button type="submit" className="btn-primary" disabled={awarding}>
+                  <button type="submit" className="btn btn--primary" disabled={awarding}>
                     {awarding ? 'Concedendo...' : 'Conceder'}
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary"
+                    className="btn btn--secondary"
                     onClick={() => setShowBonusModal(false)}
                     disabled={awarding}
                   >Cancelar</button>

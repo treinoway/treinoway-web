@@ -401,7 +401,7 @@ const CreateChallenge = () => {
             <div className="btn-group" style={{ marginTop: 'var(--spacing-sm)' }}>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary"
                 onClick={handlePreview}
                 disabled={previewLoading || submitting}
               >
@@ -427,12 +427,12 @@ const CreateChallenge = () => {
         />
 
         <div className="btn-group">
-          <button type="submit" className="btn-primary" disabled={!canSubmit()}>
+          <button type="submit" className="btn btn--primary" disabled={!canSubmit()}>
             {submitting ? 'Criando...' : 'Criar campeonato'}
           </button>
           <button
             type="button"
-            className="btn-secondary"
+            className="btn btn--secondary"
             onClick={() => navigate('/trainer/challenges')}
             disabled={submitting}
           >

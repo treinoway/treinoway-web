@@ -176,10 +176,10 @@ function SetLogForm({ sessionId, exerciseLogId, onSaved, onCancel }) {
         </div>
       </div>
       <div className="set-log-form-actions">
-        <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>
-          {saving ? 'Salvando...' : 'Adicionar Série'}
+        <button type="submit" className="btn btn--primary" disabled={saving}>
+          {saving ? 'Salvando...' : 'Adicionar série'}
         </button>
-        <button type="button" className="btn btn-sm btn-secondary" onClick={onCancel}>
+        <button type="button" className="btn btn--secondary" onClick={onCancel}>
           Cancelar
         </button>
       </div>
@@ -223,12 +223,14 @@ function SetLogRow({ sessionId, exerciseLogId, setLog, onDeleted }) {
       <span className="set-log-number">Série {setLog.setNumber}</span>
       <span className="set-log-detail">{parts.length ? parts.join(' · ') : '—'}</span>
       <button
-        className="btn-delete-sm"
+        type="button"
+        className="icon-button"
+        title="Remover série"
         onClick={handleDelete}
         disabled={deleting}
         aria-label={`Remover série ${setLog.setNumber}`}
       >
-        <Trash2 size={14} strokeWidth={1.6} />
+        <Trash2 size={20} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );
@@ -341,39 +343,39 @@ function ExerciseLogCard({ sessionId, exerciseLog, isSessionActive, onUpdated, o
           <div className="exercise-log-card-actions">
             {canSwap && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 onClick={() => onSwapRequest(exerciseLog)}
                 aria-label={`Trocar ${exerciseLog.exercise?.name ?? 'exercício'}`}
               >
-                <Repeat size={14} strokeWidth={2} />
+                <Repeat size={16} strokeWidth={2} aria-hidden="true" />
                 {t('substitute.swap') || 'Trocar'}
               </button>
             )}
             {!isCompleted && (
               <button
-                className="btn btn-sm btn-primary"
+                className="btn btn--primary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.COMPLETED)}
                 aria-label="Marcar exercício como concluído"
               >
-                <CheckCircle size={14} strokeWidth={1.6} />
+                <CheckCircle size={16} strokeWidth={2} aria-hidden="true" />
                 Concluir
               </button>
             )}
             {!isSkipped && !isCompleted && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.SKIPPED)}
                 aria-label="Pular exercício"
               >
-                <SkipForward size={14} strokeWidth={1.6} />
+                <SkipForward size={16} strokeWidth={2} aria-hidden="true" />
                 Pular
               </button>
             )}
             {(isCompleted || isSkipped) && (
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={updatingStatus}
                 onClick={() => handleStatusChange(EXERCISE_LOG_STATUS.PENDING)}
                 aria-label="Desfazer status do exercício"
@@ -411,11 +413,11 @@ function ExerciseLogCard({ sessionId, exerciseLog, isSessionActive, onUpdated, o
 
           {isSessionActive && !showSetForm && (
             <button
-              className="btn btn-sm btn-secondary"
+              className="btn btn--secondary"
               onClick={() => setShowSetForm(true)}
             >
-              <Plus size={14} strokeWidth={1.6} />
-              Adicionar Série
+              <Plus size={16} strokeWidth={2} aria-hidden="true" />
+              Adicionar série
             </button>
           )}
 
@@ -607,8 +609,8 @@ const WorkoutSession = () => {
     return (
       <div className="empty-state">
         <p className="empty-state-title">Sessão não encontrada</p>
-        <button className="btn btn-primary mt-md" onClick={() => navigate('/my/workout-sessions')}>
-          Ver Histórico
+        <button className="btn btn--primary mt-md" onClick={() => navigate('/my/workout-sessions')}>
+          Ver histórico
         </button>
       </div>
     );
@@ -619,7 +621,7 @@ const WorkoutSession = () => {
   return (
     <div>
       <button onClick={() => navigate('/my/workout-sessions')} className="btn-back">
-        <ArrowLeft size={16} strokeWidth={1.6} /> Histórico de Treinos
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Histórico de treinos
       </button>
 
       <div className="card card--mb">
@@ -653,15 +655,15 @@ const WorkoutSession = () => {
         {isSessionActive && (
           <div className="btn-group mt-md">
             <button
-              className="btn btn-primary"
+              className="btn btn--primary"
               onClick={() => handleFinishSession(WORKOUT_SESSION_STATUS.COMPLETED)}
               disabled={finishing}
             >
-              <CheckCircle size={16} strokeWidth={1.6} />
-              Finalizar Treino
+              <CheckCircle size={16} strokeWidth={2} aria-hidden="true" />
+              Finalizar treino
             </button>
             <button
-              className="btn btn-danger"
+              className="btn btn--danger"
               onClick={() => handleFinishSession(WORKOUT_SESSION_STATUS.ABANDONED)}
               disabled={finishing}
             >

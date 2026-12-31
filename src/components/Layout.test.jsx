@@ -878,11 +878,11 @@ describe('Layout', () => {
 
       const sidebar = document.querySelector('.sidebar');
       expect(within(sidebar).getByText('Treinador')).toBeInTheDocument();
-      expect(within(sidebar).getByRole('link', { name: 'Meus Alunos' })).toBeInTheDocument();
+      expect(within(sidebar).getByRole('link', { name: 'Meus alunos' })).toBeInTheDocument();
     });
   });
 
-  describe('nutritionist section (criterion: sidebar Nutricionista › Meus Pacientes)', () => {
+  describe('nutritionist section (criterion: sidebar Nutricionista › Meus pacientes)', () => {
     const setupRoles = (roles) => {
       useAuth.mockReturnValue({
         user: { firstName: 'Ana', lastName: 'Lima', email: 'ana@example.com' },
@@ -891,13 +891,13 @@ describe('Layout', () => {
       });
     };
 
-    it('shows the Nutricionista section with a Meus Pacientes link for a nutritionist', () => {
+    it('shows the Nutricionista section with a Meus pacientes link for a nutritionist', () => {
       setupRoles(['NUTRITIONIST']);
       renderWithRouter(<Layout><span>Content</span></Layout>);
 
       const sidebar = document.querySelector('.sidebar');
       expect(within(sidebar).getByText('Nutricionista')).toBeInTheDocument();
-      expect(within(sidebar).getByRole('link', { name: 'Meus Pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
+      expect(within(sidebar).getByRole('link', { name: 'Meus pacientes' })).toHaveAttribute('href', '/nutritionist/patients');
     });
 
     it('lists Meus alimentos under Nutricionista, linking to /nutritionist/foods', () => {
@@ -916,8 +916,8 @@ describe('Layout', () => {
       const trainer = within(sidebar).getByText('Treinador');
       const nutritionist = within(sidebar).getByText('Nutricionista');
       expect(trainer.compareDocumentPosition(nutritionist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(within(sidebar).getByRole('link', { name: 'Meus Alunos' })).toBeInTheDocument();
-      expect(within(sidebar).getByRole('link', { name: 'Meus Pacientes' })).toBeInTheDocument();
+      expect(within(sidebar).getByRole('link', { name: 'Meus alunos' })).toBeInTheDocument();
+      expect(within(sidebar).getByRole('link', { name: 'Meus pacientes' })).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: 'Alternar modo' })).not.toBeInTheDocument();
     });
 
@@ -927,7 +927,7 @@ describe('Layout', () => {
 
       const sidebar = document.querySelector('.sidebar');
       expect(within(sidebar).queryByText('Treinador')).not.toBeInTheDocument();
-      expect(within(sidebar).queryByRole('link', { name: 'Meus Alunos' })).not.toBeInTheDocument();
+      expect(within(sidebar).queryByRole('link', { name: 'Meus alunos' })).not.toBeInTheDocument();
     });
 
     it('hides the section for a trainer without the nutritionist role', () => {
@@ -936,15 +936,15 @@ describe('Layout', () => {
 
       const sidebar = document.querySelector('.sidebar');
       expect(within(sidebar).queryByText('Nutricionista')).not.toBeInTheDocument();
-      expect(within(sidebar).queryByRole('link', { name: 'Meus Pacientes' })).not.toBeInTheDocument();
+      expect(within(sidebar).queryByRole('link', { name: 'Meus pacientes' })).not.toBeInTheDocument();
     });
 
-    it('marks Meus Pacientes active on any nested patient route', () => {
+    it('marks Meus pacientes active on any nested patient route', () => {
       setupRoles(['NUTRITIONIST']);
       renderWithRouter(<Layout><span>Content</span></Layout>, { route: '/nutritionist/patients/p1/plan/menu' });
 
       const sidebar = document.querySelector('.sidebar');
-      expect(within(sidebar).getByRole('link', { name: 'Meus Pacientes' })).toHaveClass('sidebar-link--active');
+      expect(within(sidebar).getByRole('link', { name: 'Meus pacientes' })).toHaveClass('sidebar-link--active');
     });
   });
 
@@ -1013,7 +1013,7 @@ describe('Layout', () => {
       expect(screen.queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
 
-    it('turns the mobile Perfil item into a sheet with Meu Perfil and Como usar for trainers', async () => {
+    it('turns the mobile Perfil item into a sheet with Meu perfil and Como usar for trainers', async () => {
       setupRoles(['TRAINER']);
       const user = userEvent.setup();
       renderWithRouter(<Layout><span>Content</span></Layout>);
@@ -1024,7 +1024,7 @@ describe('Layout', () => {
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
 
       const sheet = await screen.findByRole('dialog');
-      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
       expect(within(sheet).getByRole('link', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
     });
 
@@ -1049,7 +1049,7 @@ describe('Layout', () => {
       await user.click(within(bottomNav).getByRole('button', { name: 'Perfil' }));
 
       const sheet = await screen.findByRole('dialog');
-      expect(within(sheet).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+      expect(within(sheet).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
       expect(within(sheet).queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     });
   });

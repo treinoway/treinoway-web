@@ -1,25 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Check } from 'lucide-react';
 import PhoneInput from './PhoneInput';
-import Select from '../components/Select';
+import { ProfileEmptySummary, ProfileInfoGrid, ProfileSectionHeader } from './ProfileInfo';
+import Select from './Select';
+import Badge from './ds/Badge';
+import { getServiceModeLabel } from '../constants/serviceMode';
 import { useToast } from '../contexts/ToastContext';
 import { t, translateError } from '../i18n';
 import { formatPhone, toE164 } from '../utils/phone';
 import api from '../api/axios';
-
-const serviceModeLabel = (mode) => {
-  if (mode === 'online') return 'Online';
-  if (mode === 'in_person') return 'Presencial';
-  if (mode === 'hybrid') return 'Híbrido';
-  return null;
-};
-
-const serviceModeBadgeClass = (mode) => {
-  if (mode === 'online') return 'badge badge-blue';
-  if (mode === 'in_person') return 'badge badge-green';
-  if (mode === 'hybrid') return 'badge';
-  return 'badge';
-};
 
 // WhatsApp for PATCH /trainer: the saved text when untouched, otherwise E.164 or, if unusable, the text as typed.
 const resolveWhatsapp = (typed, saved) => {
@@ -122,22 +110,17 @@ const TrainerProfileSection = () => {
   ];
   const socialEmptyCount = socialFields.filter((val) => !val).length;
 
-  const modeLabel = serviceModeLabel(trainer?.serviceMode);
-  const modeBadgeClass = serviceModeBadgeClass(trainer?.serviceMode);
+  const modeLabel = getServiceModeLabel(trainer?.serviceMode);
 
   return (
     <div className="card card--mb">
-      <div className="card-header">
-        <div>
-          <h2 className="card-title">Informações do Treinador</h2>
-          {!editing && modeLabel && (
-            <span className={`${modeBadgeClass} card-header-badge`}>
-              {modeLabel}
-            </span>
-          )}
+      <div className="card-header card-header--inline">
+        <div className="card-title-group">
+          <h2 className="type-h3">Informações do treinador</h2>
+          {!editing && modeLabel && <Badge tone="brand" variant="tag">{modeLabel}</Badge>}
         </div>
         {!editing && (
-          <button onClick={() => setEditing(true)} className="btn-primary">
+          <button type="button" onClick={() => setEditing(true)} className="btn btn--secondary">
             Editar
           </button>
         )}
@@ -145,9 +128,10 @@ const TrainerProfileSection = () => {
 
       {editing ? (
         <form onSubmit={handleSubmit} className="form fade-in">
-          <div>
-            <label className="form-label">Modo de Atendimento</label>
+          <div className="field">
+            <label className="field-label type-caption-strong" htmlFor="trainer-service-mode">Modo de atendimento</label>
             <Select
+              id="trainer-service-mode"
               value={formData.serviceMode}
               onChange={(e) => setFormData({ ...formData, serviceMode: e.target.value })}
               disabled={loading}
@@ -158,47 +142,49 @@ const TrainerProfileSection = () => {
             </Select>
           </div>
 
-          <div>
-            <label className="form-label">Instagram</label>
+          <div className="field">
+            <label className="field-label type-caption-strong" htmlFor="trainer-instagram">Instagram</label>
             <input
+              id="trainer-instagram"
               type="text"
               value={formData.instagram}
               onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
-              className="form-input"
+              className="input"
               placeholder="@usuario"
               disabled={loading}
             />
           </div>
 
-          <div>
-            <label className="form-label">Facebook</label>
+          <div className="field">
+            <label className="field-label type-caption-strong" htmlFor="trainer-facebook">Facebook</label>
             <input
+              id="trainer-facebook"
               type="text"
               value={formData.facebook}
               onChange={(e) => setFormData({ ...formData, facebook: e.target.value })}
-              className="form-input"
+              className="input"
               placeholder="facebook.com/usuario"
               disabled={loading}
             />
           </div>
 
-          <div>
-            <label className="form-label" htmlFor="trainer-whatsapp">WhatsApp</label>
+          <div className="field">
+            <label className="field-label type-caption-strong" htmlFor="trainer-whatsapp">WhatsApp</label>
             <PhoneInput
               id="trainer-whatsapp"
               value={formData.whatsapp}
               onChange={(whatsapp) => setFormData({ ...formData, whatsapp })}
-              className="form-input"
+              className="input"
               placeholder={t('profile.phone.placeholder')}
               disabled={loading}
             />
           </div>
 
           <div className="btn-group">
-            <button type="submit" disabled={loading} className="btn-primary">
+            <button type="submit" disabled={loading} className="btn btn--primary">
               {loading ? 'Salvando...' : 'Salvar'}
             </button>
-            <button type="button" onClick={handleCancel} disabled={loading} className="btn-secondary">
+            <button type="button" onClick={handleCancel} disabled={loading} className="btn btn--secondary">
               Cancelar
             </button>
           </div>
@@ -206,45 +192,15 @@ const TrainerProfileSection = () => {
       ) : (
         <div className="fade-in">
           <div className="profile-section">
-            <div className="profile-section-header">
-              <h3 className="profile-section-title">Redes Sociais e Contato</h3>
-              {socialEmptyCount === 0 ? (
-                <Check size={16} className="section-complete-icon" aria-label="Seção completa" />
-              ) : (
-                <span className="section-incomplete-text">Incompleto</span>
-              )}
-            </div>
-            {socialEmptyCount === socialFields.length ? (
-              <p className="info-empty-summary">
-                {socialEmptyCount} campos não preenchidos
-              </p>
-            ) : (
-              <div className="info-stacked">
-                {trainer?.socialNetworks?.instagram && (
-                  <div>
-                    <span className="info-label">Instagram</span>
-                    <span className="info-value">{trainer.socialNetworks.instagram}</span>
-                  </div>
-                )}
-                {trainer?.socialNetworks?.facebook && (
-                  <div>
-                    <span className="info-label">Facebook</span>
-                    <span className="info-value">{trainer.socialNetworks.facebook}</span>
-                  </div>
-                )}
-                {trainer?.socialNetworks?.whatsapp && (
-                  <div>
-                    <span className="info-label">WhatsApp</span>
-                    <span className="info-value">{trainer.socialNetworks.whatsapp}</span>
-                  </div>
-                )}
-              </div>
-            )}
-            {socialEmptyCount > 0 && socialEmptyCount < socialFields.length && (
-              <p className="info-empty-summary">
-                {socialEmptyCount} {socialEmptyCount === 1 ? 'campo não preenchido' : 'campos não preenchidos'}
-              </p>
-            )}
+            <ProfileSectionHeader title="Redes sociais e contato" emptyCount={socialEmptyCount} />
+            <ProfileInfoGrid
+              items={[
+                { label: 'Instagram', value: trainer?.socialNetworks?.instagram },
+                { label: 'Facebook', value: trainer?.socialNetworks?.facebook },
+                { label: 'WhatsApp', value: formatPhone(trainer?.socialNetworks?.whatsapp) },
+              ]}
+            />
+            <ProfileEmptySummary count={socialEmptyCount} />
           </div>
         </div>
       )}

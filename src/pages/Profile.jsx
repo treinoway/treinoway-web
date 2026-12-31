@@ -1,7 +1,7 @@
 import { useState, useEffect, startTransition } from 'react';
 import PropTypes from 'prop-types';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, LogOut } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { translateError, t } from '../i18n';
@@ -10,6 +10,7 @@ import DateInput from '../components/DateInput';
 import PhoneInput from '../components/PhoneInput';
 import TrainerProfileSection from '../components/TrainerProfileSection';
 import ProfileAvatarField, { ProfileAvatar } from '../components/ProfileAvatarField';
+import { ProfileEmptySummary, ProfileInfoGrid, ProfileSectionHeader } from '../components/ProfileInfo';
 import Select from '../components/Select';
 import { computeMissingProfileFields } from '../utils/onboardingProfile';
 import { formatPhone, toE164 } from '../utils/phone';
@@ -29,6 +30,12 @@ const formatGender = (gender) => {
   return null;
 };
 
+// CEP as "00000-000"; text that is not an 8-digit CEP is returned untouched.
+const formatPostalCode = (postalCode) => {
+  const digits = (postalCode || '').replace(/\D/g, '');
+  return digits.length === 8 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : postalCode;
+};
+
 // Tweak 10: Format address compactly
 const formatCompactAddress = (address) => {
   if (!address) return null;
@@ -41,7 +48,7 @@ const formatCompactAddress = (address) => {
   const line1Text = parts1.join(' - ');
 
   const cityState = [city, stateCode].filter(Boolean).join('/');
-  const parts2 = [neighborhood, cityState, postalCode].filter(Boolean);
+  const parts2 = [neighborhood, cityState, formatPostalCode(postalCode)].filter(Boolean);
   const line2Text = parts2.join(' - ');
 
   return { line1: line1Text, line2: line2Text };
@@ -50,23 +57,6 @@ const formatCompactAddress = (address) => {
 // Tweak 6: Count empty fields for a section
 const countEmptyFields = (fields) => {
   return fields.filter((val) => !val).length;
-};
-
-// Tweak 6: Section header with completeness indicator
-const SectionHeader = ({ title, emptyCount }) => (
-  <div className="profile-section-header">
-    <h3 className="profile-section-title">{title}</h3>
-    {emptyCount === 0 ? (
-      <Check size={16} className="section-complete-icon" aria-label="Seção completa" />
-    ) : (
-      <span className="section-incomplete-text">Incompleto</span>
-    )}
-  </div>
-);
-
-SectionHeader.propTypes = {
-  title: PropTypes.string.isRequired,
-  emptyCount: PropTypes.number.isRequired,
 };
 
 // Maps the stored user to the editable form shape.
@@ -370,11 +360,18 @@ useEffect(() => {
 
   return (
     <div>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <User size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Meu perfil</h1>
+        </div>
+      </header>
+
       <div className="card card--mb">
         <div className="card-header">
-          <h2 className="card-title">Informações do Perfil</h2>
+          <h2 className="type-h3">Informações do perfil</h2>
           {!editing && (
-            <button type="button" onClick={() => setEditing(true)} className="btn btn--primary">
+            <button type="button" onClick={() => setEditing(true)} className="btn btn--secondary">
               Editar
             </button>
           )}
@@ -383,7 +380,7 @@ useEffect(() => {
         {editing ? (
           <form onSubmit={handleProfileUpdate} className="form fade-in">
             <div className="profile-section">
-              <h3 className="profile-section-title">Dados Pessoais</h3>
+              <h3 className="type-h4">Dados pessoais</h3>
 
               <ProfileAvatarField
                 avatarUrl={user?.avatarUrl}
@@ -440,7 +437,7 @@ useEffect(() => {
                 </div>
 
                 <div className="field">
-                  <label className="field-label type-caption-strong">Data de Nascimento</label>
+                  <label className="field-label type-caption-strong">Data de nascimento</label>
                   <DateInput
                     value={formData.birthDate}
                     onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
@@ -468,7 +465,7 @@ useEffect(() => {
             </div>
 
             <div className="profile-section">
-              <h3 className="profile-section-title">Endereço</h3>
+              <h3 className="type-h4">Endereço</h3>
 
               <div className="field">
                 <label className="field-label type-caption-strong">CEP</label>
@@ -572,7 +569,7 @@ useEffect(() => {
 
             {!isTrainer && (
               <div className="profile-section">
-                <h3 className="profile-section-title">Redes Sociais</h3>
+                <h3 className="type-h4">Redes sociais</h3>
 
                 <div className="field">
                   <label className="field-label type-caption-strong">Instagram</label>
@@ -620,95 +617,48 @@ useEffect(() => {
             <div className="profile-avatar-row">
               <ProfileAvatar avatarUrl={user?.avatarUrl} initials={avatarInitials} />
               <div className="profile-avatar-info">
-                <span className="profile-avatar-name">{user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email}</span>
-                <span className="profile-avatar-email">{user?.email}</span>
+                <span className="profile-avatar-name type-h3">{fullName ?? user?.email}</span>
+                {fullName && <span className="profile-avatar-email type-body">{user?.email}</span>}
               </div>
             </div>
 
             <div className="profile-section">
-              <SectionHeader title="Dados Pessoais" emptyCount={personalEmptyCount} />
-              <div className="info-stacked">
-                <div>
-                  <span className="info-label">E-mail</span>
-                  <span className="info-value">{user?.email}</span>
-                </div>
-                {fullName && (
-                  <div>
-                    <span className="info-label">Nome</span>
-                    <span className="info-value">{fullName}</span>
-                  </div>
-                )}
-                {genderDisplay && (
-                  <div>
-                    <span className="info-label">Gênero</span>
-                    <span className="info-value">{genderDisplay}</span>
-                  </div>
-                )}
-                {birthDateDisplay && (
-                  <div>
-                    <span className="info-label">Data de Nascimento</span>
-                    <span className="info-value">{birthDateDisplay}</span>
-                  </div>
-                )}
-                {phoneDisplay && (
-                  <div>
-                    <span className="info-label">{t('profile.phone.display')}</span>
-                    <span className="info-value">{phoneDisplay}</span>
-                  </div>
-                )}
-              </div>
-              {personalEmptyCount > 0 && (
-                <p className="info-empty-summary">
-                  {personalEmptyCount} {personalEmptyCount === 1 ? 'campo não preenchido' : 'campos não preenchidos'}
-                </p>
-              )}
+              <ProfileSectionHeader title="Dados pessoais" emptyCount={personalEmptyCount} />
+              <ProfileInfoGrid
+                items={[
+                  { label: 'Gênero', value: genderDisplay },
+                  { label: 'Data de nascimento', value: birthDateDisplay },
+                  { label: t('profile.phone.display'), value: phoneDisplay },
+                ]}
+              />
+              <ProfileEmptySummary count={personalEmptyCount} />
             </div>
 
             <div className="profile-section">
-              <SectionHeader title="Endereço" emptyCount={addressEmptyCount} />
+              <ProfileSectionHeader title="Endereço" emptyCount={addressEmptyCount} />
               {addressData ? (
-                <div className="address-compact">
-                  {addressData.line1 && <span>{addressData.line1}</span>}
-                  {addressData.line2 && <span>{addressData.line2}</span>}
-                </div>
+                <>
+                  <div className="address-compact type-body">
+                    {addressData.line1 && <span>{addressData.line1}</span>}
+                    {addressData.line2 && <span>{addressData.line2}</span>}
+                  </div>
+                  <ProfileEmptySummary count={addressEmptyCount} />
+                </>
               ) : (
-                <p className="text-muted">Endereço não informado</p>
-              )}
-              {addressData && addressEmptyCount > 0 && (
-                <p className="info-empty-summary">
-                  {addressEmptyCount} {addressEmptyCount === 1 ? 'campo não preenchido' : 'campos não preenchidos'}
-                </p>
+                <p className="info-empty-summary type-body">Endereço não informado</p>
               )}
             </div>
 
             {!isTrainer && (
               <div className="profile-section">
-                <SectionHeader title="Redes Sociais" emptyCount={socialsEmptyCount} />
-                {socialsEmptyCount === socialsFields.length ? (
-                  <p className="info-empty-summary">
-                    {socialsEmptyCount} campos não preenchidos
-                  </p>
-                ) : (
-                  <div className="info-stacked">
-                    {user?.socials?.instagram && (
-                      <div>
-                        <span className="info-label">Instagram</span>
-                        <span className="info-value">{user.socials.instagram}</span>
-                      </div>
-                    )}
-                    {user?.socials?.linkedin && (
-                      <div>
-                        <span className="info-label">LinkedIn</span>
-                        <span className="info-value">{user.socials.linkedin}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {socialsEmptyCount > 0 && socialsEmptyCount < socialsFields.length && (
-                  <p className="info-empty-summary">
-                    {socialsEmptyCount} {socialsEmptyCount === 1 ? 'campo não preenchido' : 'campos não preenchidos'}
-                  </p>
-                )}
+                <ProfileSectionHeader title="Redes sociais" emptyCount={socialsEmptyCount} />
+                <ProfileInfoGrid
+                  items={[
+                    { label: 'Instagram', value: user?.socials?.instagram },
+                    { label: 'LinkedIn', value: user?.socials?.linkedin },
+                  ]}
+                />
+                <ProfileEmptySummary count={socialsEmptyCount} />
               </div>
             )}
           </div>
@@ -719,10 +669,10 @@ useEffect(() => {
 
       <div className="card card--account">
         <div className="card-header">
-          <h2 className="card-title">Conta</h2>
+          <h2 className="type-h3">Conta</h2>
         </div>
         <button onClick={handleLogout} className="account-action-row">
-          <LogOut size={18} strokeWidth={1.6} className="account-action-row__icon" />
+          <LogOut size={20} strokeWidth={2} className="account-action-row__icon" />
           Sair da conta
         </button>
       </div>

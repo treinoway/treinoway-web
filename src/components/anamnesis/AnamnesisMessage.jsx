@@ -8,7 +8,7 @@ const AnamnesisMessage = ({ title, text, actionLabel, onAction }) => (
     </div>
     <p className="empty-state-title">{title}</p>
     <p>{text}</p>
-    <button type="button" className="btn-primary" onClick={onAction}>
+    <button type="button" className="btn btn--primary" onClick={onAction}>
       {actionLabel}
     </button>
   </div>

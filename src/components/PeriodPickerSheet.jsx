@@ -128,12 +128,12 @@ const PeriodPickerSheetContent = ({ currentPeriod, onApply, onCancel, errorMessa
         </div>
 
         <div className="period-picker-footer">
-          <button type="button" className="btn-secondary period-picker-footer-btn" onClick={onCancel}>
+          <button type="button" className="btn btn--secondary period-picker-footer-btn" onClick={onCancel}>
             Cancelar
           </button>
           <button
             type="button"
-            className="btn-primary period-picker-footer-btn"
+            className="btn btn--primary period-picker-footer-btn"
             onClick={handleApply}
             disabled={!canApply}
           >

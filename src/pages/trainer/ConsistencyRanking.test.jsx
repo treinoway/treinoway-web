@@ -162,7 +162,7 @@ describe('ConsistencyRanking', () => {
     renderPage();
 
     await waitForRows();
-    expect(screen.getByRole('heading', { level: 1, name: 'Ranking de Constância' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Ranking de constância' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Temporada 3' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Resumo do time' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'João V.' })).toBeInTheDocument();
@@ -478,10 +478,10 @@ describe('ConsistencyRanking', () => {
     render(<App />);
 
     expect(screen.getByText('Login Page')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Ranking de Constância' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ranking de constância' })).not.toBeInTheDocument();
   });
 
-  it('PAN-01 opens the page from the "Ranking de Constância" menu item', async () => {
+  it('PAN-01 opens the page from the "Ranking de constância" menu item', async () => {
     useAuth.mockReturnValue({
       user: { id: 'trainer-1', firstName: 'Tamyres', lastName: 'Lima', betaAccess: true, platformPlan: { tier: 'BETA', limits: {} } },
       isAuthenticated: true,
@@ -494,9 +494,9 @@ describe('ConsistencyRanking', () => {
 
     render(<App />);
     await screen.findByText('Dashboard Page');
-    await user.click(screen.getAllByRole('link', { name: 'Ranking de Constância' })[0]);
+    await user.click(screen.getAllByRole('link', { name: 'Ranking de constância' })[0]);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Ranking de Constância' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ranking de constância' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Ana Beatriz S.' })).toBeInTheDocument();
   });
 });

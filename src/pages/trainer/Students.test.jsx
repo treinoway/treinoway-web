@@ -865,32 +865,58 @@ describe('Students', () => {
     expect(screen.queryByRole('button', { name: /importar alunos/i })).not.toBeInTheDocument();
   });
 
-  it('C10 an admin gets "Importados" as a design-system Segmented tab that activates when selected', async () => {
+  it('C10 an admin gets "Importados" as a design-system Tabs item that activates when selected', async () => {
     const user = userEvent.setup();
     renderWithRouter(<Students />);
     await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
 
     const tablist = screen.getByRole('tablist', { name: 'Seções de alunos' });
-    expect(tablist).toHaveClass('segmented');
+    expect(tablist).toHaveClass('ds-tabs');
     const importedTab = within(tablist).getByRole('tab', { name: 'Importados' });
-    expect(importedTab).toHaveClass('segmented-item');
-    expect(importedTab).not.toHaveClass('segmented-item--active');
+    expect(importedTab).toHaveClass('ds-tabs__item');
+    expect(importedTab).not.toHaveClass('ds-tabs__item--active');
 
     await user.click(importedTab);
 
-    expect(within(tablist).getByRole('tab', { name: 'Importados' })).toHaveClass('segmented-item--active');
-    expect(within(tablist).getByRole('tab', { name: 'Alunos' })).not.toHaveClass('segmented-item--active');
+    expect(within(tablist).getByRole('tab', { name: 'Importados' })).toHaveClass('ds-tabs__item--active');
+    expect(within(tablist).getByRole('tab', { name: 'Alunos' })).not.toHaveClass('ds-tabs__item--active');
   });
 
-  it('C10 a trainer without admin has no "Importados" tab in the Segmented tablist', async () => {
+  it('C10 a trainer without admin has no "Importados" tab in the section tabs', async () => {
     vi.mocked(useAuth).mockReturnValue(trainerAuth);
     renderWithRouter(<Students />);
     await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
 
     const tablist = screen.getByRole('tablist', { name: 'Seções de alunos' });
-    expect(tablist).toHaveClass('segmented');
+    expect(tablist).toHaveClass('ds-tabs');
     expect(within(tablist).queryByRole('tab', { name: 'Importados' })).not.toBeInTheDocument();
     expect(within(tablist).getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('wires every section tab to its panel and moves between them with the arrow keys', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<Students />);
+    await waitFor(() => expect(screen.getByText('Aluno Exemplo')).toBeInTheDocument());
+    const expectWired = (name) => {
+      const tab = within(screen.getByRole('tablist', { name: 'Seções de alunos' })).getByRole('tab', { name });
+      const panel = screen.getByRole('tabpanel', { name });
+      expect(tab).toHaveAttribute('aria-selected', 'true');
+      expect(tab).toHaveAttribute('aria-controls', panel.id);
+      expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+      return tab;
+    };
+
+    expectWired('Alunos').focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(expectWired('Convites')).toHaveFocus();
+  });
+
+  it('shows "Vincular aluno" as a regular DS primary button', async () => {
+    renderWithRouter(<Students />);
+    const button = await screen.findByRole('button', { name: /^vincular aluno$/i });
+    expect(button).toHaveClass('btn', 'btn--primary');
+    expect(button).not.toHaveClass('btn--lg');
   });
 
   it('C13 an admin opens the "Importados" tab and the imported students panel loads', async () => {
@@ -1379,6 +1405,27 @@ describe('Students', () => {
     expect(within(summary).getByText('planos vencidos')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Todos (3)' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Pendentes (1)' })).toBeInTheDocument();
+  });
+
+  it('never colours a zero metric nor the active count, and does not repeat that count under Total', async () => {
+    renderWithRouter(<Students />);
+
+    const summary = await screen.findByLabelText('Resumo de alunos');
+    ['Total', 'Ativos', 'Pendentes', 'Atenção'].forEach((label) => {
+      expect(within(summary).getByText(label).nextElementSibling.className).not.toMatch(/kpi-value--/);
+    });
+    expect(within(summary).getByText('alunos vinculados')).toBeInTheDocument();
+    expect(within(summary).queryByText('1 ativos')).not.toBeInTheDocument();
+  });
+
+  it('colours only Pendentes and Atenção when they are above zero', async () => {
+    api.get.mockResolvedValue({ data: mockMultipleStudents });
+    renderWithRouter(<Students />);
+
+    const summary = await screen.findByLabelText('Resumo de alunos');
+    expect(within(summary).getByText('Pendentes').nextElementSibling).toHaveClass('kpi-value--warning');
+    expect(within(summary).getByText('Atenção').nextElementSibling).toHaveClass('kpi-value--error');
+    expect(within(summary).getByText('Ativos').nextElementSibling.className).not.toMatch(/kpi-value--/);
   });
 
   it('closes the link modal with Escape', async () => {

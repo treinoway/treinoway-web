@@ -129,7 +129,7 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getByText('Finalizar Treino')).toBeInTheDocument();
+      expect(screen.getByText('Finalizar treino')).toBeInTheDocument();
       expect(screen.getByText('Abandonar')).toBeInTheDocument();
     });
   });
@@ -140,7 +140,7 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.queryByText('Finalizar Treino')).not.toBeInTheDocument();
+      expect(screen.queryByText('Finalizar treino')).not.toBeInTheDocument();
     });
   });
 
@@ -162,10 +162,10 @@ describe('WorkoutSession', () => {
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getByText('Finalizar Treino')).toBeInTheDocument();
+      expect(screen.getByText('Finalizar treino')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByText('Finalizar Treino'));
+    await user.click(screen.getByText('Finalizar treino'));
 
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith(
@@ -207,28 +207,28 @@ describe('WorkoutSession', () => {
     });
   });
 
-  it('shows Adicionar Série button for exercises in an active session', async () => {
+  it('shows Adicionar série button for exercises in an active session', async () => {
     api.get.mockResolvedValue({ data: mockSession });
 
     renderSession();
 
     await waitFor(() => {
-      const addButtons = screen.getAllByText('Adicionar Série');
+      const addButtons = screen.getAllByText('Adicionar série');
       expect(addButtons.length).toBeGreaterThan(0);
     });
   });
 
-  it('shows set log form when Adicionar Série is clicked', async () => {
+  it('shows set log form when Adicionar série is clicked', async () => {
     const user = userEvent.setup();
     api.get.mockResolvedValue({ data: mockSession });
 
     renderSession();
 
     await waitFor(() => {
-      expect(screen.getAllByText('Adicionar Série')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('Adicionar série')[0]).toBeInTheDocument();
     });
 
-    await user.click(screen.getAllByText('Adicionar Série')[0]);
+    await user.click(screen.getAllByText('Adicionar série')[0]);
 
     await waitFor(() => {
       expect(screen.getAllByLabelText(/Série \*/i)[0]).toBeInTheDocument();

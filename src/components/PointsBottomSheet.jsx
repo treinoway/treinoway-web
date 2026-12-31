@@ -175,7 +175,7 @@ const PointsBottomSheet = ({
             <div className="btn-group" style={{ marginTop: 'var(--spacing-lg)' }}>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn btn--secondary"
                 onClick={handleRestore}
                 disabled={!templateLoaded || saving || diffCount === 0}
               >
@@ -183,7 +183,7 @@ const PointsBottomSheet = ({
               </button>
               <button
                 type="button"
-                className="btn-primary"
+                className="btn btn--primary"
                 onClick={handleSave}
                 disabled={saving}
               >

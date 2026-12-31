@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { MapPin, Instagram, MessageCircle } from 'lucide-react';
+import { MapPin, Instagram, MessageCircle, Users } from 'lucide-react';
 import api from '../api/axios';
+import Badge from '../components/ds/Badge';
 import { getServiceModeLabel } from '../constants/serviceMode';
 
 const TrainerAvatar = ({ avatarUrl, firstName, lastName }) => {
@@ -37,7 +38,7 @@ const TrainerCard = ({ trainer }) => {
         <div>
           <p className="trainer-card__name">{fullName}</p>
           {serviceModeLabel && (
-            <span className="badge badge-blue">{serviceModeLabel}</span>
+            <Badge tone="brand" variant="tag">{serviceModeLabel}</Badge>
           )}
         </div>
       </div>
@@ -45,19 +46,19 @@ const TrainerCard = ({ trainer }) => {
       <div className="trainer-card__meta">
         {locationLabel && (
           <div className="trainer-card__meta-row">
-            <MapPin size={14} strokeWidth={1.6} />
+            <MapPin size={16} strokeWidth={2} aria-hidden="true" />
             <span>{locationLabel}</span>
           </div>
         )}
         {trainer.socialNetworks?.instagram && (
           <div className="trainer-card__meta-row">
-            <Instagram size={14} strokeWidth={1.6} />
+            <Instagram size={16} strokeWidth={2} aria-hidden="true" />
             <span>{trainer.socialNetworks.instagram}</span>
           </div>
         )}
         {trainer.socialNetworks?.whatsapp && (
           <div className="trainer-card__meta-row">
-            <MessageCircle size={14} strokeWidth={1.6} />
+            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
             <span>{trainer.socialNetworks.whatsapp}</span>
           </div>
         )}
@@ -114,7 +115,12 @@ const Trainers = () => {
 
   return (
     <div>
-      <h1 className="page-title">Treinadores</h1>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <Users size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Treinadores</h1>
+        </div>
+      </header>
 
       {trainers.length === 0 ? (
         <div className="empty-state">

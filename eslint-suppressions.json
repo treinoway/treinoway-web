@@ -750,7 +750,7 @@
   },
   "src/components/TrainerProfileSection.jsx": {
     "local/function-header-comment": {
-      "count": 3
+      "count": 1
     }
   },
   "src/components/TrainingMetaRow.jsx": {
@@ -776,11 +776,6 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 1
-    }
-  },
-  "src/components/WelcomeHero.jsx": {
-    "local/function-header-comment": {
       "count": 1
     }
   },
@@ -1872,7 +1867,7 @@
       "count": 1
     },
     "local/no-comments-in-function": {
-      "count": 32
+      "count": 29
     }
   },
   "src/pages/Signup.test.jsx": {
@@ -2240,7 +2235,7 @@
   },
   "src/pages/trainer/Students.jsx": {
     "local/function-header-comment": {
-      "count": 8
+      "count": 7
     },
     "local/no-comments-in-function": {
       "count": 5

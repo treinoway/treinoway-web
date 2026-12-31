@@ -15,9 +15,9 @@ export function getStatusLabel(status) {
 
 export function getStatusBadgeClass(status) {
   switch (status?.toLowerCase()) {
-    case 'active': return 'badge badge-green';
-    case 'completed': return 'badge badge-gray';
-    case 'archived': return 'badge badge-red';
-    default: return 'badge badge-gray';
+    case 'active': return 'badge badge--status badge--success';
+    case 'completed': return 'badge badge--status badge--neutral';
+    case 'archived': return 'badge badge--status badge--error';
+    default: return 'badge badge--status badge--neutral';
   }
 }

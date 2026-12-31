@@ -32,9 +32,11 @@ const PhoneReminderBanner = ({ onAdd, onDismiss }) => (
   <Banner
     onDismiss={onDismiss}
     action={(
-      <button type="button" className="btn btn--secondary" onClick={onAdd}>
-        {t('phoneReminder.action')}
-      </button>
+      <div className="ds-banner__actions">
+        <button type="button" className="btn btn--secondary" onClick={onAdd}>
+          {t('phoneReminder.action')}
+        </button>
+      </div>
     )}
   >
     {t('phoneReminder.message')}
@@ -168,7 +170,9 @@ const Dashboard = () => {
       <DashboardBanners />
 
       {phoneReminder.visible && (
-        <PhoneReminderBanner onAdd={() => navigate(PHONE_REMINDER_ROUTE)} onDismiss={phoneReminder.dismiss} />
+        <div className="dashboard-banner-slot">
+          <PhoneReminderBanner onAdd={() => navigate(PHONE_REMINDER_ROUTE)} onDismiss={phoneReminder.dismiss} />
+        </div>
       )}
 
       {showProfessionChoice && <ProfessionChoiceCard />}

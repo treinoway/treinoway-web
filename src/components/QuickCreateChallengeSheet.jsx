@@ -349,7 +349,7 @@ const QuickCreateChallengeSheet = ({ onClose, onCreated }) => {
 
           <button
             type="button"
-            className="btn-primary btn-primary-full"
+            className="btn btn--primary btn--block"
             onClick={handleCreate}
             disabled={creating}
           >

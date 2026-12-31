@@ -66,17 +66,17 @@ const NoStudentsModal = ({ open, onClose, onConfirm }) => {
           <div className="no-students-modal-actions">
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn--secondary"
               onClick={handleClose}
             >
               Agora não
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn--primary"
               onClick={handleConfirm}
             >
-              Adicionar Aluno
+              Adicionar aluno
             </button>
           </div>
         </div>

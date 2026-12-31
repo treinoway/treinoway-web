@@ -28,10 +28,10 @@ export function getWorkoutSessionStatusLabel(status) {
  */
 export function getWorkoutSessionStatusBadgeClass(status) {
   switch (status) {
-    case WORKOUT_SESSION_STATUS.IN_PROGRESS: return 'badge badge-blue';
-    case WORKOUT_SESSION_STATUS.COMPLETED: return 'badge badge-green';
-    case WORKOUT_SESSION_STATUS.ABANDONED: return 'badge badge-red';
-    default: return 'badge badge-gray';
+    case WORKOUT_SESSION_STATUS.IN_PROGRESS: return 'badge badge--status badge--brand';
+    case WORKOUT_SESSION_STATUS.COMPLETED: return 'badge badge--status badge--success';
+    case WORKOUT_SESSION_STATUS.ABANDONED: return 'badge badge--status badge--error';
+    default: return 'badge badge--status badge--neutral';
   }
 }
 

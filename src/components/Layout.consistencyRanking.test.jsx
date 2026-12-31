@@ -16,7 +16,7 @@ vi.mock('../contexts/AiChatContext', () => ({
 vi.mock('../contexts/ToastContext', () => ({ useToast: vi.fn() }));
 
 const ORIGINAL_URL = window.location.href;
-const RANKING_LINK = { name: 'Ranking de Constância' };
+const RANKING_LINK = { name: 'Ranking de constância' };
 
 // Mocks an authenticated user with the given roles (hasRole is case-insensitive like the real one).
 const mockRoles = (roles) => {
@@ -44,7 +44,7 @@ afterEach(() => {
   globalThis.jsdom.reconfigure({ url: ORIGINAL_URL });
 });
 
-describe('Layout: Ranking de Constância link for every trainer', () => {
+describe('Layout: Ranking de constância link for every trainer', () => {
   it('shows the ranking link to a non-admin trainer on the production hostname', () => {
     mockRoles(['TRAINER']);
     setProductionHostname();

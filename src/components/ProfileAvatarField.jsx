@@ -39,7 +39,7 @@ const ProfileAvatarField = ({ avatarUrl, uploading, invalid, onSelect }) => {
       <div className="profile-avatar-field-actions">
         <button
           type="button"
-          className="btn-secondary"
+          className="btn btn--secondary"
           disabled={uploading}
           aria-invalid={invalid ? 'true' : undefined}
           aria-describedby={invalid ? errorId : undefined}

@@ -33,16 +33,16 @@ describe('NoStudentsModal', () => {
     renderModal();
     expect(screen.getByRole('heading', { name: 'Nenhum aluno cadastrado' })).toBeInTheDocument();
     expect(screen.getByText(/Você ainda não tem alunos cadastrados/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Adicionar Aluno' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar aluno' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Agora não' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /Não mostrar novamente/ })).toBeInTheDocument();
   });
 
-  it('calls onConfirm when "Adicionar Aluno" is clicked', async () => {
+  it('calls onConfirm when "Adicionar aluno" is clicked', async () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar Aluno' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar aluno' }));
 
     expect(mockOnConfirm).toHaveBeenCalledTimes(1);
   });
@@ -65,12 +65,12 @@ describe('NoStudentsModal', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
-  it('saves skip preference to localStorage when checkbox is checked and "Adicionar Aluno" clicked', async () => {
+  it('saves skip preference to localStorage when checkbox is checked and "Adicionar aluno" clicked', async () => {
     const user = userEvent.setup();
     renderModal();
 
     await user.click(screen.getByRole('checkbox', { name: /Não mostrar novamente/ }));
-    await user.click(screen.getByRole('button', { name: 'Adicionar Aluno' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar aluno' }));
 
     expect(localStorage.getItem('treinoway.skipNoStudentsWarning')).toBe('true');
   });
@@ -89,7 +89,7 @@ describe('NoStudentsModal', () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar Aluno' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar aluno' }));
 
     expect(localStorage.getItem('treinoway.skipNoStudentsWarning')).toBeNull();
   });

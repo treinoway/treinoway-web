@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { translateError } from '../../i18n';
 import api from '../../api/axios';
+import Badge from '../../components/ds/Badge';
 import { getQuestionTypeLabel, ANAMNESIS_QUESTION_TYPE } from '../../constants/anamnesis';
 import { getNumericBounds, sortByOrder } from '../../utils/anamnesisAnswers';
 
@@ -58,8 +59,8 @@ const QuestionItem = ({ question, index }) => (
     <div className="anamnesis-question-header">
       <span className="font-medium anamnesis-question-text">{index + 1}. {question.text}</span>
       <div className="anamnesis-question-badges">
-        <span className="badge badge-gray">{getQuestionTypeLabel(question.type)}</span>
-        {question.required && <span className="badge badge-blue">Obrigatória</span>}
+        <Badge tone="neutral" variant="tag">{getQuestionTypeLabel(question.type)}</Badge>
+        {question.required && <Badge tone="brand" variant="tag">Obrigatória</Badge>}
       </div>
     </div>
     {renderAnswerHint(question)}
@@ -151,11 +152,11 @@ const useExistingResponse = (anamnesisId) => {
 const getSectionsLabel = (count) => `${count} ${count === 1 ? 'seção' : 'seções'}`;
 
 const AnamnesisCardActions = ({ hasResponse, expanded, sectionCount, onAnswer, onToggle }) => (
-  <div className="btn-group anamnesis-card-actions">
-    <button type="button" className="btn-primary" onClick={onAnswer}>
+  <div className="ds-actions anamnesis-card-actions">
+    <button type="button" className="btn btn--primary" onClick={onAnswer}>
       {hasResponse ? 'Atualizar resposta' : 'Responder'}
     </button>
-    <button type="button" className="btn-secondary" onClick={onToggle} aria-expanded={expanded}>
+    <button type="button" className="btn btn--secondary" onClick={onToggle} aria-expanded={expanded}>
       {expanded ? 'Ocultar perguntas' : `Ver perguntas (${getSectionsLabel(sectionCount)})`}
     </button>
   </div>
@@ -187,7 +188,7 @@ const AnamnesisCard = ({ link }) => {
         <div>
           <h3 className="card-subtitle">{anamnesis.title}</h3>
           {anamnesis.isGeneral && (
-            <span className="badge badge-blue anamnesis-card-badge">Geral</span>
+            <Badge tone="brand" variant="tag" className="anamnesis-card-badge">Geral</Badge>
           )}
         </div>
       </div>
@@ -284,10 +285,12 @@ const MyAnamneses = () => {
 
   return (
     <div>
-      <div className="page-header-title-row">
-        <ClipboardList size={24} strokeWidth={2} className="page-header-title-icon" />
-        <h1 className="page-title">Minhas Anamneses</h1>
-      </div>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <ClipboardList size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Minhas anamneses</h1>
+        </div>
+      </header>
 
       {links.length === 0 ? (
         <div className="empty-state">

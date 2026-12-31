@@ -279,7 +279,7 @@ const TrainerBranding = () => {
     <div className="branding-sticky-footer">
       <button
         type="button"
-        className="btn-secondary"
+        className="btn btn--secondary"
         onClick={handleDiscard}
         disabled={isBusy}
       >
@@ -287,7 +287,7 @@ const TrainerBranding = () => {
       </button>
       <button
         type="button"
-        className="btn-primary"
+        className="btn btn--primary"
         onClick={handleSave}
         disabled={!isDirty || isBusy}
       >

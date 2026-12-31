@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Play, X, Dumbbell, Calendar } from 'lucide-react';
 import api from '../../api/axios';
+import Badge from '../../components/ds/Badge';
 import { formatDateForDisplay } from '../../utils/dateFormat';
 import { formatExerciseMeta } from '../../utils/exerciseMeta';
 import { formatDuration } from '../../utils/formatDuration';
@@ -107,9 +108,9 @@ const MyProtocolDetail = () => {
         <p className="empty-state-title">Rotina não encontrada</p>
         <button
           onClick={() => navigate('/my/protocols')}
-          className="btn-primary mt-md"
+          className="btn btn--primary mt-md"
         >
-          Voltar para Minhas Rotinas
+          Voltar para minhas rotinas
         </button>
       </div>
     );
@@ -118,7 +119,7 @@ const MyProtocolDetail = () => {
   return (
     <div>
       <button onClick={() => navigate('/my/protocols')} className="btn-back">
-        <ArrowLeft size={16} strokeWidth={1.6} /> Voltar para Minhas Rotinas
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Voltar para minhas rotinas
       </button>
 
       <div className="card card--mb">
@@ -202,19 +203,19 @@ const MyProtocolDetail = () => {
                     <div className="training-card-meta">
                       <span className="training-card-order">Ordem {training.order}</span>
                       {training.weekDay && (
-                        <span className="badge badge-blue">
+                        <Badge tone="brand" variant="tag">
                           {getWeekDayLabel(training.weekDay)}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
                   <button
-                    className="btn btn-sm btn-primary"
+                    className="btn btn--primary"
                     onClick={() => handleStartTraining(training.id)}
                     disabled={isStarting || startingTrainingId !== null}
                     aria-label={`Iniciar treino ${training.name}${ctaSuffix}`}
                   >
-                    <Dumbbell size={14} strokeWidth={1.6} />
+                    <Dumbbell size={16} strokeWidth={2} aria-hidden="true" />
                     {isStarting ? 'Iniciando...' : `Iniciar${ctaSuffix}`}
                   </button>
                 </div>

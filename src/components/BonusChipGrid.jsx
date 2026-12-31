@@ -69,12 +69,12 @@ const BonusChipGrid = ({ onAward, disabled = false, showReason = true }) => {
           />
           {customError && <span className="form-error">{customError}</span>}
           <div className="btn-group" style={{ marginTop: 'var(--spacing-sm)' }}>
-            <button type="submit" className="btn-primary" disabled={disabled || !customValue}>
+            <button type="submit" className="btn btn--primary" disabled={disabled || !customValue}>
               Conceder
             </button>
             <button
               type="button"
-              className="btn-secondary"
+              className="btn btn--secondary"
               onClick={() => { setCustomMode(false); setCustomValue(''); setCustomError(''); }}
               disabled={disabled}
             >
@@ -88,7 +88,7 @@ const BonusChipGrid = ({ onAward, disabled = false, showReason = true }) => {
         <div className="form-group">
           <button
             type="button"
-            className="btn-secondary"
+            className="btn btn--secondary"
             onClick={() => setReasonOpen((v) => !v)}
             aria-expanded={reasonOpen}
             style={{ width: '100%' }}

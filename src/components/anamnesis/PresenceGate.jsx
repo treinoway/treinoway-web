@@ -43,10 +43,10 @@ const PresenceGate = ({ student, onStart, onCancel }) => {
           <span>O aluno está presente e autorizou que eu registre estas respostas</span>
         </label>
         <div className="btn-group btn-group--equal">
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+          <button type="button" className="btn btn--secondary" onClick={onCancel}>
             Cancelar
           </button>
-          <button type="button" className="btn-primary" onClick={onStart} disabled={!attested}>
+          <button type="button" className="btn btn--primary" onClick={onStart} disabled={!attested}>
             Começar
           </button>
         </div>

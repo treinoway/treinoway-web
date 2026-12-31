@@ -224,6 +224,18 @@ describe('SessionDetailHero', () => {
     });
   });
 
+  describe('training category tag', () => {
+    it.each([
+      ['strength', 'Força'],
+      ['mobility', 'Mobilidade'],
+    ])('shows the raw "%s" category as "%s" in a DS tag', (category, label) => {
+      render(<SessionDetailHero session={makeSession({ training: { name: 'Treino B', category } })} />);
+
+      expect(screen.getByText(label)).toHaveClass('badge', 'badge--tag');
+      expect(screen.queryByText(category)).not.toBeInTheDocument();
+    });
+  });
+
   describe('Séries KPI (completed/planned)', () => {
     it('shows 3/3 when planned=3 and student completed all 3 setLogs', () => {
       const session = makeSession({

@@ -84,12 +84,12 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     expect(perfil).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('lists Meu Perfil, Como usar, Financeiro, Feedback and Sair for a trainer', async () => {
+  it('lists Meu perfil, Como usar, Financeiro, Feedback and Sair for a trainer', async () => {
     mockRoles(['TRAINER']);
     const user = userEvent.setup();
     const drawer = await openProfileSheet(user, renderLayout());
 
-    expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+    expect(within(drawer).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
     expect(within(drawer).getByRole('link', { name: 'Como usar' })).toHaveAttribute('href', '/trainer/tutorials');
     expect(within(drawer).getByRole('link', { name: /^Financeiro/ })).toHaveAttribute('href', '/financeiro');
     expect(await within(drawer).findByRole('link', { name: /^Feedback(,|$)/ })).toHaveAttribute('href', FEEDBACK_PATH);
@@ -116,7 +116,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     const user = userEvent.setup();
     const drawer = await openProfileSheet(user, renderLayout());
 
-    expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: 'Meu perfil' })).toBeInTheDocument();
     expect(await within(drawer).findByRole('link', { name: /^Feedback(,|$)/ })).toHaveAttribute('href', FEEDBACK_PATH);
   });
 
@@ -126,7 +126,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     const drawer = await openProfileSheet(user, renderLayout());
 
     expect(within(drawer).getByRole('link', { name: /^Manager/ })).toHaveAttribute('href', '/manager');
-    expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+    expect(within(drawer).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
     expect(within(drawer).getByRole('button', { name: /^Sair/ })).toBeInTheDocument();
     expect(within(drawer).queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
   });
@@ -138,7 +138,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
 
     expect(within(drawer).getByRole('link', { name: 'Meus alimentos' })).toHaveAttribute('href', '/nutritionist/foods');
     expect(within(drawer).getByRole('link', { name: /^Financeiro/ })).toHaveAttribute('href', '/financeiro');
-    expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toHaveAttribute('href', '/profile');
+    expect(within(drawer).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('href', '/profile');
     expect(within(drawer).queryByRole('link', { name: 'Como usar' })).not.toBeInTheDocument();
     expect(within(drawer).queryByRole('link', { name: /^Feedback(,|$)/ })).not.toBeInTheDocument();
     expect(within(drawer).queryByRole('link', { name: /^Manager/ })).not.toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('Layout mobile Perfil menu: DS Drawer sheet', () => {
     const user = userEvent.setup();
     const drawer = await openProfileSheet(user, renderLayout());
 
-    expect(within(drawer).getByRole('link', { name: 'Meu Perfil' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: 'Meu perfil' })).toBeInTheDocument();
     expect(within(drawer).getByRole('link', { name: 'Como usar' })).toBeInTheDocument();
     expect(within(drawer).getAllByRole('link', { name: /^Financeiro/ })).toHaveLength(1);
     expect(within(drawer).getByRole('link', { name: 'Meus alimentos' })).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe('Layout bottom nav items per role', () => {
     const bottomNav = renderLayout();
 
     const names = [...bottomNav.querySelectorAll('a, button')].map((el) => el.getAttribute('aria-label'));
-    expect(names).toEqual(['Painel', 'Meus Alunos', 'Pacientes', 'iArnold', 'Biblioteca', 'Perfil']);
+    expect(names).toEqual(['Painel', 'Meus alunos', 'Pacientes', 'iArnold', 'Biblioteca', 'Perfil']);
   });
 
   it('turns Perfil into the sheet trigger for a nutritionist too', () => {
@@ -215,7 +215,7 @@ describe('Layout bottom nav items per role', () => {
     const bottomNav = renderLayout();
 
     expect(within(bottomNav).getByRole('button', { name: 'Perfil' })).toBeInTheDocument();
-    expect(within(bottomNav).queryByRole('link', { name: 'Meu Perfil' })).not.toBeInTheDocument();
+    expect(within(bottomNav).queryByRole('link', { name: 'Meu perfil' })).not.toBeInTheDocument();
   });
 });
 

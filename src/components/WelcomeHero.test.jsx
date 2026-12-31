@@ -1,6 +1,5 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithRouter } from '../test/test-utils';
+import { renderWithRouter, screen } from '../test/test-utils';
 import WelcomeHero from './WelcomeHero';
 
 describe('WelcomeHero', () => {
@@ -31,7 +30,7 @@ describe('WelcomeHero', () => {
 
   it('omits the eyebrow entirely when dateLabel is not provided', () => {
     const { container } = renderWithRouter(<WelcomeHero name="João" />);
-    expect(container.querySelector('.dashboard-hero-eyebrow')).not.toBeInTheDocument();
+    expect(container.querySelector('.type-overline')).not.toBeInTheDocument();
   });
 
   it('renders the subtitle when provided', () => {
@@ -66,5 +65,23 @@ describe('WelcomeHero', () => {
     renderWithRouter(<WelcomeHero name="João" cta={{ label: 'Criar rotina', onClick: vi.fn(), loading: true }} />);
     const button = screen.getByRole('button', { name: 'Carregando...' });
     expect(button).toBeDisabled();
+    expect(button).toHaveClass('btn', 'btn--primary');
+  });
+
+  it('uses the DS type scale for the eyebrow, the greeting and the subtitle', () => {
+    renderWithRouter(<WelcomeHero name="João" dateLabel="TERÇA, 14 DE JULHO" subtitle="Pronto para o trabalho de hoje?" />);
+
+    expect(screen.getByText('TERÇA, 14 DE JULHO')).toHaveClass('type-overline');
+    expect(screen.getByRole('heading', { level: 1, name: 'Bom dia, João' })).toHaveClass('type-h1');
+    expect(screen.getByText('Pronto para o trabalho de hoje?')).toHaveClass('type-body');
+  });
+
+  it('renders the CTA as the DS primary button, both as a link and as a button', () => {
+    const { unmount } = renderWithRouter(<WelcomeHero name="João" cta={{ label: 'Vincular primeiro aluno', to: '/trainer/students' }} />);
+    expect(screen.getByRole('link', { name: 'Vincular primeiro aluno' })).toHaveClass('btn', 'btn--primary');
+    unmount();
+
+    renderWithRouter(<WelcomeHero name="João" cta={{ label: 'Criar rotina', onClick: vi.fn() }} />);
+    expect(screen.getByRole('button', { name: 'Criar rotina' })).toHaveClass('btn', 'btn--primary');
   });
 });

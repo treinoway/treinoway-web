@@ -9,24 +9,10 @@ const SEVERITY_ICON = {
 };
 
 /**
- * One tile-card inside the ControlTower panel — reused across the Radar,
- * Financeiro and Pulso bands. Severity is expressed as a container wash
- * across the whole card (never by a lone hue on text): critical = error
- * container + error number; warn = amber-safe tier-4 container + tier-4
- * number; celebration = blue primary-container wash + primary-blue number
- * (never --brand-accent as text, ~2.8:1 contrast, fails AA; and never the
- * peach accent-container, which reads amber-adjacent to warn); neutral = a
- * plain surface-container card for informational, non-urgent readouts.
+ * One metric of the ControlTower panel: label, value and support on a neutral surface; severity colours only the value and the icon.
  *
- * Clickable only when `to` (router Link) or `onAction` (button, e.g. "toque
- * para atualizar" on stale data) is given — the tile itself is the tap
- * target, there is no trailing chevron. Non-clickable tiles get no hover
- * treatment. `dimmed` mutes an otherwise-colored value to steel when the
- * underlying data is known stale (used by Financeiro).
- *
- * `children` overrides the default label/value/subcue body entirely (used by
- * Adesão do mês, which renders its own StatDisplay) while still getting the
- * shared card shell, severity wash and click affordance.
+ * It is the tap target itself when `to` (link) or `onAction` (button) is given. `dimmed` mutes the value when the data is
+ * known to be stale, `valueFamily="message"` renders a sentence instead of a number, and `children` replaces the whole body.
  */
 const ControlTile = ({
   label,
@@ -39,8 +25,6 @@ const ControlTile = ({
   ariaLabel,
   valueFamily = 'stat',
   dimmed = false,
-  size = 'default',
-  className,
   children,
 }) => {
   const clickable = Boolean(to) || Boolean(onAction);
@@ -50,7 +34,6 @@ const ControlTile = ({
     'control-tile-value',
     `control-tile-value--${severity}`,
     `control-tile-value--${valueFamily}`,
-    size === 'protagonist' ? 'control-tile-value--protagonist' : '',
     dimmed ? 'control-tile-value--dimmed' : '',
   ].filter(Boolean).join(' ');
 
@@ -60,10 +43,10 @@ const ControlTile = ({
         {Icon && (
           <Icon size={16} strokeWidth={2} className="control-tile-icon" aria-hidden="true" />
         )}
-        <span className="control-tile-label">{label}</span>
+        <span className="control-tile-label type-body-strong">{label}</span>
       </span>
       <span className={valueClassName}>{value}</span>
-      {subcue && <span className="control-tile-subcue">{subcue}</span>}
+      {subcue && <span className="control-tile-subcue type-caption">{subcue}</span>}
     </>
   );
 
@@ -71,8 +54,6 @@ const ControlTile = ({
     'control-tile',
     `control-tile--${severity}`,
     clickable ? 'control-tile--clickable' : '',
-    size === 'protagonist' ? 'control-tile--protagonist' : '',
-    className || '',
   ].filter(Boolean).join(' ');
 
   if (clickable && to) {
@@ -105,8 +86,6 @@ ControlTile.propTypes = {
   ariaLabel: PropTypes.string,
   valueFamily: PropTypes.oneOf(['stat', 'message']),
   dimmed: PropTypes.bool,
-  size: PropTypes.oneOf(['default', 'protagonist']),
-  className: PropTypes.string,
   children: PropTypes.node,
 };
 

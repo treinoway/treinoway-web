@@ -91,20 +91,20 @@ const WizardStep = ({ wizard, headingRef, reviewHint }) => (
 const WizardActionBar = ({ wizard, submitLabel, submitting, onBack, onSubmit }) => (
   <div className="anamnesis-wizard-actions">
     <div className="btn-group btn-group--equal">
-      <button type="button" className="btn-secondary" onClick={onBack} disabled={submitting}>
+      <button type="button" className="btn btn--secondary" onClick={onBack} disabled={submitting}>
         Voltar
       </button>
       {wizard.isReview ? (
         <button
           type="button"
-          className="btn-primary"
+          className="btn btn--primary"
           onClick={onSubmit}
           disabled={submitting || wizard.hasPending}
         >
           {submitting ? 'Carregando...' : submitLabel}
         </button>
       ) : (
-        <button type="button" className="btn-primary" onClick={wizard.goNext}>
+        <button type="button" className="btn btn--primary" onClick={wizard.goNext}>
           Continuar
         </button>
       )}

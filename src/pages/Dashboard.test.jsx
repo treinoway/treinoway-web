@@ -195,7 +195,7 @@ describe('Dashboard', () => {
     it('still renders the trainer dashboard itself (hero CTA and Control Tower)', () => {
       renderWithRouter(<Dashboard />);
       expect(screen.getAllByRole('button', { name: 'Criar rotina' })).toHaveLength(1);
-      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
       expectNoAiActionsSection();
     });
 
@@ -384,7 +384,7 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
 
       expect(screen.getByRole('button', { name: 'Criar rotina' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
     });
 
     it('never asks the nutritionist API for the removed onboarding card', async () => {
@@ -531,14 +531,14 @@ describe('Dashboard', () => {
     it('renders the panel and fetches from /trainer/dashboard for a trainer', async () => {
       mockApiGet();
       renderWithRouter(<Dashboard />);
-      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
       await waitFor(() => expect(api.get).toHaveBeenCalledWith('/trainer/dashboard'));
     });
 
     it('does not render the panel for a non-trainer user', () => {
       mockHasRole.mockReturnValue(false);
       renderWithRouter(<Dashboard />);
-      expect(screen.queryByRole('heading', { name: 'Tua semana em foco' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Sua semana em foco' })).not.toBeInTheDocument();
     });
 
     it('paints cached panel data instantly, before the network refresh resolves', () => {
@@ -592,7 +592,7 @@ describe('Dashboard', () => {
     const isBefore = (first, second) =>
       Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-    it('renders "Primeiros passos" before "Tua semana em foco" while steps are incomplete', async () => {
+    it('renders "Primeiros passos" before "Sua semana em foco" while steps are incomplete', async () => {
       mockApiGet({
         [ME_URL]: () => Promise.resolve({ data: { ...meAllDone, trainerOnboarding: pendingOnboarding } }),
       });
@@ -600,11 +600,11 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
 
       const onboarding = await screen.findByRole('heading', { name: 'Primeiros passos' });
-      const controlTower = screen.getByRole('heading', { name: 'Tua semana em foco' });
+      const controlTower = screen.getByRole('heading', { name: 'Sua semana em foco' });
       expect(isBefore(onboarding, controlTower)).toBe(true);
     });
 
-    it('renders the all-done card after "Tua semana em foco"', async () => {
+    it('renders the all-done card after "Sua semana em foco"', async () => {
       mockApiGet({
         [ME_URL]: () => Promise.resolve({ data: { ...meAllDone, trainerOnboarding: doneOnboarding } }),
       });
@@ -612,7 +612,7 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
 
       const allDone = await screen.findByText('Tudo pronto!');
-      const controlTower = screen.getByRole('heading', { name: 'Tua semana em foco' });
+      const controlTower = screen.getByRole('heading', { name: 'Sua semana em foco' });
       expect(isBefore(controlTower, allDone)).toBe(true);
     });
 
@@ -623,7 +623,7 @@ describe('Dashboard', () => {
       renderWithRouter(<Dashboard />);
 
       expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Tua semana em foco' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Sua semana em foco' })).toBeInTheDocument();
     });
 
     it('shows no onboarding skeleton when the card was dismissed and /me is still loading', () => {
@@ -735,7 +735,7 @@ describe('Dashboard', () => {
 
     it('does not show the Control Tower for a non-trainer user', () => {
       renderWithRouter(<Dashboard />);
-      expect(screen.queryByRole('heading', { name: 'Tua semana em foco' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Sua semana em foco' })).not.toBeInTheDocument();
     });
 
     it('shows the profession choice instead of the activation zone to a user with no role', () => {

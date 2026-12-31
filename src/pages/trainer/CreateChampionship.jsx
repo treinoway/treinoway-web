@@ -377,7 +377,7 @@ const CreateChampionship = () => {
       <div className="btn-group" style={{ marginTop: 'var(--spacing-xl)' }}>
         <button
           type="button"
-          className="btn-secondary"
+          className="btn btn--secondary"
           onClick={() => navigate('/trainer/challenges')}
           disabled={submitting}
         >
@@ -385,7 +385,7 @@ const CreateChampionship = () => {
         </button>
         <button
           type="button"
-          className="btn-primary"
+          className="btn btn--primary"
           onClick={handleSubmit}
           disabled={submitting}
         >

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Dumbbell } from 'lucide-react';
 import api from '../../api/axios';
+import Segmented from '../../components/ds/Segmented';
 import { useToast } from '../../contexts/ToastContext';
 import {
   getWorkoutSessionStatusLabel,
@@ -10,10 +11,10 @@ import {
 } from '../../constants/workoutSession';
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'Todos' },
-  { value: WORKOUT_SESSION_STATUS.IN_PROGRESS, label: 'Em andamento' },
-  { value: WORKOUT_SESSION_STATUS.COMPLETED, label: 'Concluídos' },
-  { value: WORKOUT_SESSION_STATUS.ABANDONED, label: 'Abandonados' },
+  { id: '', label: 'Todos' },
+  { id: WORKOUT_SESSION_STATUS.IN_PROGRESS, label: 'Em andamento' },
+  { id: WORKOUT_SESSION_STATUS.COMPLETED, label: 'Concluídos' },
+  { id: WORKOUT_SESSION_STATUS.ABANDONED, label: 'Abandonados' },
 ];
 
 function formatDuration(seconds) {
@@ -77,21 +78,23 @@ const WorkoutSessions = () => {
   return (
     <div>
       <button onClick={() => navigate('/')} className="btn-back">
-        <ArrowLeft size={16} strokeWidth={1.6} /> Voltar
+        <ArrowLeft size={16} strokeWidth={2} aria-hidden="true" /> Voltar
       </button>
 
-      <h1 className="page-title">Histórico de Treinos</h1>
+      <header className="ds-page-header">
+        <div className="ds-page-header__heading">
+          <Dumbbell size={24} strokeWidth={2} aria-hidden="true" />
+          <h1 className="ds-page-header__title type-h1">Histórico de treinos</h1>
+        </div>
+      </header>
 
-      <div className="filter-row">
-        {STATUS_FILTER_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            className={`btn btn-sm ${statusFilter === opt.value ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => handleStatusChange(opt.value)}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div className="workout-sessions__filter">
+        <Segmented
+          ariaLabel="Filtrar por status"
+          items={STATUS_FILTER_OPTIONS}
+          value={statusFilter}
+          onChange={handleStatusChange}
+        />
       </div>
 
       {loading ? (
@@ -100,7 +103,9 @@ const WorkoutSessions = () => {
         </div>
       ) : sessions.length === 0 ? (
         <div className="empty-state">
-          <Dumbbell size={40} strokeWidth={1.4} style={{ marginBottom: 'var(--spacing-lg)', color: 'var(--color-outline)' }} />
+          <div className="empty-state-icon empty-state-icon--accent">
+            <Dumbbell size={32} strokeWidth={2} aria-hidden="true" />
+          </div>
           <p className="empty-state-title">Nenhuma sessão encontrada</p>
           <p>Inicie um treino para começar a registrar seu histórico.</p>
         </div>
@@ -110,13 +115,14 @@ const WorkoutSessions = () => {
             {sessions.map((session) => (
               <button
                 key={session.id}
-                className="card card-link"
+                type="button"
+                className="card-link"
                 onClick={() => navigate(`/my/workout-sessions/${session.id}`)}
               >
-                <div className="card-header-start">
+                <div className="card-header-start workout-session-card__header">
                   <div>
-                    <p className="card-title">{session.training?.name ?? 'Treino'}</p>
-                    <p className="text-muted text-sm">{formatSessionDate(session.startedAt)}</p>
+                    <p className="type-h4">{session.training?.name ?? 'Treino'}</p>
+                    <p className="workout-session-card__meta type-body">{formatSessionDate(session.startedAt)}</p>
                   </div>
                   <span className={getWorkoutSessionStatusBadgeClass(session.status)}>
                     {getWorkoutSessionStatusLabel(session.status)}
@@ -124,7 +130,7 @@ const WorkoutSessions = () => {
                 </div>
 
                 {session.durationSeconds != null && (
-                  <p className="text-sm mt-sm">
+                  <p className="workout-session-card__meta type-body">
                     Duração: <strong>{formatDuration(session.durationSeconds)}</strong>
                   </p>
                 )}
@@ -135,7 +141,7 @@ const WorkoutSessions = () => {
           {totalPages > 1 && (
             <div className="pagination-row">
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
@@ -145,7 +151,7 @@ const WorkoutSessions = () => {
                 Página {page} de {totalPages}
               </span>
               <button
-                className="btn btn-sm btn-secondary"
+                className="btn btn--secondary"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
